@@ -43,12 +43,12 @@ done
 
 ensure_expected_repo() {
 if [[ "$CURRENT_DIR" != "$EXPECTED_REPO_ROOT" ]]; then
-    echo "Error: gpd-git must be executed from ${EXPECTED_REPO_ROOT}, but the current directory is ${CURRENT_DIR}." >&2
+    echo "Error: GPD-Git must be executed from ${EXPECTED_REPO_ROOT}, but the current directory is ${CURRENT_DIR}." >&2
     exit 1
   fi
 
   if [[ ! -d "${EXPECTED_REPO_ROOT}/.git" ]]; then
-    echo "Error: ${EXPECTED_REPO_ROOT} is not initialized as a git repository. Run bash skills/gpd-git/scripts/init_repo.sh first." >&2
+    echo "Error: ${EXPECTED_REPO_ROOT} is not initialized as a git repository." >&2
     exit 1
   fi
 
@@ -187,7 +187,7 @@ validate_changelog_append_only() {
   staged_size="$(wc -c <"$staged_file" | tr -d ' ')"
 
   if [[ "$staged_size" -lt "$base_size" ]]; then
-    echo "Error: ${CHANGELOG_PATH} must only grow during gpd-git operations." >&2
+    echo "Error: ${CHANGELOG_PATH} must only grow during GPD-Git operations." >&2
     exit 1
   fi
 
@@ -305,7 +305,7 @@ validate_changelog_update() {
   trap 'rm -f "$head_file" "$staged_file"' RETURN
 
   if ! echo "$names" | rg -q "^${CHANGELOG_PATH}$"; then
-    echo "Error: ${CHANGELOG_PATH} must be updated before gpd-git commit." >&2
+    echo "Error: ${CHANGELOG_PATH} must be updated before GPD-Git commit." >&2
     exit 1
   fi
 
@@ -387,7 +387,7 @@ auto_tag_from_staged() {
 
   while IFS= read -r f; do
     [[ -z "$f" ]] && continue
-    if [[ ! "$f" =~ \.(md|rst|txt)$ ]] && [[ "$f" != "Agent.md" ]]; then
+    if [[ ! "$f" =~ \.(md|rst|txt)$ ]] && [[ "$f" != "AGENT.md" ]]; then
       docs_only=0
       break
     fi

@@ -1,5 +1,23 @@
 # GPD Figure Revision Project Plan
 
+## 0. Governance Entry Files
+
+新对话启动时，仓库级读取顺序固定为：
+
+1. `AGENT.md`
+2. `MEMORY.md`
+3. `docs/PROJECT_PLAN.md`
+4. `docs/RUNTIME_SPEC.md`
+5. `docs/AI_CHANGELOG.md`
+6. `docs/GIT_PUSH_LOG.md`
+7. 与当前任务相关的 `docs/designs/Fig_*.md`
+
+其中：
+
+- `AGENT.md` 负责定义跨会话工作规则、日志边界和 skill 触发方式。
+- `MEMORY.md` 只保留稳定风格，不记录临时任务状态。
+- 本文件继续作为跨主图层面的目标、优先级和参考主线合同。
+
 ## 1. Project Objective
 
 本项目服务于方法学加资源类稿件 `A gene program dictionary of human cells` 的修稿与图表重构。

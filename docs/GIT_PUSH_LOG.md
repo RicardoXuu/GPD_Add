@@ -1,16 +1,16 @@
 # Git Push Log
 
-This file is reserved for `GPD_Git` pre-commit update checks and append-only execution records.
+This file is reserved for `GPD-Git` pre-commit update checks and append-only execution records.
 
 ## Rules
 
-- Only `GPD_Git` may append to this file.
+- Only `GPD-Git` may append to this file.
 - Codex or other AI agents must not edit this file during normal development turns.
-- If workflow ownership changes, update [../Agent.md](../Agent.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md) first.
+- If workflow ownership changes, update [../AGENT.md](../AGENT.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md) first.
 
 The current live split is:
 
-- `docs/GIT_PUSH_LOG.md`: `GPD_Git` only
+- `docs/GIT_PUSH_LOG.md`: `GPD-Git` only
 - `docs/AI_CHANGELOG.md`: AI-generated update history
 
 ## Entry Format (Append-Only)
@@ -25,7 +25,7 @@ Each new entry should capture:
 
 Each new entry must be appended at the end of this file so repeated updates on the same day remain in true chronological order.
 
-## Additional `GPD_Git` Requirements
+## Additional `GPD-Git` Requirements
 
 - The staged file must keep all existing content byte-identical and add the new entry only at EOF.
 - The first non-empty appended line must be the timestamp heading for the new entry.
@@ -38,5 +38,5 @@ Each new entry must be appended at the end of this file so repeated updates on t
 
 - Added a dedicated `docs/designs/` execution layer so each main figure now has a panel-level upgrade brief, expected source tables, Add_26 landing paths, and a validation checklist for later implementation.
 - The governance docs now treat those design specs as the standard onboarding route for future AI sessions, and they explicitly keep the manuscript target aligned with publication-grade figure composition, annotation density, and visual consistency.
-- The repository git workflow is now maintained under `skills/gpd-git/`, with the older skill name kept only as a compatibility alias rather than as a second maintained skill tree.
-- Runtime impact: the global Codex entry resolves through a symlink to `/Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot/skills/gpd-git`, so commit scripts, push behavior, and later skill edits all read one shared source of truth.
+- The repository git workflow is now maintained under `skills/GPD-Git/`, with `GPD-Git` treated as the only active skill name in governance files and runtime prompts.
+- Runtime impact: the global Codex entry resolves through a symlink to `/Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot/skills/GPD-Git`, so commit scripts, push behavior, and later skill edits all read one shared source of truth.

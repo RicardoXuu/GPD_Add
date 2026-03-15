@@ -1,9 +1,9 @@
 ---
-name: gpd-git
-description: Execute the repository-local git workflow for /Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot only. Use when asked to initialize, commit, sync, or push this repository with strict path and SSH-remote checks, append-only docs/GIT_PUSH_LOG.md updates, and local-branch commits.
+name: GPD-Git
+description: Execute the repository-local git workflow for /Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot only. Use when asked to commit, sync, or push this repository with strict path and SSH-remote checks, append-only docs/GIT_PUSH_LOG.md updates, and local-branch commits.
 ---
 
-# gpd-git
+# GPD-Git
 
 This skill is hard-scoped to one repository only:
 
@@ -16,28 +16,8 @@ If either the working-directory root or `origin` remote does not match, refuse t
 
 ## When to use
 
-- The user says `$GPD_Git` or `GPD_Git`
-- The user says `$gpd-git` or `gpd-git`
-- Legacy compatibility: if the user still says `GPD_Git`, treat it as the same skill
-- The user asks to initialize git for this repository
+- The user says `$GPD-Git` or `GPD-Git`
 - The user asks to commit, sync, or push this repository
-
-## Bootstrap workflow
-
-If the repository is not initialized yet, run:
-
-```bash
-bash skills/gpd-git/scripts/init_repo.sh
-```
-
-Bootstrap guarantees:
-
-- initialize git on branch `local`
-- enforce repo scope to this project path
-- configure `origin` as `git@github.com:RicardoXuu/GPD_Add.git`
-- do not create commits
-- do not push
-- do not operate on any other repository even if the skill is globally installed
 
 ## Commit / push workflow
 
@@ -48,7 +28,7 @@ Bootstrap guarantees:
 5. Run:
 
 ```bash
-bash skills/gpd-git/scripts/push_local.sh --no-push [--tag <tag>] [--star] [summary...]
+bash skills/GPD-Git/scripts/push_local.sh --no-push [--tag <tag>] [--star] [summary...]
 ```
 
 6. Only omit `--no-push` when the user explicitly wants a push.

@@ -128,8 +128,9 @@
 ## 10. 文档与日志规则
 
 - AI 更新记录只写入 `docs/AI_CHANGELOG.md`。
-- Git 同步记录只由 `gpd-git` 写入 `docs/GIT_PUSH_LOG.md`。
-- 若脚本输入输出契约变化，需同步更新 `docs/PROJECT_PLAN.md` 或 `Agent.md`。
+- Git 同步记录只由 `GPD-Git` 写入 `docs/GIT_PUSH_LOG.md`。
+- 新对话启动时，应优先读取仓库根目录的 `AGENT.md` 与 `MEMORY.md`，再进入 `docs/` 层。
+- 若脚本输入输出契约变化，需同步更新 `docs/PROJECT_PLAN.md`、`AGENT.md` 或 `MEMORY.md` 中受影响的合同层。
 - 若主图实现方案、panel 结构或脚本拆分方案变化，需同步更新对应的 `docs/designs/Fig_*.md`。
 
 ## 11. 非目标
