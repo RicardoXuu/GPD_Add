@@ -1,20 +1,24 @@
 ---
-name: GPD_Git
+name: gpd-git
 description: Execute the repository-local git workflow for /Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot only. Use when asked to initialize, commit, sync, or push this repository with strict path and SSH-remote checks, append-only docs/GIT_PUSH_LOG.md updates, and local-branch commits.
 ---
 
-# GPD_Git
+# gpd-git
 
 This skill is hard-scoped to one repository only:
 
 - repo root: `/Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot`
 - canonical remote: `git@github.com:RicardoXuu/GPD_Add.git`
 
-If either the root path or `origin` remote does not match, refuse to continue.
+The skill may be installed either inside this repository or under `~/.codex/skills`, but it must always be executed with the current working directory set to the repository root above.
+
+If either the working-directory root or `origin` remote does not match, refuse to continue.
 
 ## When to use
 
 - The user says `$GPD_Git` or `GPD_Git`
+- The user says `$gpd-git` or `gpd-git`
+- Legacy compatibility: if the user still says `GPD_Git`, treat it as the same skill
 - The user asks to initialize git for this repository
 - The user asks to commit, sync, or push this repository
 
@@ -23,7 +27,7 @@ If either the root path or `origin` remote does not match, refuse to continue.
 If the repository is not initialized yet, run:
 
 ```bash
-bash skills/GPD_Git/scripts/init_repo.sh
+bash skills/gpd-git/scripts/init_repo.sh
 ```
 
 Bootstrap guarantees:
@@ -33,6 +37,7 @@ Bootstrap guarantees:
 - configure `origin` as `git@github.com:RicardoXuu/GPD_Add.git`
 - do not create commits
 - do not push
+- do not operate on any other repository even if the skill is globally installed
 
 ## Commit / push workflow
 
@@ -43,7 +48,7 @@ Bootstrap guarantees:
 5. Run:
 
 ```bash
-bash skills/GPD_Git/scripts/push_local.sh --no-push [--tag <tag>] [--star] [summary...]
+bash skills/gpd-git/scripts/push_local.sh --no-push [--tag <tag>] [--star] [summary...]
 ```
 
 6. Only omit `--no-push` when the user explicitly wants a push.

@@ -33,3 +33,10 @@ Each new entry must be appended at the end of this file so repeated updates on t
 - Do not use placeholder-only summaries, filename inventories, or generic text such as `update files`.
 - If staged changes touch `src/` or `skills/`, the entry must explicitly describe input/output impact, key paths, written files, exported artifacts, or runtime implications.
 - The changelog must be written from the real staged diff and project context, not from a mechanical file list.
+
+## 2026-03-15 20:51
+
+- Added a dedicated `docs/designs/` execution layer so each main figure now has a panel-level upgrade brief, expected source tables, Add_26 landing paths, and a validation checklist for later implementation.
+- The governance docs now treat those design specs as the standard onboarding route for future AI sessions, and they explicitly keep the manuscript target aligned with publication-grade figure composition, annotation density, and visual consistency.
+- The repository git workflow is now maintained under `skills/gpd-git/`, with the older skill name kept only as a compatibility alias rather than as a second maintained skill tree.
+- Runtime impact: the global Codex entry resolves through a symlink to `/Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot/skills/gpd-git`, so commit scripts, push behavior, and later skill edits all read one shared source of truth.

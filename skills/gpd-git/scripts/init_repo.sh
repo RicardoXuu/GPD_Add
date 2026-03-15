@@ -3,10 +3,10 @@ set -euo pipefail
 
 EXPECTED_REPO_ROOT="/Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot"
 EXPECTED_REMOTE="git@github.com:RicardoXuu/GPD_Add.git"
-SCRIPT_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
+CURRENT_DIR="$(pwd -P)"
 
-if [[ "$SCRIPT_REPO_ROOT" != "$EXPECTED_REPO_ROOT" ]]; then
-  echo "Error: GPD_Git is hard-scoped to ${EXPECTED_REPO_ROOT}, but the script is located under ${SCRIPT_REPO_ROOT}." >&2
+if [[ "$CURRENT_DIR" != "$EXPECTED_REPO_ROOT" ]]; then
+  echo "Error: gpd-git must be executed from ${EXPECTED_REPO_ROOT}, but the current directory is ${CURRENT_DIR}." >&2
   exit 1
 fi
 
@@ -40,11 +40,11 @@ fi
 if ! git show-ref --verify --quiet refs/heads/local; then
   CURRENT_BRANCH="$(git branch --show-current 2>/dev/null || true)"
   if [[ -n "$CURRENT_BRANCH" && "$CURRENT_BRANCH" != "local" ]]; then
-    git branch -m "$CURRENT_BRANCH" local
+    git branch local "$CURRENT_BRANCH"
   fi
 fi
 
-git symbolic-ref HEAD refs/heads/local >/dev/null 2>&1 || true
+git checkout local >/dev/null 2>&1 || git checkout -b local >/dev/null 2>&1
 
 echo "Repository root: ${EXPECTED_REPO_ROOT}"
 echo "Branch: $(git branch --show-current 2>/dev/null || echo local)"

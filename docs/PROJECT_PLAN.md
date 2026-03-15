@@ -66,7 +66,25 @@
 - 共享但重复出现的轻量辅助函数，可谨慎放入 `src/Add_26` 下的局部 helper 脚本，但要避免形成过度封装的框架。
 - 输出图放在 `figures/`，图源数据或统计表放在 `results/`，说明性文档放在 `docs/` 或 `reports/`。
 
-## 6. Figure-Level Redesign Targets
+## 6. Detailed Design Docs
+
+为降低后续 AI 对话的启动成本，当前项目新增一层设计规格文档：
+
+- `docs/designs/Fig_1.md`
+- `docs/designs/Fig_2.md`
+- `docs/designs/Fig_3.md`
+- `docs/designs/Fig_4.md`
+- `docs/designs/Fig_5.md`
+
+这些文件是每张主图的详细更新目标、panel 级判断、代码落地方案、源数据表计划和验证清单的真源。
+
+使用规则：
+
+- 进入某张主图整改前，先读取对应的 `docs/designs/Fig_*.md`。
+- 若设计与实现发生偏移，优先更新设计文档，再更新代码。
+- `docs/PROJECT_PLAN.md` 只保存跨图共识和优先级，不重复承载所有 panel 细节。
+
+## 7. Figure-Level Redesign Targets
 
 ### Figure 1
 
@@ -127,7 +145,7 @@
 - 代码设计难度：`High`
 - 推荐落地：`src/Add_26/Fig_5`
 
-## 7. 优先级排序
+## 8. 优先级排序
 
 建议后续实际执行顺序如下：
 
@@ -143,7 +161,7 @@
 - `Fig 1` 决定整篇资源稿的第一印象和方法学可信度。
 - `Fig 3` 与 `Fig 2` 主要负责强化 program 的生物学解释和跨数据集复用价值。
 
-## 8. 执行分期
+## 9. 执行分期
 
 ### Phase 0: Governance
 
@@ -154,6 +172,7 @@
 
 - 为 Fig 1 到 Fig 5 建立 panel 级输入、输出、参数和现有脚本索引。
 - 明确哪些 panel 可以在旧代码上局部重写，哪些需要直接在 Add_26 中新建脚本。
+- 为每张主图维护 `docs/designs/Fig_*.md` 作为执行前置规格。
 
 ### Phase 2: High-Risk Figure Redesign
 
@@ -172,8 +191,9 @@
   - 源数据表
   - 统计结果表
   - 必要时的交互或高清补充版本
+- 让 `docs/designs/Fig_*.md` 与实际产出路径保持一致，供后续新 AI 会话快速接管。
 
-## 9. Done Definition
+## 10. Done Definition
 
 本项目只有在以下条件同时满足时才算完成：
 
@@ -181,4 +201,5 @@
 - 每张主图都具备至少一套可重画脚本和对应源数据表。
 - 全文主图共享统一视觉语法，并达到高水平期刊可接受的可读性。
 - 所有关键 panel 的参数、阈值、统计口径与输入来源都有清晰记录。
+- `docs/designs/Fig_1.md` 到 `docs/designs/Fig_5.md` 与最终代码和输出目录保持同步。
 - `docs/AI_CHANGELOG.md` 与 `docs/GIT_PUSH_LOG.md` 维持严格分工，不混用。
