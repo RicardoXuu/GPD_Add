@@ -1,4 +1,4 @@
 interface:
   display_name: "GPD-Git"
   short_description: "Commit or sync only the GPD figure-revision repository with strict root, remote, branch, and append-only git-log checks"
-  default_prompt: "Use $GPD-Git only when the current working directory is /Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot. Inspect the real diff, append one semantic EOF-only entry to docs/GIT_PUSH_LOG.md, keep docs/AI_CHANGELOG.md separate, create a local-tagged commit on branch local, and push only when explicitly requested."
+  default_prompt: "Use $GPD-Git only when the current working directory is /Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot. Inspect the real diff, append one semantic EOF-only entry to docs/GIT_PUSH_LOG.md, keep docs/AI_CHANGELOG.md separate, create the local-tagged commit on branch local with the repository script first, then always run a separate safely escalated `git push -u origin local` step as part of the same skill execution."

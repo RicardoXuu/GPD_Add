@@ -114,3 +114,11 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 - The new repository rule explicitly rejects blind style churn, random palette swaps, or chart-type roulette as acceptable figure work. Visual changes now have to answer identified problems from the current output rather than function as unreviewed experiments.
 - This governance update was prompted by clearly unacceptable trial figures in the recent Fig 5 iterations, including crowded and colliding labels, noisy or misleading facet separators and guide lines, weak spacing hierarchy, and color choices that did not reach publication-level readability.
 - The runtime and design contracts now also require honest status reporting: if a figure remains poor, the changelog or progress note must say so directly instead of presenting the iteration as successful optimization.
+
+## 2026-03-15 23:37
+
+### GPD-Git now treats push as part of the default skill run and requires a separate escalated push step
+
+- Updated [../skills/GPD-Git/SKILL.md](../skills/GPD-Git/SKILL.md) so the repository-local git workflow no longer stops after the local `--no-push` commit by default; the skill contract now explicitly requires a second step that always pushes `local` to `origin/local` in the same invocation flow.
+- The updated skill also now states that the push must be executed as its own independently escalated command after the local commit succeeds, keeping approval scope narrow and making commit success and push success separately observable.
+- Updated [../skills/GPD-Git/agents/openai.yaml](../skills/GPD-Git/agents/openai.yaml) so the UI-facing default prompt matches the new behavior and no longer tells future sessions to push only when explicitly requested.

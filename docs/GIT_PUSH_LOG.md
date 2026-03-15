@@ -47,3 +47,10 @@ Each new entry must be appended at the end of this file so repeated updates on t
 - Current status is `partial / not yet acceptable`: the Fig 5 plotting code and contracts are now versioned, but the latest rendered panels still need another review-first visual cleanup pass before they can be treated as publication-grade outputs.
 - Runtime impact: the canonical Fig 5 workflow now writes intermediate tables to `data/Add_26/Fig_5/`, result tables to `results/Add_26/Fig_5/`, reports to `reports/Add_26/Fig_5/`, and panel or optional comparison figures to `figures/Add_26/Fig_5/`.
 - Documentation impact: `AGENT.md`, `MEMORY.md`, `docs/RUNTIME_SPEC.md`, `docs/designs/Fig_5.md`, and `docs/AI_CHANGELOG.md` were updated together so future figure iterations must inspect rendered output, summarize visible failures, and avoid random style churn before editing code.
+
+## 2026-03-15 23:39
+
+- The repository-local `GPD-Git` skill now treats one invocation as a full sync operation, so the normal path no longer stops after the local `--no-push` commit and wait for a second manual skill call.
+- The push step is now defined as a separate safely escalated command that runs only after the local commit succeeds, which keeps approval scope narrow and makes commit and push outcomes independently visible.
+- Runtime impact: future `GPD-Git` executions in this repository will still create the local commit through `bash skills/GPD-Git/scripts/push_local.sh --no-push ...`, but they must continue with an immediate `git push -u origin local` step in the same skill flow.
+- Documentation impact: the human-readable skill contract, the UI-facing default prompt, and the AI changelog now all describe the same behavior, so future sessions should no longer split one requested sync into two separate `GPD-Git` runs.

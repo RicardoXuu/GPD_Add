@@ -25,13 +25,20 @@ If either the working-directory root or `origin` remote does not match, refuse t
 2. Update `docs/GIT_PUSH_LOG.md` first.
 3. Write one new append-only entry at EOF with heading `## YYYY-MM-DD HH:MM`.
 4. Use a semantic summary derived from the change, not a filename list.
-5. Run:
+5. Create the local commit first with:
 
 ```bash
 bash skills/GPD-Git/scripts/push_local.sh --no-push [--tag <tag>] [--star] [summary...]
 ```
 
-6. Only omit `--no-push` when the user explicitly wants a push.
+6. After the commit succeeds, always run the push step in a separate command with safe escalation:
+
+```bash
+git push -u origin local
+```
+
+7. The push is part of the default `GPD-Git` execution contract. Do not require the user to invoke the skill a second time just to send the finished commit.
+8. The push command must be executed as its own independently escalated step, not bundled inside the local commit command. This keeps approval scope narrow and makes commit success and push success separately observable.
 
 ## Supported tags
 
@@ -49,3 +56,4 @@ bash skills/GPD-Git/scripts/push_local.sh --no-push [--tag <tag>] [--star] [summ
 - `docs/AI_CHANGELOG.md` is not a substitute for the git push log.
 - Keep development on branch `local`.
 - Never use this skill to operate on another repository.
+- Do not stop after `--no-push` during normal `GPD-Git` use. A completed `GPD-Git` run means local commit plus remote push unless the repository or remote guard fails.
