@@ -1,0 +1,56 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# R / RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Conda
+.conda/
+env/
+envs/
+
+# Logs / temp / cache
+*.log
+logs/
+tmp/
+temp/
+cache/
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# Large project outputs and local datasets
+data/
+results/
+reports/
+figures/
+
+# Reference PDFs kept local
+docs/articles/*.pdf
+
+# Common large bioinformatics formats
+*.h5ad
+*.h5
+*.mtx
+*.parquet
+*.rds
+*.rda
+*.feather
+*.loom

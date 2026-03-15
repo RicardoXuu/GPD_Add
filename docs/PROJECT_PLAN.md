@@ -1,0 +1,184 @@
+# GPD Figure Revision Project Plan
+
+## 1. Project Objective
+
+本项目服务于方法学加资源类稿件 `A gene program dictionary of human cells` 的修稿与图表重构。
+
+核心目标不是重写算法，而是把现有结果体系提升到更高水平期刊可接受的标准，重点包括：
+
+- 主图表达质量显著提升，达到接近 Nature 系列期刊的视觉与叙事标准。
+- 每张主图都具备更强的参数可追溯性、统计可追溯性和可重画性。
+- 图与文之间的逻辑链条更清晰，使 `gene program dictionary` 的资源价值和方法学价值同时被看懂。
+
+## 2. Deep Chat 综合结论
+
+`docs/chat/Deep_Chat_1.md` 到 `docs/chat/Deep_Chat_3.md` 的有效共识可以压缩为三层任务：
+
+1. `Deep_Chat_1` 定义了审稿和整改框架：逐个 Results、逐张主图、逐个统计假设地建立证据链，并把复现性与资源交付列为硬约束。
+2. `Deep_Chat_2` 把问题收敛到“图怎么改”这一核心层面，逐图指出了目前最伤可读性的结构问题，尤其是 Fig 4 和 Fig 5。
+3. `Deep_Chat_3` 把这些建议变成可执行交付：图索引表、可追溯统计表、可交互输出建议、以及 Fig 5 的深度重做方案。
+
+对当前项目真正有用的总结如下：
+
+- 需要统一全文视觉语法，而不是每张图单独找风格。
+- 需要把“结果清单图”升级成“结构化结论图”。
+- 需要显式暴露关键参数、阈值、输入数据来源和统计口径。
+- 需要为每张主图准备可重画的数据表和脚本，而不是只保留最终图片。
+- 需要优先处理审稿人最容易判定为 `unreadable / not interpretable` 的高风险 panel。
+
+## 3. 参考文献主线纠偏
+
+早先对话里有一个错误参考方向：本轮项目 **不以**
+`Single-Cell Network Analysis Reveals Cell-Type-Specific Pathology Following Retinal Detachment`
+作为核心对标对象。
+
+本项目后续的方法学和图形设计学习主线，固定为下面两篇：
+
+1. `SingleCellGGM enables gene expression program identification from single-cell transcriptomes and facilitates universal cell label transfer`
+2. `SpacGPA: annotating spatial transcriptomes through de novo interpretable gene programs`
+
+本项目应重点学习和吸收的不是它们的所有细节，而是下面这些方向：
+
+- 从 `SingleCellGGM` 学习：
+  - 基于单细胞转录组识别可解释 gene programs 的资源化表达方式。
+  - program 作为注释与 label transfer 单位的叙事方式。
+  - hub genes / marker genes / cross-dataset transfer 的可解释可视化方式。
+- 从 `SpacGPA` 学习：
+  - 以 gene program 作为空间注释核心特征的图形组织方式。
+  - 从 program 到空间 domain 的中间步骤可视化。
+  - 复杂空间结果如何压缩为可解释、可阅读的 panel 组合。
+
+## 4. 全局整改原则
+
+- 目标是做出“高信息密度但仍然一眼能读懂”的图，而不是更复杂的图。
+- 统一字体、线宽、色标、点大小映射、分类排序和注释风格。
+- 避免彩虹色堆叠、超长 legend、难以打印的 circos 过度使用。
+- 主图尽量只保留支持主结论所必需的信息，长尾类别和完整矩阵转入补图或表格。
+- 每张主图都应能拆解为：
+  - 面向主文的结论图
+  - 面向复现的源数据表
+  - 面向审核的统计输出表
+
+## 5. 代码与目录策略
+
+- 之后的新增脚本统一落在 `src/Add_26/Fig_1` 到 `src/Add_26/Fig_5`。
+- 旧脚本保留在 `src/Fig_*` 与 `src/old/` 作为参考，不作为本轮新增代码主入口。
+- 共享但重复出现的轻量辅助函数，可谨慎放入 `src/Add_26` 下的局部 helper 脚本，但要避免形成过度封装的框架。
+- 输出图放在 `figures/`，图源数据或统计表放在 `results/`，说明性文档放在 `docs/` 或 `reports/`。
+
+## 6. Figure-Level Redesign Targets
+
+### Figure 1
+
+- 科学定位：建立全稿第一印象，说明 GPD 的构建流程、资源覆盖面和 program 之间的整体结构。
+- 关键子目标：
+  - 把 workflow 从示意图升级为带关键参数和判定节点的可追溯流程图。
+  - 把器官贡献展示从人体剪影改为更适合比较的排序统计图。
+  - 重构 top100 program 相似度图，突出类别边界、排序规则和 immune 放大区的代表性 program。
+- 改进重要性：`High`
+- 代码设计难度：`Medium`
+- 推荐落地：`src/Add_26/Fig_1`
+
+### Figure 2
+
+- 科学定位：证明稀有细胞 program，尤其是 pDC program，在跨数据集场景下仍具可重复性和可解释的 hub gene 结构。
+- 关键子目标：
+  - 提升 Program M19 网络 panel 的拓扑可读性，减少基因标签遮挡。
+  - 统一多数据集 UMAP 的色标与高亮逻辑，避免错误视觉比较。
+  - 将难读的 circos 改写为更审稿友好的 hub gene 条形图或棒棒糖图。
+  - 让组织来源展示更像组成比较，而不是颜色堆叠噪声。
+- 改进重要性：`High`
+- 代码设计难度：`Low-Medium`
+- 推荐落地：`src/Add_26/Fig_2`
+
+### Figure 3
+
+- 科学定位：展示内皮细胞 programs 的层级结构，包括通用 program、组织特异 program、肿瘤相关 program 及疾病来源。
+- 关键子目标：
+  - 让 EC 相似度矩阵的排序规则和块状结构更清楚。
+  - 把多个 circos panel 压缩成更可读的 hub gene 统计图。
+  - 对疾病来源做系统级聚合，减少类别爆炸。
+  - 把 general / tissue-specific / tumor EC 的叙事闭环做得更明确。
+- 改进重要性：`High`
+- 代码设计难度：`Medium`
+- 推荐落地：`src/Add_26/Fig_3`
+
+### Figure 4
+
+- 科学定位：证明参考 gene programs 可用于 CRC Visium HD 的空间注释，并进一步解释肿瘤域和 TME 域。
+- 关键子目标：
+  - 在图中补足从 CRC 数据到 65 programs 再到 42 domains 的中间计算流程。
+  - 解决 42 个 domain 彩虹色不可读的问题，建立结构级 domain 展示。
+  - 重构 domain × program 矩阵，只保留主文必须信息，完整矩阵转补充结果。
+  - 在 tumor / TME panel 中加入一致的空间引导、轮廓和标签体系。
+- 改进重要性：`Very High`
+- 代码设计难度：`High`
+- 推荐落地：`src/Add_26/Fig_4`
+
+### Figure 5
+
+- 科学定位：把 GWAS trait 与 gene programs 的富集关系从“显著性点清单”提升为“遗传信号向细胞类型/程序收敛的结构化地图”。
+- 关键子目标：
+  - 在 workflow panel 中明确 variant-to-gene、program gene set、背景集、统计检验和多重校正。
+  - 统一所有 bubble panel 的色标、点大小映射和排序规则。
+  - 对 Brain / psychiatric traits 相关 panel 进行结构性重做，优先考虑聚类热图或 trait-program 二部网络。
+  - 新增 cell type 层面的 summary panel，形成全图总结。
+- 改进重要性：`Critical`
+- 代码设计难度：`High`
+- 推荐落地：`src/Add_26/Fig_5`
+
+## 7. 优先级排序
+
+建议后续实际执行顺序如下：
+
+1. `Fig 5`
+2. `Fig 4`
+3. `Fig 1`
+4. `Fig 3`
+5. `Fig 2`
+
+排序依据：
+
+- `Fig 5` 和 `Fig 4` 是当前最容易被审稿人直接判为“不易解释”的高风险主图。
+- `Fig 1` 决定整篇资源稿的第一印象和方法学可信度。
+- `Fig 3` 与 `Fig 2` 主要负责强化 program 的生物学解释和跨数据集复用价值。
+
+## 8. 执行分期
+
+### Phase 0: Governance
+
+- 建立本项目的治理文档、AI 日志、Git 日志和本地 git skill。
+- 明确 Add_26-first 的代码入口和 git 同步规则。
+
+### Phase 1: Figure Audit
+
+- 为 Fig 1 到 Fig 5 建立 panel 级输入、输出、参数和现有脚本索引。
+- 明确哪些 panel 可以在旧代码上局部重写，哪些需要直接在 Add_26 中新建脚本。
+
+### Phase 2: High-Risk Figure Redesign
+
+- 先完成 Fig 5 与 Fig 4 的主结构重做。
+- 同步形成对应的源数据表和统计表结构。
+
+### Phase 3: Figure System Harmonization
+
+- 完成 Fig 1 到 Fig 3 的统一设计。
+- 建立跨图一致的配色、字体、标签、排序和 legend 规则。
+
+### Phase 4: Resource Packaging
+
+- 为每张主图补齐：
+  - 生成脚本
+  - 源数据表
+  - 统计结果表
+  - 必要时的交互或高清补充版本
+
+## 9. Done Definition
+
+本项目只有在以下条件同时满足时才算完成：
+
+- 每张主图的新版代码都位于 `src/Add_26/Fig_*` 对应目录。
+- 每张主图都具备至少一套可重画脚本和对应源数据表。
+- 全文主图共享统一视觉语法，并达到高水平期刊可接受的可读性。
+- 所有关键 panel 的参数、阈值、统计口径与输入来源都有清晰记录。
+- `docs/AI_CHANGELOG.md` 与 `docs/GIT_PUSH_LOG.md` 维持严格分工，不混用。
