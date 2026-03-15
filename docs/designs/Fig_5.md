@@ -142,12 +142,17 @@ Figure 5 必须把 GPD 从“可注释资源”提升到“可解释疾病遗传
 
 ## 7. Expected source tables
 
-- `results/Fig_5/fig5_enrichment_long.tsv`
-- `results/Fig_5/fig5_program_metadata.tsv`
-- `results/Fig_5/fig5_trait_metadata.tsv`
-- `results/Fig_5/fig5_brain_heatmap_matrix.tsv`
-- `results/Fig_5/fig5_celltype_summary.tsv`
-- `results/Fig_5/fig5_stats_trace.tsv`
+- `data/Add_26/Fig_5/fig5_enrichment_long.tsv`
+- `data/Add_26/Fig_5/fig5_program_metadata.tsv`
+- `data/Add_26/Fig_5/fig5_trait_metadata.tsv`
+- `data/Add_26/Fig_5/fig5_panel_B_bubble.tsv`
+- `data/Add_26/Fig_5/fig5_panel_C_bubble.tsv`
+- `data/Add_26/Fig_5/fig5_panel_D_heatmap_matrix.tsv`
+- `data/Add_26/Fig_5/fig5_panel_E_bubble.tsv`
+- `data/Add_26/Fig_5/fig5_panel_F_bubble.tsv`
+- `data/Add_26/Fig_5/fig5_panel_G_summary.tsv`
+- `results/Add_26/Fig_5/fig5_stats_trace.tsv`
+- `results/Add_26/Fig_5/fig5_celltype_summary.tsv`
 
 `fig5_stats_trace.tsv` 至少包含：
 
@@ -170,12 +175,19 @@ Figure 5 必须把 GPD 从“可注释资源”提升到“可解释疾病遗传
 
 ## 8. Expected figure outputs
 
-- `figures/Fig_5/Fig5A_gwas_workflow.pdf`
-- `figures/Fig_5/Fig5BC_system_bubbles.pdf`
-- `figures/Fig_5/Fig5D_brain_trait_heatmap.pdf`
-- `figures/Fig_5/Fig5EF_system_bubbles.pdf`
-- `figures/Fig_5/Fig5G_celltype_summary.pdf`
-- `figures/Fig_5/Fig5D_brain_trait_network_optional.pdf`
+- `figures/Add_26/Fig_5/Fig5A_gwas_workflow.pdf`
+- `figures/Add_26/Fig_5/Fig5B_blood_bubble.pdf`
+- `figures/Add_26/Fig_5/Fig5C_brain_bubble.pdf`
+- `figures/Add_26/Fig_5/Fig5D_brain_trait_heatmap.pdf`
+- `figures/Add_26/Fig_5/Fig5E_digestive_bubble.pdf`
+- `figures/Add_26/Fig_5/Fig5F_kidney_bubble.pdf`
+- `figures/Add_26/Fig_5/Fig5G_celltype_summary.pdf`
+- `figures/Add_26/Fig_5/Fig5D_brain_trait_network_optional.pdf`
+
+补充规则：
+
+- 所有 panel 必须独立保存，不把 B/C、E/F 等主文 panel 混合成单个正式输出。
+- 默认正式 panel 不写标题；panel 说明保留在脚本头注释和稿件排版层。
 
 ## 9. Visual grammar
 
@@ -192,6 +204,19 @@ Figure 5 必须把 GPD 从“可注释资源”提升到“可解释疾病遗传
 - Panel G 是否提供了全图结论总结
 - trace table 是否足够回溯统计口径
 - program 标签是否不再只显示纯编号
+
+## 10.1 Iteration discipline
+
+- Fig 5 不允许靠连续随机试图型、试配色来“撞运气”。
+- 每次重画前必须先审视当前已输出 panel，并写出本轮最关键的失败点。
+- 对 B/C/E/F，至少应先检查：
+  - trait 与 program 标签是否打架
+  - cell-type 分面是否真的提高了可读性，还是制造了噪声
+  - 颜色、点大小、辅助底纹和网格是否形成无意义视觉负担
+  - 当前图型是否真的优于 tile、forest、bipartite 或其他候选方案
+- 对 A，必须先判断是“方法说明不足”还是“信息过载”，不能同时犯这两个错误。
+- 对 G，必须先判断它是否真的给出一句话结论；若只是做成装饰性 summary，则应视为失败。
+- 若当前输出明显不达标，文档和 changelog 必须直接承认这一点，再进入下一轮修改。
 
 ## 11. Priority and difficulty
 

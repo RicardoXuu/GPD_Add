@@ -40,3 +40,10 @@ Each new entry must be appended at the end of this file so repeated updates on t
 - The governance docs now treat those design specs as the standard onboarding route for future AI sessions, and they explicitly keep the manuscript target aligned with publication-grade figure composition, annotation density, and visual consistency.
 - The repository git workflow is now maintained under `skills/GPD-Git/`, with `GPD-Git` treated as the only active skill name in governance files and runtime prompts.
 - Runtime impact: the global Codex entry resolves through a symlink to `/Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot/skills/GPD-Git`, so commit scripts, push behavior, and later skill edits all read one shared source of truth.
+
+## 2026-03-15 23:32
+
+- Added the Add_26 Fig 5 script set under `src/Add_26/Fig_5/`, including shared enrichment-table preparation, workflow, system-panel, brain-heatmap, summary, and alternative-view scripts, and aligned the main governance docs with the Add_26 output contract.
+- Current status is `partial / not yet acceptable`: the Fig 5 plotting code and contracts are now versioned, but the latest rendered panels still need another review-first visual cleanup pass before they can be treated as publication-grade outputs.
+- Runtime impact: the canonical Fig 5 workflow now writes intermediate tables to `data/Add_26/Fig_5/`, result tables to `results/Add_26/Fig_5/`, reports to `reports/Add_26/Fig_5/`, and panel or optional comparison figures to `figures/Add_26/Fig_5/`.
+- Documentation impact: `AGENT.md`, `MEMORY.md`, `docs/RUNTIME_SPEC.md`, `docs/designs/Fig_5.md`, and `docs/AI_CHANGELOG.md` were updated together so future figure iterations must inspect rendered output, summarize visible failures, and avoid random style churn before editing code.

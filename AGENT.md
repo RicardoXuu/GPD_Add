@@ -59,6 +59,22 @@ A skill is a set of local instructions to follow that is stored in a `SKILL.md` 
 - If a code or contract change needs documentation during development, write it into `docs/AI_CHANGELOG.md` and the relevant manual pages.
 - If a change requires altering `docs/GIT_PUSH_LOG.md` policy, update this file and `docs/PROJECT_PLAN.md` first, then update the `GPD-Git` skill.
 - Keep new implementation Add_26-first: all new figure-redesign scripts should land under `src/Add_26/Fig_*`, not inside legacy `src/Fig_*`.
+- All new Add_26-generated artifacts must write into the matching `Add_26` output roots: figures to `figures/Add_26/`, reports to `reports/Add_26/`, results to `results/Add_26/`, and reusable intermediate tables or caches to `data/Add_26/`.
+- Canonical Add_26 figure delivery is panel-first: each panel must be saved as an independent output file. Do not merge multiple manuscript panels into a single saved figure unless the user explicitly asks for a composite assembly file.
+- Plot titles are off by default for manuscript panels. Put panel intent, assumptions, and layout notes into concise script comments instead of embedding large titles or figure-caption text into the plotted output.
+- Never overwrite original raw inputs under `data/` when preparing Add_26 analyses. Any derived tables, caches, or temporary staging files must be written as separate files under `data/Add_26/` or another explicit Add_26 output directory.
+- New formal scripts should begin with a compact header comment that states the expected run directory, R or Python environment assumptions, required packages, main inputs, and main outputs. Prefer simple project-relative paths and avoid unnecessary path-discovery or defensive wrapper logic when the repository contract already defines the run location.
+
+## Figure iteration gate
+
+- Figure work in this repository is continuous optimization, not random style sampling.
+- Before editing any figure-generation code, the AI must inspect the current rendered outputs for the active panel or figure, not just the source code.
+- Before editing, the AI must write down a concrete problem list for the current output. The list must describe real visible failures such as label collision, unreadable density, broken hierarchy, poor color contrast, bad spacing, wrong panel logic, or misleading grouping.
+- The problem list must be specific enough to justify each planned code change. Do not make broad aesthetic claims without tying them to visible output defects.
+- Do not change color systems, layout structure, label strategy, or chart type as blind experimentation. Each visual change must answer an identified problem from the current output.
+- If a rendered figure is still poor after an iteration, record that honestly as `failed`, `not yet acceptable`, or equivalent language in the progress note or changelog. Do not describe low-quality trial output as publication-grade.
+- When a figure remains unstable, prefer fewer, more defensible changes per iteration so the effect of each modification can be evaluated from the new output.
+- If the AI cannot inspect the rendered output in the current turn, it must not pretend to have visually validated the figure. In that case it should explicitly state that visual review is incomplete.
 
 ## MEMORY.md maintenance triggers
 
