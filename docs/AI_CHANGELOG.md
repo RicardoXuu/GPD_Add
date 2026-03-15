@@ -45,7 +45,7 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 ### Canonical skill naming unified to GPD-Git
 
 - Renamed the repository-owned skill directory from an older mixed-style layout to [../skills/GPD-Git/](../skills/GPD-Git/) and updated the skill metadata so `GPD-Git` is now the single canonical name used in-path, in UI metadata, and in repository documentation.
-- Updated [../AGENT.md](../AGENT.md), [RUNTIME_SPEC.md](RUNTIME_SPEC.md), and [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md) to use `GPD-Git` consistently, removing prior mixed naming from the active governance layer.
+- Updated [../AGENT.md](../AGENT.md) and [RUNTIME_SPEC.md](RUNTIME_SPEC.md) to use `GPD-Git` consistently, removing prior mixed naming from the active governance layer.
 - Repointed the global `~/.codex/skills/GPD-Git` symlink to the renamed repository path and removed the now-obsolete old skill skeleton, so both local and global entry points now resolve to the same canonical path.
 
 ## 2026-03-15 21:00
@@ -61,7 +61,7 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 
 ### GPD-Git standardized as the only active skill name and bootstrap helper retired
 
-- Renamed the active repository-local skill from its previous lower-case form to canonical [../skills/GPD-Git/SKILL.md](../skills/GPD-Git/SKILL.md), and updated [../AGENT.md](../AGENT.md), [RUNTIME_SPEC.md](RUNTIME_SPEC.md), [MEMORY.md](../MEMORY.md), and [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md) so they no longer present mixed skill names.
+- Renamed the active repository-local skill from its previous lower-case form to canonical [../skills/GPD-Git/SKILL.md](../skills/GPD-Git/SKILL.md), and updated [../AGENT.md](../AGENT.md), [RUNTIME_SPEC.md](RUNTIME_SPEC.md), and [MEMORY.md](../MEMORY.md) so they no longer present mixed skill names.
 - Removed the obsolete bootstrap helper because this project already has a fixed repository root, fixed remote, and a stable `local` workflow; the skill now covers commit and push behavior only.
 - Updated [../skills/GPD-Git/agents/openai.yaml](../skills/GPD-Git/agents/openai.yaml) and [../skills/GPD-Git/scripts/push_local.sh](../skills/GPD-Git/scripts/push_local.sh) so prompts, error messages, and path contracts use `GPD-Git`, `AGENT.md`, and the post-bootstrap workflow consistently.
 - Normalized historical documentation text so future AI sessions do not inherit stale mixed naming, mixed case file references, or a live bootstrap-script path from the active governance layer.
