@@ -121,6 +121,8 @@ Figure 4 是全文最关键的应用图之一，必须证明：
   - 输出精简版 Panel C 主图和 full-matrix 补图
 - `F4_05_crc_tumor_tme_panels.py`
   - 输出 D、E、F 所需的统一底图和 zoom-in 图层
+- `F4_run_pipeline.sh`
+  - 服务器侧顺序运行 Figure 4 全部 Python 脚本，也可只重跑指定 step
 
 判断：
 

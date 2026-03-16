@@ -4,6 +4,15 @@ This file records AI-generated repository updates and documentation changes.
 
 It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), which is reserved for `GPD-Git` only.
 
+## 2026-03-16 20:57
+
+### Figure 4 server-side bash runner added for the Add_26 Python pipeline
+
+- Added [../src/Add_26/Fig_4/F4_run_pipeline.sh](../src/Add_26/Fig_4/F4_run_pipeline.sh) as the server-oriented bash entrypoint for Figure 4, so the CRC Add_26 Python workflow can now be executed in one ordered command rather than by manually invoking `F4_01` to `F4_05` one by one.
+- The new runner keeps the Figure 4 control surface explicit: it exposes the main AnnData input, domain column, dataset ID, bin size, optional program and domain annotation tables, the weighted-score fallback gene-program table, Panel C matrix tuning parameters, and separate point-size knobs for the structural map and zoom panels.
+- Runtime behavior is deliberately practical rather than opaque: the script auto-switches to the repository root, supports `--steps` for partial reruns such as `03,04,05`, supports `--dry-run` for command inspection on remote servers, and checks that the exported `results/Add_26/Fig_4/*.tsv` tables exist before allowing the downstream plotting steps to continue.
+- Updated [designs/Fig_4.md](designs/Fig_4.md) so the formal Figure 4 code landing plan now also records the bash runner as part of the current Add_26 implementation contract.
+
 ## 2026-03-16 20:39
 
 ### Figure 4 Add_26 Python pipeline scaffolded around the new structural-domain design
