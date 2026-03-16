@@ -57,14 +57,14 @@ stats_trace <- enrichment_long %>%
 # Panel B: blood
 panel_b_source <- enrichment_long %>%
   filter(system == "blood", trait %in% fig5_get_curated_panel_traits("blood", "B")$trait)
-panel_b_programs <- fig5_select_programs(panel_b_source, system = "blood", max_programs = 12)
-panel_b_table <- fig5_build_bubble_table(enrichment_long, system = "blood", panel = "B", selected_programs = panel_b_programs)
+panel_b_programs <- fig5_select_programs(panel_b_source, system = "blood", top_per_cell_type = 2, max_programs = 10, top_other = 2)
+panel_b_table <- fig5_build_bubble_table(enrichment_long, system = "blood", panel_id = "B", selected_programs = panel_b_programs)
 
 # Panel C: curated neuro disease traits
 panel_c_source <- enrichment_long %>%
   filter(system == "brain", trait %in% fig5_get_curated_panel_traits("brain", "C")$trait)
-panel_c_programs <- fig5_select_programs(panel_c_source, system = "brain", max_programs = 12)
-panel_c_table <- fig5_build_bubble_table(enrichment_long, system = "brain", panel = "C", selected_programs = panel_c_programs)
+panel_c_programs <- fig5_select_programs(panel_c_source, system = "brain", top_per_cell_type = 2, max_programs = 10, top_other = 3)
+panel_c_table <- fig5_build_bubble_table(enrichment_long, system = "brain", panel_id = "C", selected_programs = panel_c_programs)
 
 # Panel D: psychiatric / shared brain convergence heatmap
 panel_d_payload <- fig5_build_brain_heatmap_tables(enrichment_long)
@@ -77,14 +77,14 @@ panel_d_matrix <- data.frame(
 # Panel E: digestive
 panel_e_source <- enrichment_long %>%
   filter(system == "gut", trait %in% fig5_get_curated_panel_traits("gut", "E")$trait)
-panel_e_programs <- fig5_select_programs(panel_e_source, system = "gut", max_programs = 8)
-panel_e_table <- fig5_build_bubble_table(enrichment_long, system = "gut", panel = "E", selected_programs = panel_e_programs)
+panel_e_programs <- fig5_select_programs(panel_e_source, system = "gut", top_per_cell_type = 2, max_programs = 3, top_other = 2)
+panel_e_table <- fig5_build_bubble_table(enrichment_long, system = "gut", panel_id = "E", selected_programs = panel_e_programs)
 
 # Panel F: kidney
 panel_f_source <- enrichment_long %>%
   filter(system == "kidney", trait %in% fig5_get_curated_panel_traits("kidney", "F")$trait)
-panel_f_programs <- fig5_select_programs(panel_f_source, system = "kidney", max_programs = 12)
-panel_f_table <- fig5_build_bubble_table(enrichment_long, system = "kidney", panel = "F", selected_programs = panel_f_programs)
+panel_f_programs <- fig5_select_programs(panel_f_source, system = "kidney", top_per_cell_type = 2, max_programs = 6, top_other = 3)
+panel_f_table <- fig5_build_bubble_table(enrichment_long, system = "kidney", panel_id = "F", selected_programs = panel_f_programs)
 
 # Panel G: cell-type summary
 panel_g_summary <- fig5_build_celltype_summary(enrichment_long)

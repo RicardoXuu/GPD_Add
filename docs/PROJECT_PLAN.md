@@ -79,7 +79,7 @@
 
 ## 5. 代码与目录策略
 
-- 之后的新增脚本统一落在 `src/Add_26/Fig_1` 到 `src/Add_26/Fig_5`。
+- 之后的新增脚本统一落在 `src/Add_26/Fig_1` 到 `src/Add_26/Fig_6`。
 - 旧脚本保留在 `src/Fig_*` 与 `src/old/` 作为参考，不作为本轮新增代码主入口。
 - 共享但重复出现的轻量辅助函数，可谨慎放入 `src/Add_26` 下的局部 helper 脚本，但要避免形成过度封装的框架。
 - 输出图放在 `figures/`，图源数据或统计表放在 `results/`，说明性文档放在 `docs/` 或 `reports/`。
@@ -93,6 +93,7 @@
 - `docs/designs/Fig_3.md`
 - `docs/designs/Fig_4.md`
 - `docs/designs/Fig_5.md`
+- `docs/designs/Fig_6.md`
 
 这些文件是每张主图的详细更新目标、panel 级判断、代码落地方案、源数据表计划和验证清单的真源。
 
@@ -163,19 +164,33 @@
 - 代码设计难度：`High`
 - 推荐落地：`src/Add_26/Fig_5`
 
+### Figure 6
+
+- 科学定位：把 GPD 从“论文里的结果集合”升级为可查询、可浏览、可示例化演示的资源入口，直接支撑资源稿的可用性主张。
+- 关键子目标：
+  - 将 program 与 module 的核心元数据整理成可交互浏览的数据层，而不是只保留静态表。
+  - 让用户可通过 `program ID / gene / cell type` 三类入口快速定位相关 programs。
+  - 在详情层同时暴露 program 注释、hub genes、组织覆盖和代表性 modules。
+  - 为主文提供可截图的 Fig 6 界面草稿，并保留独立运行的静态原型代码作为资源交付。
+- 改进重要性：`High`
+- 代码设计难度：`Medium-High`
+- 推荐落地：`src/Add_26/Fig_6`
+
 ## 8. 优先级排序
 
 建议后续实际执行顺序如下：
 
 1. `Fig 5`
 2. `Fig 4`
-3. `Fig 1`
-4. `Fig 3`
-5. `Fig 2`
+3. `Fig 6`
+4. `Fig 1`
+5. `Fig 3`
+6. `Fig 2`
 
 排序依据：
 
 - `Fig 5` 和 `Fig 4` 是当前最容易被审稿人直接判为“不易解释”的高风险主图。
+- `Fig 6` 直接决定“resource paper 是否真的可被使用”，属于结果包装阶段的高价值交付。
 - `Fig 1` 决定整篇资源稿的第一印象和方法学可信度。
 - `Fig 3` 与 `Fig 2` 主要负责强化 program 的生物学解释和跨数据集复用价值。
 
@@ -209,6 +224,7 @@
   - 源数据表
   - 统计结果表
   - 必要时的交互或高清补充版本
+- 以 `Fig 6` 为资源交付入口，补齐可直接打开的 program / module 浏览原型与示例查询界面。
 - 让 `docs/designs/Fig_*.md` 与实际产出路径保持一致，供后续新 AI 会话快速接管。
 
 ## 10. Done Definition
@@ -219,5 +235,5 @@
 - 每张主图都具备至少一套可重画脚本和对应源数据表。
 - 全文主图共享统一视觉语法，并达到高水平期刊可接受的可读性。
 - 所有关键 panel 的参数、阈值、统计口径与输入来源都有清晰记录。
-- `docs/designs/Fig_1.md` 到 `docs/designs/Fig_5.md` 与最终代码和输出目录保持同步。
+- `docs/designs/Fig_1.md` 到 `docs/designs/Fig_6.md` 与最终代码和输出目录保持同步。
 - `docs/AI_CHANGELOG.md` 与 `docs/GIT_PUSH_LOG.md` 维持严格分工，不混用。

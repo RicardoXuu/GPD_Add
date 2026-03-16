@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GPD Resource Browser Draft</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Figure 6 / Interactive Resource Draft</p>
+        <h1>Gene Program Atlas Browser</h1>
+        <p class="hero-text">
+          Browse the human GPD resource as a searchable catalog of programs and representative modules.
+          Query by program ID, gene symbol, or cell type, then inspect tissue coverage and linked modules in one view.
+        </p>
+        <div class="quick-actions">
+          <button class="quick-chip" data-mode="gene" data-query="MS4A1">Gene: MS4A1</button>
+          <button class="quick-chip" data-mode="gene" data-query="CLDN5">Gene: CLDN5</button>
+          <button class="quick-chip" data-mode="cell_type" data-query="B cell">Cell type: B cell</button>
+          <button class="quick-chip" data-mode="cell_type" data-query="Endothelial">Cell type: Endothelial</button>
+        </div>
+      </div>
+      <div class="stat-grid" id="stat-grid"></div>
+    </header>
+
+    <main class="app-grid">
+      <section class="panel query-panel">
+        <div class="panel-header">
+          <p class="panel-kicker">Entry points</p>
+          <h2>Query</h2>
+        </div>
+
+        <div class="mode-switch" id="mode-switch">
+          <button class="mode-button is-active" data-mode="program" type="button">Program</button>
+          <button class="mode-button" data-mode="gene" type="button">Gene</button>
+          <button class="mode-button" data-mode="cell_type" type="button">Cell type</button>
+        </div>
+
+        <label class="input-label" for="search-input">Search</label>
+        <input id="search-input" class="search-input" type="text" placeholder="Search by program ID or annotation">
+
+        <div class="filter-grid">
+          <label class="select-block">
+            <span>Cell group</span>
+            <select id="filter-cell-type">
+              <option value="All">All</option>
+            </select>
+          </label>
+          <label class="select-block">
+            <span>Category</span>
+            <select id="filter-category">
+              <option value="All">All</option>
+            </select>
+          </label>
+          <label class="select-block">
+            <span>Tissue</span>
+            <select id="filter-tissue">
+              <option value="All">All</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="query-summary" id="query-summary"></div>
+        <div class="matched-genes" id="matched-genes"></div>
+
+        <div class="panel-note">
+          <strong>Draft use:</strong> this layout is intended to be both screenshot-ready for Fig 6
+          and directly usable as a standalone static browser.
+        </div>
+      </section>
+
+      <section class="panel results-panel">
+        <div class="panel-header sticky-header">
+          <p class="panel-kicker">Matched entries</p>
+          <div class="results-headline">
+            <h2>Programs</h2>
+            <span id="result-count" class="result-count"></span>
+          </div>
+        </div>
+        <div id="result-list" class="result-list"></div>
+      </section>
+
+      <section class="panel detail-panel">
+        <div class="panel-header">
+          <p class="panel-kicker">Selected record</p>
+          <h2 id="detail-title">Program detail</h2>
+          <p id="detail-subtitle" class="detail-subtitle"></p>
+        </div>
+
+        <div id="program-detail" class="program-detail"></div>
+
+        <div class="module-toolbar">
+          <div>
+            <p class="panel-kicker compact-kicker">Linked modules</p>
+            <h3>Representative module list</h3>
+          </div>
+          <input id="module-search" class="module-search" type="text" placeholder="Filter modules by ID, tissue, or gene">
+        </div>
+
+        <div id="module-summary" class="module-summary"></div>
+
+        <div class="module-table-wrap">
+          <table class="module-table">
+            <thead>
+              <tr>
+                <th>Module</th>
+                <th>Dataset</th>
+                <th>Tissue</th>
+                <th>Size</th>
+                <th>Top genes</th>
+              </tr>
+            </thead>
+            <tbody id="module-table-body"></tbody>
+          </table>
+        </div>
+
+        <div id="module-detail" class="module-detail empty-state">
+          Click a module row to inspect dataset-level metadata and the top-ranked genes in that module.
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-note">
+      Built from `Pannetwork.programs`, `Pannetwork.modules`, and `gep.gene.annotation` tables. This is a first-pass resource browser, not the final manuscript panel assembly.
+    </footer>
+  </div>
+</body>
+</html>

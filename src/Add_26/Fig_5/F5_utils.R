@@ -265,7 +265,7 @@ fig5_base_theme <- function(base_size = 11.5, base_family = "Helvetica") {
 
 fig5_bubble_fill_scale <- function() {
   scale_fill_gradientn(
-    colors = c("#F7F2EA", "#E0C9A4", "#BF835B", "#7D3B2C"),
+    colors = c("#F8FBFF", "#D2E3F1", "#7FAFD1", "#225C8D"),
     limits = c(0, 10),
     oob = squish,
     name = expression(-log[10]("FDR"))
@@ -274,7 +274,7 @@ fig5_bubble_fill_scale <- function() {
 
 fig5_bubble_size_scale <- function() {
   scale_size_continuous(
-    range = c(2.2, 7.4),
+    range = c(2.4, 6.4),
     limits = c(0, 10),
     breaks = c(1, 5, 10),
     name = "ER"
@@ -324,6 +324,58 @@ fig5_celltype_colors <- function(cell_types) {
   }
 
   base_palette[cell_types]
+}
+
+fig5_celltype_band_label <- function(cell_type) {
+  dplyr::recode(
+    cell_type,
+    "Erythroid / megakaryocyte" = "Erythroid /\nmegakaryocyte",
+    "B / plasma" = "B / plasma",
+    "T / NK" = "T / NK",
+    "Myeloid / microglia" = "Myeloid /\nmicroglia",
+    "Other / unannotated" = "Other",
+    .default = cell_type
+  )
+}
+
+fig5_compact_trait_label <- function(trait, max_width = 44) {
+  out <- trait
+  out <- str_replace_all(out, "attention-deficit/hyperactivity disorder", "ADHD")
+  out <- str_replace_all(out, "attention deficit hyperactivity disorder", "ADHD")
+  out <- str_replace_all(out, "autism spectrum disorder", "ASD")
+  out <- str_replace_all(out, "major depressive disorder", "MDD")
+  out <- str_replace_all(out, "bipolar disorder", "BIP")
+  out <- str_replace_all(out, "schizophrenia", "SCZ")
+  out <- str_replace_all(out, "obsessive-compulsive disorder", "OCD")
+  out <- str_replace_all(out, "Tourette syndrome", "TS")
+  out <- str_replace_all(out, "conditioned on", "cond. on")
+  out <- str_replace_all(out, "interaction", "int.")
+  out <- str_replace_all(out, "multi-trait conditioning and joint analysis", "")
+  out <- str_replace_all(out, "major depression", "depression")
+  out <- str_replace_all(out, " and/or ", " / ")
+  out <- str_replace_all(out, " or ", " / ")
+  out <- str_replace_all(out, " x ", " x ")
+  out <- str_replace_all(out, "\\(MTAG\\)", "")
+  out <- str_replace_all(out, "\\(2df test\\)", "")
+  out <- str_replace_all(out, "\\(2df\\)", "")
+  out <- str_replace_all(out, "\\(ordinary least squares \\(OLS\\)\\)", "(OLS)")
+  out <- str_replace_all(out, "\\(pleiotropy\\)", "")
+  out <- str_replace_all(out, "\\s+", " ")
+  out <- str_squish(out)
+  str_trunc(out, width = max_width, side = "right", ellipsis = "...")
+}
+
+fig5_program_order_table <- function(panel_df) {
+  panel_df %>%
+    group_by(display_program_id, cell_type) %>%
+    summarise(
+      trait_hits = n_distinct(trait[significant]),
+      max_log10_q = max(log10_q_capped, na.rm = TRUE),
+      max_effect_ratio = max(effect_ratio_capped, na.rm = TRUE),
+      .groups = "drop"
+    ) %>%
+    mutate(cell_type = factor(cell_type, levels = fig5_celltype_order(cell_type))) %>%
+    arrange(cell_type, desc(trait_hits), desc(max_log10_q), desc(max_effect_ratio), display_program_id)
 }
 
 fig5_read_program_metadata <- function() {
@@ -449,7 +501,7 @@ fig5_read_enrichment_long <- function(program_metadata) {
     arrange(system, trait, q_value, desc(effect_ratio))
 }
 
-fig5_select_programs <- function(long_df, system, top_per_cell_type = 4, max_programs = 16, top_per_trait = 1) {
+fig5_select_programs <- function(long_df, system, top_per_cell_type = 3, max_programs = 12, top_per_trait = 1, top_other = 2) {
   candidate_tbl <- long_df %>%
     filter(system == !!system, significant)
 
@@ -461,10 +513,12 @@ fig5_select_programs <- function(long_df, system, top_per_cell_type = 4, max_pro
       max_effect_ratio = max(effect_ratio, na.rm = TRUE),
       .groups = "drop"
     ) %>%
-    arrange(cell_type, desc(trait_hits), desc(max_log10_q), desc(max_effect_ratio), program_label)
+    mutate(is_other = cell_type == "Other / unannotated") %>%
+    arrange(is_other, cell_type, desc(trait_hits), desc(max_log10_q), desc(max_effect_ratio), program_label)
 
   trait_anchor_tbl <- candidate_tbl %>%
-    arrange(trait, desc(log10_q), desc(effect_ratio), program_label) %>%
+    mutate(is_other = cell_type == "Other / unannotated") %>%
+    arrange(trait, is_other, desc(log10_q), desc(effect_ratio), program_label) %>%
     group_by(trait) %>%
     slice_head(n = top_per_trait) %>%
     ungroup() %>%
@@ -474,7 +528,8 @@ fig5_select_programs <- function(long_df, system, top_per_cell_type = 4, max_pro
       max_log10_q = max(log10_q, na.rm = TRUE),
       max_effect_ratio = max(effect_ratio, na.rm = TRUE),
       .groups = "drop"
-    )
+    ) %>%
+    mutate(is_other = cell_type == "Other / unannotated")
 
   if (!nrow(score_tbl)) {
     candidate_tbl <- long_df %>%
@@ -488,10 +543,12 @@ fig5_select_programs <- function(long_df, system, top_per_cell_type = 4, max_pro
         max_effect_ratio = max(effect_ratio, na.rm = TRUE),
         .groups = "drop"
       ) %>%
-      arrange(cell_type, desc(max_log10_q), desc(max_effect_ratio), program_label)
+      mutate(is_other = cell_type == "Other / unannotated") %>%
+      arrange(is_other, cell_type, desc(max_log10_q), desc(max_effect_ratio), program_label)
 
     trait_anchor_tbl <- candidate_tbl %>%
-      arrange(trait, desc(log10_q), desc(effect_ratio), program_label) %>%
+      mutate(is_other = cell_type == "Other / unannotated") %>%
+      arrange(trait, is_other, desc(log10_q), desc(effect_ratio), program_label) %>%
       group_by(trait) %>%
       slice_head(n = top_per_trait) %>%
       ungroup() %>%
@@ -501,14 +558,17 @@ fig5_select_programs <- function(long_df, system, top_per_cell_type = 4, max_pro
         max_log10_q = max(log10_q, na.rm = TRUE),
         max_effect_ratio = max(effect_ratio, na.rm = TRUE),
         .groups = "drop"
-      )
+      ) %>%
+      mutate(is_other = cell_type == "Other / unannotated")
   }
 
   bind_rows(
     trait_anchor_tbl,
-    score_tbl %>% group_by(cell_type) %>% slice_head(n = top_per_cell_type) %>% ungroup(),
+    score_tbl %>% filter(!is_other) %>% group_by(cell_type) %>% slice_head(n = top_per_cell_type) %>% ungroup(),
+    score_tbl %>% filter(is_other) %>% slice_head(n = top_other),
     score_tbl
   ) %>%
+    arrange(is_other, desc(trait_hits), desc(max_log10_q), desc(max_effect_ratio), program_label) %>%
     distinct(program_id, .keep_all = TRUE) %>%
     slice_head(n = max_programs) %>%
     pull(program_id)
@@ -519,12 +579,49 @@ fig5_get_curated_panel_traits <- function(system, panel) {
     filter(system == !!system, panel == !!panel)
 }
 
-fig5_build_bubble_table <- function(long_df, system, panel, selected_programs) {
-  trait_spec <- fig5_get_curated_panel_traits(system, panel)
+fig5_build_bubble_table <- function(long_df, system, panel_id, selected_programs) {
+  trait_spec <- fig5_get_curated_panel_traits(system, panel_id)
 
-  panel_df <- long_df %>%
+  observed_df <- long_df %>%
     filter(system == !!system, trait %in% trait_spec$trait, program_id %in% selected_programs) %>%
     left_join(trait_spec, by = c("system", "trait"))
+
+  program_tbl <- long_df %>%
+    filter(system == !!system, program_id %in% selected_programs) %>%
+    distinct(program_id, display_program_id, program_label, program_label_panel, cell_type)
+
+  if (!nrow(program_tbl)) {
+    return(observed_df)
+  }
+
+  panel_df <- tidyr::crossing(
+    trait_spec %>% select(system, trait, trait_label_panel, trait_order),
+    program_tbl
+  ) %>%
+    left_join(
+      observed_df %>%
+        mutate(panel = dplyr::coalesce(panel.x, panel.y)) %>%
+        select(
+          system, trait, program_id, system_label, raw_system, n_prog_genes, n_overlap,
+          n_trait_genes, total_gene_number, genes_with_mp_in_cluster, p_value, q_value,
+          p_adj_method, effect_ratio, dataset_file, background_gene_set, seed,
+          odds_ratio, ci_low, ci_high, annotation, annotation_source, module_count,
+          network_count, program_size, hubs, hub_label, genes, tissues, trait_category,
+          figure, panel, log10_q, log10_q_capped, effect_ratio_capped, significant
+        ),
+      by = c("system", "trait", "program_id")
+    ) %>%
+    mutate(
+      system_label = ifelse(is.na(system_label), fig5_system_map$system_label[match(system, fig5_system_map$system)], system_label),
+      trait_category = ifelse(is.na(trait_category), fig5_trait_category(system, trait), trait_category),
+      figure = ifelse(is.na(figure), "Fig 5", figure),
+      panel = ifelse(is.na(panel), paste0("Fig5", panel_id), panel),
+      log10_q = ifelse(is.na(log10_q), 0, log10_q),
+      log10_q_capped = ifelse(is.na(log10_q_capped), 0, log10_q_capped),
+      effect_ratio = ifelse(is.na(effect_ratio), 0, effect_ratio),
+      effect_ratio_capped = ifelse(is.na(effect_ratio_capped), 0, effect_ratio_capped),
+      significant = ifelse(is.na(significant), FALSE, significant)
+    )
 
   program_order <- panel_df %>%
     group_by(program_id, program_label_panel, cell_type) %>%
@@ -561,38 +658,74 @@ fig5_build_brain_heatmap_tables <- function(long_df) {
   top_programs <- brain_df %>%
     arrange(trait, desc(log10_q), desc(effect_ratio)) %>%
     group_by(trait) %>%
-    slice_head(n = 10) %>%
+    slice_head(n = 4) %>%
     ungroup() %>%
     pull(program_id) %>%
     unique()
 
-  selected_programs <- unique(c(shared_programs, top_programs))
+  program_rank_tbl <- brain_df %>%
+    filter(program_id %in% unique(c(shared_programs, top_programs))) %>%
+    group_by(program_id, display_program_id, cell_type) %>%
+    summarise(
+      trait_hits = n_distinct(trait),
+      max_log10_q = max(log10_q, na.rm = TRUE),
+      .groups = "drop"
+    ) %>%
+    mutate(annotated = cell_type != "Other / unannotated") %>%
+    mutate(cell_type = factor(cell_type, levels = fig5_celltype_order(cell_type))) %>%
+    arrange(desc(annotated), desc(trait_hits), desc(max_log10_q), cell_type, display_program_id)
+
+  selected_programs <- bind_rows(
+    program_rank_tbl %>% filter(annotated) %>% slice_head(n = 9),
+    program_rank_tbl %>% filter(!annotated) %>% slice_head(n = 1)
+  ) %>%
+    distinct(program_id, .keep_all = TRUE) %>%
+    pull(program_id)
 
   panel_df <- brain_df %>%
     filter(program_id %in% selected_programs)
 
+  selected_traits <- panel_df %>%
+    group_by(trait, trait_category) %>%
+    summarise(
+      program_hits = n_distinct(program_id),
+      max_log10_q = max(log10_q, na.rm = TRUE),
+      .groups = "drop"
+    ) %>%
+    arrange(desc(program_hits), desc(max_log10_q), trait) %>%
+    slice_head(n = 12) %>%
+    pull(trait)
+
+  panel_df <- panel_df %>%
+    filter(trait %in% selected_traits)
+
   matrix_tbl <- panel_df %>%
-    select(trait, program_label, log10_q_capped) %>%
+    select(trait, display_program_id, log10_q_capped) %>%
     distinct() %>%
-    pivot_wider(names_from = program_label, values_from = log10_q_capped, values_fill = 0)
+    pivot_wider(names_from = display_program_id, values_from = log10_q_capped, values_fill = 0)
 
   row_meta <- panel_df %>%
     distinct(trait, trait_category) %>%
-    arrange(trait)
+    mutate(trait_label = fig5_compact_trait_label(trait, max_width = 28)) %>%
+    slice(match(selected_traits, trait)) %>%
+    filter(!is.na(trait))
+
+  row_meta$trait_label <- make.unique(row_meta$trait_label, sep = " / ")
 
   col_meta <- panel_df %>%
-    distinct(program_label, program_id, cell_type) %>%
-    arrange(cell_type, program_label)
+    distinct(display_program_id, program_id, cell_type) %>%
+    mutate(cell_type = factor(cell_type, levels = fig5_celltype_order(cell_type))) %>%
+    arrange(cell_type, display_program_id)
 
   matrix_tbl <- matrix_tbl %>%
     mutate(trait = factor(trait, levels = row_meta$trait)) %>%
     arrange(trait)
 
-  ordered_cols <- col_meta$program_label[col_meta$program_label %in% colnames(matrix_tbl)]
+  ordered_cols <- col_meta$display_program_id[col_meta$display_program_id %in% colnames(matrix_tbl)]
   heatmap_matrix <- matrix_tbl %>%
     select(all_of(ordered_cols)) %>%
     as.matrix()
-  rownames(heatmap_matrix) <- row_meta$trait
+  rownames(heatmap_matrix) <- row_meta$trait_label
 
   list(
     matrix = heatmap_matrix,

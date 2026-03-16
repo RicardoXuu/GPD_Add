@@ -106,15 +106,15 @@ workflow_plot <- ggplot() +
   geom_rect(
     data = workflow_boxes_plot,
     aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = fill),
-    color = "#1F1F1F",
-    linewidth = 0.45
+    color = "#B7ADA0",
+    linewidth = 0.5
   ) +
   scale_fill_identity() +
   geom_segment(
     data = workflow_arrows,
     aes(x = x, xend = xend, y = y, yend = yend),
-    color = "#4E4E4E",
-    linewidth = 0.55,
+    color = "#6A625A",
+    linewidth = 0.6,
     arrow = grid::arrow(length = grid::unit(0.17, "cm"), type = "closed")
   ) +
   geom_text(
@@ -123,17 +123,21 @@ workflow_plot <- ggplot() +
     fontface = "bold",
     lineheight = 0.95,
     size = 3.65,
-    color = "#1F1F1F"
+    color = "#2F2A24"
   ) +
   geom_text(
     data = workflow_boxes_plot,
     aes(x = (xmin + xmax) / 2, y = ymin + 0.45, label = box_text_plot),
     lineheight = 0.98,
     size = 3.0,
-    color = "#303030"
+    color = "#4A443D"
   ) +
   coord_cartesian(xlim = c(0, 11.9), ylim = c(0.55, 4.2), clip = "off") +
-  theme_void()
+  theme_void() +
+  theme(
+    plot.background = element_rect(fill = "white", color = NA),
+    panel.background = element_rect(fill = "white", color = NA)
+  )
 
 ggsave(fig5_figure_file("Fig5A_gwas_workflow.pdf"), workflow_plot, width = 12.0, height = 4.7)
 ggsave(fig5_figure_file("Fig5A_gwas_workflow.png"), workflow_plot, width = 12.0, height = 4.7, dpi = 320)

@@ -19,9 +19,9 @@
 
 ### 3.1 `src/Add_26/`
 
-- `src/Add_26/Fig_1` 到 `src/Add_26/Fig_5` 是后续主图整改的唯一主入口。
+- `src/Add_26/Fig_1` 到 `src/Add_26/Fig_6` 是后续主图整改与资源交付的唯一主入口。
 - 新增脚本、局部 helper、图数据整理代码优先放在对应主图目录下。
-- `src/Add_26/Fig_6` 目前保留，不主动使用。
+- `src/Add_26/Fig_6` 负责交互式 resource browser、展示数据打包和 Fig 6 相关草稿代码。
 
 ### 3.2 `src/Fig_*`
 
@@ -43,6 +43,7 @@
 - `F1_02_program_similarity_heatmap.R`
 - `F4_01_crc_domain_overview.py`
 - `F5_02_trait_program_heatmap.R`
+- `F6_01_build_resource_browser.py`
 
 命名要求：
 
