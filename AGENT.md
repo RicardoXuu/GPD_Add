@@ -75,6 +75,9 @@ A skill is a set of local instructions to follow that is stored in a `SKILL.md` 
 - If a rendered figure is still poor after an iteration, record that honestly as `failed`, `not yet acceptable`, or equivalent language in the progress note or changelog. Do not describe low-quality trial output as publication-grade.
 - When a figure remains unstable, prefer fewer, more defensible changes per iteration so the effect of each modification can be evaluated from the new output.
 - If the AI cannot inspect the rendered output in the current turn, it must not pretend to have visually validated the figure. In that case it should explicitly state that visual review is incomplete.
+- Private or exploratory chat notes are not a canonical dependency. If a discussion produces durable project rules, figure-review criteria, or redesign targets, those points must be distilled into `AGENT.md`, `MEMORY.md`, `docs/PROJECT_PLAN.md`, `docs/RUNTIME_SPEC.md`, or the relevant `docs/designs/Fig_*.md` file before the chat notes are discarded or ignored.
+- Formal figure review must cover both aesthetics and truthfulness. The AI must explicitly check whether curated traits, categories, groups, thresholds, and panel scope are being dropped, merged, saturated, or visually overstated by the current implementation.
+- For major figure revisions, the canonical repository state should preserve enough formal guidance that a new session can proceed without reading any private chat archive: at minimum this means clear panel goals, stable review criteria, and output-contract expectations in the official docs.
 
 ## MEMORY.md maintenance triggers
 

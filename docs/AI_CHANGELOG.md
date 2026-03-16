@@ -159,6 +159,14 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 - Re-executed [../src/Add_26/Fig_5/F5_01_prepare_enrichment_tables.R](../src/Add_26/Fig_5/F5_01_prepare_enrichment_tables.R), [../src/Add_26/Fig_5/F5_03_system_bubble_panels.R](../src/Add_26/Fig_5/F5_03_system_bubble_panels.R), and [../src/Add_26/Fig_5/F5_04_brain_trait_heatmap.R](../src/Add_26/Fig_5/F5_04_brain_trait_heatmap.R), regenerating the affected outputs under [../figures/Add_26/Fig_5/](../figures/Add_26/Fig_5/).
 - Residual risk remains and is not being hidden: Panel A is still only modestly improved and remains the weakest formal schematic panel, while Panels E and F are still constrained by the underlying dominance of `Other / unannotated` programs in the current source annotation.
 
+## 2026-03-16 20:03
+
+### Deep chat guidance formalized into repository contracts and `docs/chat/` prepared for de-tracking
+
+- Read and distilled the durable parts of [PROJECT_PLAN.md](PROJECT_PLAN.md), [../AGENT.md](../AGENT.md), [../MEMORY.md](../MEMORY.md), and [RUNTIME_SPEC.md](RUNTIME_SPEC.md) so the repository no longer depends on `docs/chat/Deep_Chat_1.md` to `Deep_Chat_3.md` for figure-review logic, evidence-chain expectations, or resource-delivery requirements.
+- The formal contract layer now explicitly captures three stable lessons that had previously lived in the private chat drafts: figure revision must check truthfulness as well as aesthetics, resource-style figures should preserve table plus statistics plus HTML-style deliverables where needed, and durable review rules must be promoted into official docs before any private archive is discarded.
+- Updated [../.gitignore](../.gitignore) to ignore `docs/chat/`, preparing the chat archive to remain local-only rather than repository-visible on GitHub.
+
 ## 2026-03-16 08:39
 
 ### Fig 6 resource-browser plan, canonical data bundle, and static UI draft added

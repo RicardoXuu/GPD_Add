@@ -17,6 +17,7 @@ Keep it short, rule-based, and stable. Do not turn it into a task log, meeting n
 - Keep plot titles off by default for formal panels and carry panel intent in succinct script comments instead.
 - Never overwrite raw inputs; any derived or temporary tables belong in Add_26 output directories with explicit new filenames.
 - Treat figure iteration as an evidence-driven review loop: inspect current outputs, summarize visible failures, then change code. Do not use random style churn as a substitute for design reasoning.
+- Keep durable review knowledge in formal contract files, not in private chat archives. If an exploratory discussion changes how figures should be reviewed, validated, or delivered, distill that rule into the repository docs before treating the discussion file as disposable.
 
 ## Documentation Style
 
@@ -33,6 +34,7 @@ Keep it short, rule-based, and stable. Do not turn it into a task log, meeting n
 - Reuse shared helpers only when the same plotting or data-shaping logic is clearly repeated; avoid premature helper layers.
 - Name scripts by figure and task contract, not by temporary experiment labels.
 - Prefer figure-ready intermediate tables or manifests when multiple panels need to share the same ordered inputs, labels, or statistics.
+- Treat resource-style figures as multi-artifact deliveries: formal figure scripts should be paired with figure-ready source tables, traceable statistics where applicable, and HTML or browser-style drafts when the scientific claim includes usability or resource access.
 - For compute-heavy or server-side steps, keep cache handling, intermediate artifacts, and environment assumptions explicit enough for later reruns.
 - When a figure is still weak, say so plainly in docs or progress notes rather than overstating quality.
 
