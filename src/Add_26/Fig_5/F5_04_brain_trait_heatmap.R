@@ -55,7 +55,7 @@ strip_df <- col_tbl %>%
     xmax = x + 0.5,
     ymin = max(row_tbl$y) + 0.72,
     ymax = max(row_tbl$y) + 1.02,
-    strip_fill = unname(fig5_celltype_colors(cell_type)[cell_type])
+    strip_fill = unname(fig5_celltype_band_fills(cell_type, alpha = 0.22)[cell_type])
   )
 
 group_df <- col_tbl %>%
@@ -71,7 +71,7 @@ group_df <- col_tbl %>%
   )
 
 heatmap_plot <- ggplot(heatmap_long, aes(x = x, y = y, fill = log10_q_capped)) +
-  geom_tile(width = 0.94, height = 0.94, color = "#F3EDE2", linewidth = 0.35) +
+  geom_tile(width = 0.94, height = 0.94, color = "#F3EDE2", linewidth = 0.42) +
   geom_rect(
     data = strip_df,
     aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
@@ -89,12 +89,7 @@ heatmap_plot <- ggplot(heatmap_long, aes(x = x, y = y, fill = log10_q_capped)) +
     lineheight = 0.9,
     color = "#2F2A24"
   ) +
-  scale_fill_gradientn(
-    colors = c("#F8FBFF", "#D2E3F1", "#7FAFD1", "#225C8D"),
-    limits = c(0, 10),
-    breaks = c(0, 2, 4, 6, 8, 10),
-    name = expression(-log[10]("FDR"))
-  ) +
+  fig5_bubble_fill_scale() +
   scale_x_continuous(
     breaks = col_tbl$x,
     labels = col_order,
@@ -109,15 +104,15 @@ heatmap_plot <- ggplot(heatmap_long, aes(x = x, y = y, fill = log10_q_capped)) +
   fig5_base_theme(base_size = 10.8) +
   theme(
     panel.grid = element_blank(),
-    axis.text.x = element_text(size = 8.1, face = "plain", margin = margin(t = 7)),
+    axis.text.x = element_text(size = 8.1, face = "bold", margin = margin(t = 7)),
     axis.text.y = element_text(size = 8.2),
     axis.ticks = element_blank(),
     legend.position = "right",
-    legend.title = element_text(size = 9.8),
-    legend.text = element_text(size = 8.6),
+    legend.title = element_text(size = 9.2),
+    legend.text = element_text(size = 8.4),
     plot.margin = margin(16, 18, 12, 8)
   ) +
-  guides(fill = guide_colorbar(barheight = grid::unit(3.2, "cm"), barwidth = grid::unit(0.45, "cm"), title.position = "top"))
+  guides(fill = guide_colorbar(barheight = grid::unit(3.0, "cm"), barwidth = grid::unit(0.42, "cm"), title.position = "top"))
 
 ggsave(fig5_figure_file("Fig5D_brain_trait_heatmap.pdf"), heatmap_plot, width = 6.9, height = 4.6)
 ggsave(fig5_figure_file("Fig5D_brain_trait_heatmap.png"), heatmap_plot, width = 6.9, height = 4.6, dpi = 320)

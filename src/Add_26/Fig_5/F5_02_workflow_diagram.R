@@ -25,7 +25,7 @@ workflow_boxes <- data.frame(
   xmax = c(2.0, 4.15, 6.3, 6.3, 9.25, 11.55, 11.55),
   ymin = c(1.75, 1.75, 2.55, 0.95, 1.75, 2.55, 0.95),
   ymax = c(3.45, 3.45, 3.95, 2.35, 3.45, 3.95, 2.35),
-  fill = c("#E6F0F7", "#F3EEE3", "#EAF4E4", "#F7EADF", "#ECE8F6", "#DDECF4", "#F3E9D7"),
+  fill = c("#EEF4F7", "#F4EFE6", "#EDF4EA", "#F7EEE4", "#EFEAF6", "#E8F1F6", "#F6EFDF"),
   box_title = c(
     "Upstream GWAS variant-to-gene",
     "Trait gene sets in repo",
@@ -106,15 +106,15 @@ workflow_plot <- ggplot() +
   geom_rect(
     data = workflow_boxes_plot,
     aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = fill),
-    color = "#B7ADA0",
-    linewidth = 0.5
+    color = "#B9B0A3",
+    linewidth = 0.55
   ) +
   scale_fill_identity() +
   geom_segment(
     data = workflow_arrows,
     aes(x = x, xend = xend, y = y, yend = yend),
-    color = "#6A625A",
-    linewidth = 0.6,
+    color = "#6B645D",
+    linewidth = 0.68,
     arrow = grid::arrow(length = grid::unit(0.17, "cm"), type = "closed")
   ) +
   geom_text(

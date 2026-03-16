@@ -20,16 +20,21 @@ plot_tbl <- summary_tbl %>%
   mutate(cell_type = factor(cell_type, levels = rev(cell_type)))
 
 max_traits <- max(plot_tbl$significant_traits)
+celltype_palette <- fig5_celltype_colors(as.character(plot_tbl$cell_type))
 
 summary_plot <- ggplot(plot_tbl, aes(x = significant_traits, y = cell_type)) +
-  geom_col(width = 0.68, fill = "#B86248", color = NA) +
+  geom_col(aes(fill = cell_type), width = 0.68, color = NA) +
   geom_text(
-    aes(x = significant_traits + max_traits * 0.015, label = comma(significant_traits)),
+    aes(
+      x = significant_traits + max_traits * 0.015,
+      label = paste0(comma(significant_traits), "  traits")
+    ),
     hjust = 0,
     size = 3.8,
     family = "Helvetica",
     color = "#2F2A24"
   ) +
+  scale_fill_manual(values = celltype_palette, guide = "none") +
   scale_x_continuous(
     expand = expansion(mult = c(0, 0.02)),
     breaks = pretty(c(0, max_traits), n = 6),

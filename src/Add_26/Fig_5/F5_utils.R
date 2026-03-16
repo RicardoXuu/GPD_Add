@@ -263,9 +263,22 @@ fig5_base_theme <- function(base_size = 11.5, base_family = "Helvetica") {
     )
 }
 
+fig5_signal_colors <- function() {
+  c("#FCFAF6", "#E9D8C3", "#D2A77E", "#A76443", "#6D3528")
+}
+
 fig5_bubble_fill_scale <- function() {
   scale_fill_gradientn(
-    colors = c("#F8FBFF", "#D2E3F1", "#7FAFD1", "#225C8D"),
+    colors = fig5_signal_colors(),
+    limits = c(0, 10),
+    oob = squish,
+    name = expression(-log[10]("FDR"))
+  )
+}
+
+fig5_bubble_color_scale <- function() {
+  scale_color_gradientn(
+    colors = fig5_signal_colors(),
     limits = c(0, 10),
     oob = squish,
     name = expression(-log[10]("FDR"))
@@ -302,16 +315,16 @@ fig5_celltype_order <- function(cell_types) {
 
 fig5_celltype_colors <- function(cell_types) {
   base_palette <- c(
-    "Erythroid / megakaryocyte" = "#A33D4D",
-    "B / plasma" = "#8B679A",
-    "T / NK" = "#2E5B87",
-    "Myeloid / microglia" = "#B85C46",
-    "Glia" = "#5877A8",
-    "Neuron" = "#B07A31",
-    "Endothelial" = "#4D7D6B",
-    "Epithelial" = "#87763B",
-    "Stromal" = "#5E6973",
-    "Other / unannotated" = "#B7AEA4"
+    "Erythroid / megakaryocyte" = "#B86A58",
+    "B / plasma" = "#9B86AF",
+    "T / NK" = "#6B89A8",
+    "Myeloid / microglia" = "#B89A66",
+    "Glia" = "#8193C1",
+    "Neuron" = "#B88D4A",
+    "Endothelial" = "#79A09A",
+    "Epithelial" = "#A89B63",
+    "Stromal" = "#8F9AA3",
+    "Other / unannotated" = "#D3CEC6"
   )
 
   cell_types <- fig5_celltype_order(unique(cell_types[!is.na(cell_types)]))
@@ -326,6 +339,10 @@ fig5_celltype_colors <- function(cell_types) {
   base_palette[cell_types]
 }
 
+fig5_celltype_band_fills <- function(cell_types, alpha = 0.18) {
+  scales::alpha(fig5_celltype_colors(cell_types), alpha = alpha)
+}
+
 fig5_celltype_band_label <- function(cell_type) {
   dplyr::recode(
     cell_type,
@@ -336,6 +353,16 @@ fig5_celltype_band_label <- function(cell_type) {
     "Other / unannotated" = "Other",
     .default = cell_type
   )
+}
+
+fig5_program_hub_tag <- function(display_program_id, hubs, multiline = FALSE, n = 3) {
+  hub_text <- fig5_hub_label(hubs, n = n)
+
+  if (multiline) {
+    paste(display_program_id, hub_text, sep = "\n")
+  } else {
+    paste(display_program_id, hub_text, sep = "  ")
+  }
 }
 
 fig5_compact_trait_label <- function(trait, max_width = 44) {

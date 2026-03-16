@@ -52,6 +52,9 @@ fig5_prepare_matrix_panel <- function(panel_df) {
       xmin = min(x) - 0.45,
       xmax = max(x) + 0.45,
       .groups = "drop"
+    ) %>%
+    mutate(
+      fill = unname(fig5_celltype_band_fills(cell_type, alpha = 0.18)[cell_type])
     )
 
   separator_df <- band_df %>%
@@ -95,20 +98,19 @@ fig5_matrix_panel_plot <- function(panel_df) {
       color = "#EAE3D8",
       linewidth = 0.5
     ) +
-    geom_segment(
+    geom_rect(
       data = band_df,
-      aes(x = xmin, xend = xmax, y = top_y + 0.68, yend = top_y + 0.68),
-      color = "#D9D0C4",
-      linewidth = 0.75,
-      lineend = "butt",
-      alpha = 1
+      aes(xmin = xmin, xmax = xmax, ymin = top_y + 0.48, ymax = top_y + 0.82),
+      fill = band_df$fill,
+      color = NA,
+      inherit.aes = FALSE
     ) +
     geom_text(
       data = band_df,
-      aes(x = (xmin + xmax) / 2, y = top_y + 0.92, label = band_label),
+      aes(x = (xmin + xmax) / 2, y = top_y + 1.02, label = band_label),
       family = "Helvetica",
       fontface = "bold",
-      size = 3.0,
+      size = 2.9,
       color = "#2F2A24",
       lineheight = 0.9
     ) +
@@ -116,8 +118,8 @@ fig5_matrix_panel_plot <- function(panel_df) {
       data = plot_df,
       aes(x = x, y = y, size = effect_ratio_capped, fill = log10_q_capped),
       shape = 21,
-      color = "#4B5563",
-      stroke = 0.32
+      color = "#4D5A67",
+      stroke = 0.34
     ) +
     fig5_bubble_size_scale() +
     fig5_bubble_fill_scale() +
@@ -133,30 +135,30 @@ fig5_matrix_panel_plot <- function(panel_df) {
     ) +
     coord_cartesian(
       xlim = c(0.55, max(program_order$x) + 0.45),
-      ylim = c(0.7, top_y + 1.02),
+      ylim = c(0.7, top_y + 1.14),
       clip = "off"
     ) +
     fig5_base_theme(base_size = 11.8) +
     theme(
       panel.grid = element_blank(),
-      axis.text.x = element_text(size = 8.5, face = "plain", margin = margin(t = 7)),
-      axis.text.y = element_text(size = 10.6),
+      axis.text.x = element_text(size = 8.6, face = "bold", margin = margin(t = 7)),
+      axis.text.y = element_text(size = 10.4),
       axis.ticks = element_blank(),
       legend.position = "bottom",
       legend.box = "horizontal",
-      legend.title = element_text(size = 9.8),
-      legend.text = element_text(size = 8.8),
-      legend.spacing.x = grid::unit(0.15, "cm"),
-      plot.margin = margin(10, 12, 16, 8)
+      legend.title = element_text(size = 9.4),
+      legend.text = element_text(size = 8.4),
+      legend.spacing.x = grid::unit(0.12, "cm"),
+      plot.margin = margin(10, 12, 14, 8)
     ) +
     guides(
       size = guide_legend(
         order = 1,
-        override.aes = list(shape = 21, fill = "#6F97BA", color = "#4B5563"),
+        override.aes = list(shape = 21, fill = "#8EAFD0", color = "#4D5A67"),
         title.position = "left",
         label.position = "right"
       ),
-      fill = guide_colorbar(order = 2, barwidth = grid::unit(3.4, "cm"), barheight = grid::unit(0.35, "cm"), title.position = "left")
+      fill = guide_colorbar(order = 2, barwidth = grid::unit(2.9, "cm"), barheight = grid::unit(0.32, "cm"), title.position = "left")
     )
 }
 
@@ -178,11 +180,11 @@ fig5_ranked_single_trait_plot <- function(panel_df) {
   group_df <- plot_df %>%
     group_by(cell_type) %>%
     summarise(
-      ymin = min(y) - 0.45,
-      ymax = max(y) + 0.45,
-      ylab = max(y) + 0.62,
+      ylab = mean(range(y)),
       .groups = "drop"
     )
+
+  max_x <- max(plot_df$log10_q_capped)
 
   ggplot(plot_df, aes(x = log10_q_capped, y = y)) +
     geom_segment(
@@ -190,28 +192,21 @@ fig5_ranked_single_trait_plot <- function(panel_df) {
       color = "#D8CFC4",
       linewidth = 0.9
     ) +
-    geom_segment(
-      data = group_df,
-      aes(x = 0, xend = max(plot_df$log10_q_capped) + 0.15, y = ymax, yend = ymax),
-      inherit.aes = FALSE,
-      color = "#D9D0C4",
-      linewidth = 0.65
-    ) +
     geom_text(
       data = group_df,
-      aes(x = 0.02, y = ylab, label = fig5_celltype_band_label(as.character(cell_type))),
+      aes(x = max_x + 0.38, y = ylab, label = fig5_celltype_band_label(as.character(cell_type))),
       inherit.aes = FALSE,
       hjust = 0,
       family = "Helvetica",
       fontface = "bold",
-      size = 3.0,
+      size = 2.9,
       lineheight = 0.9,
-      color = "#2F2A24"
+      color = "#5B554F"
     ) +
     geom_point(
       aes(size = effect_ratio_capped, fill = log10_q_capped),
       shape = 21,
-      color = "#4B5563",
+      color = "#4D5A67",
       stroke = 0.35
     ) +
     fig5_bubble_size_scale() +
@@ -223,9 +218,9 @@ fig5_ranked_single_trait_plot <- function(panel_df) {
     scale_y_continuous(
       breaks = plot_df$y,
       labels = plot_df$display_program_id,
-      expand = expansion(add = c(0.35, 1.15))
+      expand = expansion(add = c(0.35, 0.35))
     ) +
-    coord_cartesian(xlim = c(0, max(plot_df$log10_q_capped) + 0.35), clip = "off") +
+    coord_cartesian(xlim = c(0, max_x + 1.55), clip = "off") +
     fig5_base_theme(base_size = 11.8) +
     theme(
       panel.grid.major.y = element_blank(),
@@ -234,19 +229,19 @@ fig5_ranked_single_trait_plot <- function(panel_df) {
       axis.ticks = element_blank(),
       legend.position = "bottom",
       legend.box = "horizontal",
-      legend.title = element_text(size = 9.8),
-      legend.text = element_text(size = 8.8),
-      legend.spacing.x = grid::unit(0.15, "cm"),
-      plot.margin = margin(12, 18, 10, 26)
+      legend.title = element_text(size = 9.4),
+      legend.text = element_text(size = 8.4),
+      legend.spacing.x = grid::unit(0.12, "cm"),
+      plot.margin = margin(10, 48, 10, 18)
     ) +
     guides(
       size = guide_legend(
         order = 1,
-        override.aes = list(shape = 21, fill = "#6F97BA", color = "#4B5563"),
+        override.aes = list(shape = 21, fill = "#8EAFD0", color = "#4D5A67"),
         title.position = "left",
         label.position = "right"
       ),
-      fill = guide_colorbar(order = 2, barwidth = grid::unit(3.4, "cm"), barheight = grid::unit(0.35, "cm"), title.position = "left")
+      fill = guide_colorbar(order = 2, barwidth = grid::unit(2.9, "cm"), barheight = grid::unit(0.32, "cm"), title.position = "left")
     )
 }
 
@@ -262,7 +257,7 @@ fig5_save_panel_plot(fig5_matrix_panel_plot(panel_b), "Fig5B_blood_bubble", widt
 fig5_save_panel_plot(fig5_matrix_panel_plot(panel_c), "Fig5C_brain_bubble", width = 8.8, height = 4.2)
 
 # Panel E: digestive
-fig5_save_panel_plot(fig5_ranked_single_trait_plot(panel_e), "Fig5E_digestive_bubble", width = 6.2, height = 4.0)
+fig5_save_panel_plot(fig5_ranked_single_trait_plot(panel_e), "Fig5E_digestive_bubble", width = 5.5, height = 3.3)
 
 # Panel F: kidney
 fig5_save_panel_plot(fig5_matrix_panel_plot(panel_f), "Fig5F_kidney_bubble", width = 8.8, height = 4.2)

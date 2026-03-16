@@ -110,38 +110,44 @@ Figure 4 是全文最关键的应用图之一，必须证明：
 建议新代码落在 `src/Add_26/Fig_4/`：
 
 - `F4_01_crc_spatial_exports.py`
-  - 从 AnnData 导出 domain、program score、坐标和 meta 表
-- `F4_02_crc_workflow_schematic.R`
-  - 负责 Panel A
+  - 从 AnnData 导出 domain、program score、坐标和 Figure 4 所需 meta 表
+- `f4_common.py`
+  - 负责 Figure 4 共用配色、program 元数据、空间底图和 scale bar helper
+- `F4_02_crc_workflow_schematic.py`
+  - 负责 Panel A，读取 workflow meta 表绘制整洁流程图
 - `F4_03_crc_structural_domains.py`
   - 输出结构级 domain map 和完整 42 domain 补图
-- `F4_04_crc_domain_program_matrix.R`
-  - 输出精简版 Panel C 和完整矩阵表
+- `F4_04_crc_domain_program_matrix.py`
+  - 输出精简版 Panel C 主图和 full-matrix 补图
 - `F4_05_crc_tumor_tme_panels.py`
   - 输出 D、E、F 所需的统一底图和 zoom-in 图层
 
 判断：
 
+- 本轮实现统一为 Python 脚本，避免同一主图在 R / Python 间频繁切换。
 - 空间点位和 Scanpy 图层继续由 Python 负责更现实。
 - 最终图层命名和输出路径必须统一，避免单脚本写满所有逻辑。
 
 ## 7. Expected source tables
 
-- `results/Fig_4/fig4a_crc_workflow_meta.tsv`
-- `results/Fig_4/fig4b_domain_mapping_full.tsv`
-- `results/Fig_4/fig4b_domain_mapping_structural.tsv`
-- `results/Fig_4/fig4c_domain_program_top_table.tsv`
-- `results/Fig_4/fig4c_domain_program_full_matrix.tsv`
-- `results/Fig_4/fig4def_spatial_labels.tsv`
+- `data/Add_26/Fig_4/fig4_program_metadata.tsv`
+- `results/Add_26/Fig_4/fig4a_crc_workflow_meta.tsv`
+- `results/Add_26/Fig_4/fig4b_domain_mapping_full.tsv`
+- `results/Add_26/Fig_4/fig4b_domain_mapping_structural.tsv`
+- `results/Add_26/Fig_4/fig4c_domain_program_top_table.tsv`
+- `results/Add_26/Fig_4/fig4c_domain_program_full_matrix.tsv`
+- `results/Add_26/Fig_4/fig4def_spatial_labels.tsv`
 
 ## 8. Expected figure outputs
 
-- `figures/Fig_4/Fig4A_crc_workflow.pdf`
-- `figures/Fig_4/Fig4B_crc_structural_domains.pdf`
-- `figures/Fig_4/Fig4C_crc_domain_programs.pdf`
-- `figures/Fig_4/Fig4D_crc_tumor_domains.pdf`
-- `figures/Fig_4/Fig4E_crc_tme_a.pdf`
-- `figures/Fig_4/Fig4F_crc_tme_b.pdf`
+- `figures/Add_26/Fig_4/Fig4A_crc_workflow.pdf`
+- `figures/Add_26/Fig_4/Fig4B_crc_structural_domains.pdf`
+- `figures/Add_26/Fig_4/Fig4B_crc_full_domains_supplement.pdf`
+- `figures/Add_26/Fig_4/Fig4C_crc_domain_programs.pdf`
+- `figures/Add_26/Fig_4/Fig4C_crc_domain_programs_full_matrix.pdf`
+- `figures/Add_26/Fig_4/Fig4D_crc_tumor_domains.pdf`
+- `figures/Add_26/Fig_4/Fig4E_crc_tme_a.pdf`
+- `figures/Add_26/Fig_4/Fig4F_crc_tme_b.pdf`
 
 ## 9. Visual grammar
 
