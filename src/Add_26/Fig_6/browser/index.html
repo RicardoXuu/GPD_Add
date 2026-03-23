@@ -3,26 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GPD Resource Browser Draft</title>
+  <title>Human Gene Program Browser</title>
   <link rel="stylesheet" href="app.css">
-  <script defer src="data.js"></script>
+  <script defer src="assets/data.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
   <div class="page-shell">
     <header class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Figure 6 / Interactive Resource Draft</p>
-        <h1>Gene Program Atlas Browser</h1>
+        <p class="eyebrow">Human single-cell program resource</p>
+        <h1>Human Gene Program Browser</h1>
         <p class="hero-text">
-          Browse the human GPD resource as a searchable catalog of programs and representative modules.
-          Query by program ID, gene symbol, or cell type, then inspect tissue coverage and linked modules in one view.
+          Search human gene programs by canonical program ID, exact gene symbol, or stricter cell and tissue context.
+          Inspect linked modules, weighted gene prominence, tissue provenance, and optional large-model interpretation in one workspace.
         </p>
         <div class="quick-actions">
+          <button class="quick-chip" data-mode="program" data-query="M0001">Program: M0001</button>
           <button class="quick-chip" data-mode="gene" data-query="MS4A1">Gene: MS4A1</button>
           <button class="quick-chip" data-mode="gene" data-query="CLDN5">Gene: CLDN5</button>
-          <button class="quick-chip" data-mode="cell_type" data-query="B cell">Cell type: B cell</button>
-          <button class="quick-chip" data-mode="cell_type" data-query="Endothelial">Cell type: Endothelial</button>
+          <button class="quick-chip" data-mode="context" data-query="B cell">Context: B cell</button>
+          <button class="quick-chip" data-mode="context" data-query="brain">Context: brain</button>
         </div>
       </div>
       <div class="stat-grid" id="stat-grid"></div>
@@ -31,18 +32,21 @@
     <main class="app-grid">
       <section class="panel query-panel">
         <div class="panel-header">
-          <p class="panel-kicker">Entry points</p>
-          <h2>Query</h2>
+          <p class="panel-kicker">Search entry</p>
+          <h2>Search</h2>
         </div>
 
-        <div class="mode-switch" id="mode-switch">
-          <button class="mode-button is-active" data-mode="program" type="button">Program</button>
+        <div class="mode-switch">
+          <button class="mode-button is-active" data-mode="program" type="button">Program ID</button>
           <button class="mode-button" data-mode="gene" type="button">Gene</button>
-          <button class="mode-button" data-mode="cell_type" type="button">Cell type</button>
+          <button class="mode-button" data-mode="context" type="button">Cell / tissue</button>
         </div>
 
-        <label class="input-label" for="search-input">Search</label>
-        <input id="search-input" class="search-input" type="text" placeholder="Search by program ID or annotation">
+        <label class="input-label" for="search-input">Query</label>
+        <input id="search-input" class="search-input" type="text" placeholder="Enter M0001 or 1">
+
+        <div id="search-feedback" class="search-feedback neutral-feedback"></div>
+        <div id="suggestion-list" class="suggestion-list"></div>
 
         <div class="filter-grid">
           <label class="select-block">
@@ -65,13 +69,7 @@
           </label>
         </div>
 
-        <div class="query-summary" id="query-summary"></div>
-        <div class="matched-genes" id="matched-genes"></div>
-
-        <div class="panel-note">
-          <strong>Draft use:</strong> this layout is intended to be both screenshot-ready for Fig 6
-          and directly usable as a standalone static browser.
-        </div>
+        <div id="query-summary" class="query-summary"></div>
       </section>
 
       <section class="panel results-panel">
@@ -87,12 +85,85 @@
 
       <section class="panel detail-panel">
         <div class="panel-header">
-          <p class="panel-kicker">Selected record</p>
+          <p class="panel-kicker">Selected program</p>
           <h2 id="detail-title">Program detail</h2>
           <p id="detail-subtitle" class="detail-subtitle"></p>
         </div>
 
         <div id="program-detail" class="program-detail"></div>
+
+        <div class="visual-grid">
+          <article class="detail-card chart-card">
+            <div class="chart-head">
+              <div>
+                <p class="panel-kicker compact-kicker">Weighted genes</p>
+                <h3>Circular gene prominence</h3>
+              </div>
+              <span class="chart-caption">Freq primary / degree secondary</span>
+            </div>
+            <div id="gene-chord" class="chart-canvas empty-state">
+              Select a program to view its weighted gene prominence profile.
+            </div>
+          </article>
+
+          <article class="detail-card chart-card">
+            <div class="chart-head">
+              <div>
+                <p class="panel-kicker compact-kicker">Module provenance</p>
+                <h3>Tissue distribution</h3>
+              </div>
+              <span class="chart-caption">Unique module counts</span>
+            </div>
+            <div id="tissue-chart" class="chart-canvas empty-state">
+              Select a program to view tissue and organ coverage.
+            </div>
+          </article>
+        </div>
+
+        <div class="annotation-grid">
+          <article id="stored-annotation" class="detail-card annotation-card empty-state">
+            Stored annotations will appear here once they are generated or imported into the browser database.
+          </article>
+
+          <article class="detail-card annotation-card">
+            <div class="annotation-head">
+              <div>
+                <p class="panel-kicker compact-kicker">Live interpretation</p>
+                <h3>Query with your own API key</h3>
+              </div>
+              <span class="chart-caption">Optional local service</span>
+            </div>
+
+            <div class="annotation-form-grid">
+              <label class="select-block">
+                <span>Provider</span>
+                <select id="provider-select"></select>
+              </label>
+              <label class="select-block">
+                <span>Model</span>
+                <select id="model-select"></select>
+              </label>
+              <label class="field-block field-span">
+                <span>API key</span>
+                <input id="api-key-input" class="search-input slim-input" type="password" placeholder="Required for live annotation">
+              </label>
+            </div>
+
+            <label class="checkbox-row" for="save-annotation-checkbox">
+              <input id="save-annotation-checkbox" type="checkbox">
+              <span>Save the returned annotation into the local annotation store</span>
+            </label>
+
+            <div class="annotation-actions">
+              <button id="annotate-button" class="action-button" type="button">Generate annotation</button>
+              <span id="annotation-status" class="annotation-status">Requires the local annotation service for live requests.</span>
+            </div>
+
+            <div id="live-annotation" class="annotation-output empty-state">
+              Live model output will appear here after you request an interpretation for the selected program.
+            </div>
+          </article>
+        </div>
 
         <div class="module-toolbar">
           <div>
@@ -126,7 +197,8 @@
     </main>
 
     <footer class="page-note">
-      Built from `Pannetwork.programs`, `Pannetwork.modules`, and `gep.gene.annotation` tables. This is a first-pass resource browser, not the final manuscript panel assembly.
+      Built from `Pannetwork.programs`, `Pannetwork.modules`, `gep.gene.annotation`, and `Human.GPD.xlsx` summary tables.
+      Live API-based annotation is optional and uses only user-supplied credentials.
     </footer>
   </div>
 </body>

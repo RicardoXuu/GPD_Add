@@ -1,28 +1,36 @@
 #!/usr/bin/env python3
-# 环境说明：
-# - 运行目录：仓库根目录 `Fig_Plot`
-# - Python 版本：建议 Python >= 3.10
-# - 依赖包：pandas, openpyxl
-# - 主要输入：
-#   - `data/Human.GPD.xlsx`
-#   - `data/census_human/Pannetwork.modules.txt`
-#   - `data/census_human/Pannetwork.programs.txt`
-#   - `data/census_human/gep.gene.annotation.txt`
-# - 主要输出：
-#   - `data/Add_26/Fig_6/fig6_*.tsv`
-#   - `data/Add_26/Fig_6/fig6_browser_payload.json`
-#   - `reports/Add_26/Fig_6/ui_draft/*`
+# Environment:
+# - Run from repository root: `Fig_Plot`
+# - Python >= 3.10
+# - Packages: pandas, openpyxl
+# Inputs:
+# - `data/Human.GPD.xlsx`
+# - `data/census_human/Pannetwork.modules.txt`
+# - `data/census_human/Pannetwork.programs.txt`
+# - `data/census_human/gep.gene.annotation.txt`
+# Outputs:
+# - `data/Add_26/Fig_6/browser_db/catalog/*`
+# - `data/Add_26/Fig_6/browser_db/payload/browser_payload.json`
+# - `data/Add_26/Fig_6/browser_db/annotations/*`
+# - `reports/Add_26/Fig_6/program_browser/*`
+# - `reports/Add_26/Fig_6/program_browser_bundle/*`
 
 from __future__ import annotations
 
 import json
 import re
 import shutil
-from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
+
+from f6_annotation_common import (
+    ANNOTATION_SCHEMA_VERSION,
+    PROVIDER_CATALOG,
+    load_annotation_store,
+    write_provider_catalog,
+)
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -33,34 +41,84 @@ PATHS = {
     "program_members": ROOT / "data" / "census_human" / "Pannetwork.programs.txt",
     "module_members": ROOT / "data" / "census_human" / "gep.gene.annotation.txt",
     "data_dir": ROOT / "data" / "Add_26" / "Fig_6",
+    "browser_db_dir": ROOT / "data" / "Add_26" / "Fig_6" / "browser_db",
+    "catalog_dir": ROOT / "data" / "Add_26" / "Fig_6" / "browser_db" / "catalog",
+    "payload_dir": ROOT / "data" / "Add_26" / "Fig_6" / "browser_db" / "payload",
+    "annotation_dir": ROOT / "data" / "Add_26" / "Fig_6" / "browser_db" / "annotations",
     "result_dir": ROOT / "results" / "Add_26" / "Fig_6",
     "figure_dir": ROOT / "figures" / "Add_26" / "Fig_6",
     "report_dir": ROOT / "reports" / "Add_26" / "Fig_6",
     "ui_src_dir": ROOT / "src" / "Add_26" / "Fig_6" / "browser",
-    "ui_out_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "ui_draft",
+    "ui_out_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser",
+    "ui_assets_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser" / "assets",
+    "bundle_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser_bundle",
+    "bundle_site_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser_bundle" / "site",
+    "bundle_site_assets_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser_bundle" / "site" / "assets",
+    "bundle_server_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser_bundle" / "server",
 }
 
 TOP_PROGRAM_GENES = 12
 TOP_MODULE_GENES = 8
-TOP_TISSUES = 8
+TOP_VISUAL_GENES = 10
+TOP_TISSUES = 10
+ANNOTATION_BATCH_LIMIT = 100
+
+ORGAN_COLORS = {
+    "brain": "#2c6aa8",
+    "eye": "#2aa0b8",
+    "skin": "#cf7a34",
+    "heart": "#af4e3f",
+    "thymus": "#9884c0",
+    "breast": "#d86d88",
+    "liver": "#7d61a8",
+    "lung": "#63a86a",
+    "kidney": "#4c8f4c",
+    "spleen": "#d88f84",
+    "gut": "#8a634d",
+    "pancreas": "#d48c2a",
+    "reproduction": "#cf8199",
+    "lymph node": "#94a33b",
+    "adipose": "#d6a86a",
+    "muscle": "#88a9cf",
+    "blood": "#b54444",
+    "bone marrow": "#b88f7b",
+    "other": "#b7b8b3",
+    "mix": "#9d9f98",
+    "unknown": "#b7b8b3",
+}
 
 
 def ensure_dirs() -> None:
-    for key in ("data_dir", "result_dir", "figure_dir", "report_dir", "ui_out_dir"):
+    for key in (
+        "data_dir",
+        "browser_db_dir",
+        "catalog_dir",
+        "payload_dir",
+        "annotation_dir",
+        "result_dir",
+        "figure_dir",
+        "report_dir",
+        "ui_out_dir",
+        "ui_assets_dir",
+        "bundle_dir",
+        "bundle_site_dir",
+        "bundle_site_assets_dir",
+        "bundle_server_dir",
+    ):
         Path(PATHS[key]).mkdir(parents=True, exist_ok=True)
-
-
-def display_program_id(program_id: str) -> str:
-    match = re.search(r"(\d+)", str(program_id))
-    if not match:
-        return str(program_id)
-    return f"M{int(match.group(1)):03d}"
 
 
 def clean_text(value: object) -> str:
     if pd.isna(value):
         return ""
     return re.sub(r"\s+", " ", str(value)).strip()
+
+
+def display_program_id(program_id: str) -> str:
+    match = re.search(r"(\d+)", str(program_id))
+    if not match:
+        return str(program_id)
+    return f"M{int(match.group(1)):04d}"
 
 
 def parse_ranked_hubs(value: object, limit: int = TOP_MODULE_GENES) -> list[str]:
@@ -71,7 +129,7 @@ def parse_ranked_hubs(value: object, limit: int = TOP_MODULE_GENES) -> list[str]
     hubs: list[str] = []
     for token in text.split():
         gene = re.sub(r"-\d+$", "", token).strip()
-        if gene and gene not in hubs:
+        if gene and gene != "-" and gene not in hubs:
             hubs.append(gene)
         if len(hubs) >= limit:
             break
@@ -103,7 +161,7 @@ def parse_tissue_counts(value: object, limit: int = TOP_TISSUES) -> list[dict[st
         tissue = clean_text(name)
         if not tissue:
             continue
-        tissues.append({"tissue": tissue, "count": int(count)})
+        tissues.append({"tissue": tissue, "count": int(count), "color": tissue_color(tissue)})
         if len(tissues) >= limit:
             break
     return tissues
@@ -150,6 +208,11 @@ def list_unique_symbols(values: pd.Series, limit: int) -> list[str]:
     return seen
 
 
+def tissue_color(tissue: str) -> str:
+    label = clean_text(tissue).lower()
+    return ORGAN_COLORS.get(label, ORGAN_COLORS["other"])
+
+
 def load_program_summary() -> pd.DataFrame:
     summary = pd.read_excel(PATHS["program_book"], sheet_name="Pannetwork.programs.summary")
     summary = summary.loc[:, [
@@ -181,10 +244,10 @@ def load_program_summary() -> pd.DataFrame:
     ]
 
     summary["program_id"] = summary["program_id"].astype(str)
+    summary["display_program_id"] = summary["program_id"].map(display_program_id)
     summary["annotation"] = summary["annotation"].map(clean_text)
     summary["category"] = summary["category"].map(clean_text).replace("", "Unassigned")
     summary["note"] = summary["note"].map(clean_text)
-    summary["display_program_id"] = summary["program_id"].map(display_program_id)
     summary["rare"] = summary["rare"].fillna("").astype(str).str.strip().ne("")
     summary["module_count"] = pd.to_numeric(summary["module_count"], errors="coerce").fillna(0).astype(int)
     summary["network_count"] = pd.to_numeric(summary["network_count"], errors="coerce").fillna(0).astype(int)
@@ -240,22 +303,52 @@ def load_module_map() -> pd.DataFrame:
     return module_map.drop_duplicates()
 
 
-def load_program_gene_members() -> tuple[pd.DataFrame, pd.DataFrame]:
+def load_program_gene_members() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     program_gene = pd.read_csv(
         PATHS["program_members"],
         sep="\t",
-        usecols=["Group", "Symbol", "Rank"],
+        usecols=["Group", "Symbol", "Rank", "SampleNum", "Degree"],
         dtype={"Group": str, "Symbol": str},
-    ).rename(columns={"Group": "program_id", "Symbol": "symbol", "Rank": "rank"})
+    ).rename(
+        columns={
+            "Group": "program_id",
+            "Symbol": "symbol",
+            "Rank": "rank",
+            "SampleNum": "sample_num",
+            "Degree": "degree",
+        }
+    )
 
     program_gene["program_id"] = program_gene["program_id"].astype(str)
     program_gene["symbol"] = program_gene["symbol"].map(clean_text)
-    program_gene["rank"] = pd.to_numeric(program_gene["rank"], errors="coerce")
+    for column in ("rank", "sample_num", "degree"):
+        program_gene[column] = pd.to_numeric(program_gene[column], errors="coerce")
+
     program_gene = program_gene.loc[
-        program_gene["symbol"].ne("") & program_gene["symbol"].ne("-") & program_gene["rank"].notna(),
+        program_gene["symbol"].ne("")
+        & program_gene["symbol"].ne("-")
+        & program_gene["rank"].notna(),
         :
     ].copy()
-    program_gene.sort_values(["program_id", "rank", "symbol"], inplace=True)
+    program_gene.sort_values(
+        ["program_id", "rank", "sample_num", "degree", "symbol"],
+        ascending=[True, True, False, False, True],
+        inplace=True,
+    )
+
+    program_gene["sample_num"] = program_gene["sample_num"].fillna(0).astype(int)
+    program_gene["degree"] = program_gene["degree"].fillna(0).astype(int)
+    sample_max = program_gene.groupby("program_id")["sample_num"].transform("max").replace(0, pd.NA)
+    degree_max = program_gene.groupby("program_id")["degree"].transform("max").replace(0, pd.NA)
+    program_gene["sample_weight_norm"] = (
+        program_gene["sample_num"].astype(float).div(sample_max).fillna(0.0).round(4)
+    )
+    program_gene["degree_weight_norm"] = (
+        program_gene["degree"].astype(float).div(degree_max).fillna(0.0).round(4)
+    )
+    program_gene["combined_weight"] = (
+        (0.75 * program_gene["sample_weight_norm"]) + (0.25 * program_gene["degree_weight_norm"])
+    ).round(4)
 
     top_genes = (
         program_gene.loc[program_gene["rank"] <= TOP_PROGRAM_GENES, :]
@@ -274,7 +367,51 @@ def load_program_gene_members() -> tuple[pd.DataFrame, pd.DataFrame]:
     )
     gene_index["program_count"] = gene_index["program_ids"].map(len)
 
-    return top_genes, gene_index
+    visual_profile = (
+        program_gene.loc[program_gene["rank"] <= TOP_VISUAL_GENES, [
+            "program_id",
+            "symbol",
+            "rank",
+            "sample_num",
+            "degree",
+            "sample_weight_norm",
+            "degree_weight_norm",
+            "combined_weight",
+        ]]
+        .sort_values(["program_id", "rank", "sample_num", "degree"], ascending=[True, True, False, False])
+        .groupby("program_id", sort=False)
+        .apply(
+            lambda frame: [
+                {
+                    "symbol": row.symbol,
+                    "rank": int(row.rank),
+                    "sample_num": int(row.sample_num),
+                    "degree": int(row.degree),
+                    "sample_weight_norm": float(row.sample_weight_norm),
+                    "degree_weight_norm": float(row.degree_weight_norm),
+                    "combined_weight": float(row.combined_weight),
+                }
+                for row in frame.itertuples(index=False)
+            ]
+        )
+        .reset_index(name="gene_frequency_profile")
+    )
+
+    gene_weights_export = program_gene.loc[:, [
+        "program_id",
+        "symbol",
+        "rank",
+        "sample_num",
+        "degree",
+        "sample_weight_norm",
+        "degree_weight_norm",
+        "combined_weight",
+    ]].copy()
+    gene_weights_export["sample_weight_norm"] = gene_weights_export["sample_weight_norm"].round(4)
+    gene_weights_export["degree_weight_norm"] = gene_weights_export["degree_weight_norm"].round(4)
+    gene_weights_export["combined_weight"] = gene_weights_export["combined_weight"].round(4)
+
+    return top_genes, gene_index, visual_profile, gene_weights_export
 
 
 def load_module_catalog() -> pd.DataFrame:
@@ -308,13 +445,72 @@ def load_module_catalog() -> pd.DataFrame:
     module_top["module_size"] = pd.to_numeric(module_top["module_size"], errors="coerce").fillna(0).astype(int)
     module_top.sort_values(["module_id", "rank"], inplace=True)
 
-    module_catalog = (
+    return (
         module_top.groupby(["module_id", "dataset_key", "module_size"], sort=False)["symbol"]
         .apply(lambda values: list_unique_symbols(values, TOP_MODULE_GENES))
         .reset_index(name="top_genes")
     )
 
-    return module_catalog
+
+def build_tissue_distribution(module_catalog: pd.DataFrame) -> pd.DataFrame:
+    distribution = (
+        module_catalog.loc[:, ["program_id", "tissue", "module_id"]]
+        .copy()
+        .assign(tissue=lambda df: df["tissue"].map(clean_text).replace("", "Unknown"))
+        .groupby(["program_id", "tissue"], sort=False)
+        .agg(module_count=("module_id", "nunique"))
+        .reset_index()
+    )
+    total_modules = distribution.groupby("program_id")["module_count"].transform("sum").replace(0, pd.NA)
+    distribution["fraction"] = distribution["module_count"].astype(float).div(total_modules).fillna(0.0).round(4)
+    distribution["color"] = distribution["tissue"].map(tissue_color)
+    distribution.sort_values(
+        ["program_id", "module_count", "tissue"],
+        ascending=[True, False, True],
+        inplace=True,
+    )
+
+    return (
+        distribution.groupby("program_id", sort=False)
+        .apply(
+            lambda frame: [
+                {
+                    "tissue": row.tissue,
+                    "count": int(row.module_count),
+                    "fraction": float(row.fraction),
+                    "color": row.color,
+                }
+                for row in frame.head(TOP_TISSUES).itertuples(index=False)
+            ]
+        )
+        .reset_index(name="tissue_distribution")
+    )
+
+
+def build_annotation_targets(program_catalog: pd.DataFrame, annotation_store: dict) -> pd.DataFrame:
+    annotated_ids = {
+        record.get("program_id")
+        for record in annotation_store.get("records", [])
+        if record.get("program_id")
+    }
+    targets = (
+        program_catalog.loc[:, ["program_id", "display_program_id", "annotation", "category", "cell_type_group"]]
+        .drop_duplicates()
+        .sort_values("program_id")
+        .head(ANNOTATION_BATCH_LIMIT)
+        .copy()
+    )
+    targets["status"] = targets["program_id"].map(
+        lambda value: "annotated" if value in annotated_ids else "pending"
+    )
+    return targets.loc[:, [
+        "program_id",
+        "display_program_id",
+        "status",
+        "annotation",
+        "category",
+        "cell_type_group",
+    ]]
 
 
 def build_payload(
@@ -323,6 +519,8 @@ def build_payload(
     dataset_meta: pd.DataFrame,
     gene_index: pd.DataFrame,
     celltype_summary: pd.DataFrame,
+    annotation_store: dict,
+    annotation_targets: pd.DataFrame,
 ) -> dict:
     dataset_records = [
         {
@@ -354,6 +552,8 @@ def build_payload(
                 "top_hubs": list(row.top_hubs),
                 "top_genes": list(row.top_program_genes),
                 "top_tissues": list(row.top_tissues),
+                "gene_frequency_profile": list(row.gene_frequency_profile),
+                "tissue_distribution": list(row.tissue_distribution),
             }
         )
 
@@ -377,12 +577,36 @@ def build_payload(
         for row in gene_index.itertuples(index=False)
     }
 
+    safe_annotations = {}
+    for record in annotation_store.get("records", []):
+        program_id = record.get("program_id")
+        if not program_id:
+            continue
+        safe_annotations[program_id] = {
+            "program_id": program_id,
+            "provider": record.get("provider", ""),
+            "provider_label": record.get("provider_label", ""),
+            "model": record.get("model", ""),
+            "generated_at": record.get("generated_at", ""),
+            "confidence_level": record.get("confidence_level", ""),
+            "markdown": record.get("markdown", ""),
+        }
+
     stats = {
         "programs": int(program_catalog["program_id"].nunique()),
         "modules": int(module_catalog["module_id"].nunique()),
         "searchable_genes": int(gene_index["symbol"].nunique()),
         "datasets": int(dataset_meta["dataset_key"].nunique()),
         "tissues": int(dataset_meta["tissue"].replace("", pd.NA).dropna().nunique()),
+        "stored_annotations": int(len(safe_annotations)),
+    }
+
+    provider_runtime = {
+        "schema_version": ANNOTATION_SCHEMA_VERSION,
+        "live_api_path": "/api/annotate",
+        "default_provider": "openai",
+        "providers": PROVIDER_CATALOG,
+        "annotation_batch_target_count": int(annotation_targets["program_id"].nunique()),
     }
 
     return {
@@ -393,6 +617,9 @@ def build_payload(
         "programs": program_records,
         "modules": module_records,
         "gene_index": gene_index_map,
+        "annotations": safe_annotations,
+        "annotation_batch": annotation_targets.to_dict(orient="records"),
+        "annotation_runtime": provider_runtime,
     }
 
 
@@ -404,7 +631,7 @@ def write_summary_report(
     payload: dict,
     program_catalog: pd.DataFrame,
     module_catalog: pd.DataFrame,
-    gene_index: pd.DataFrame,
+    annotation_targets: pd.DataFrame,
 ) -> None:
     top_celltypes = (
         program_catalog.groupby("cell_type_group")
@@ -423,7 +650,7 @@ def write_summary_report(
     )
 
     report_lines = [
-        "# Fig6 Data Summary",
+        "# Program Browser Data Summary",
         "",
         f"- Generated at: `{payload['generated_at']}`",
         f"- Programs: `{payload['stats']['programs']}`",
@@ -431,6 +658,8 @@ def write_summary_report(
         f"- Searchable genes: `{payload['stats']['searchable_genes']}`",
         f"- Datasets: `{payload['stats']['datasets']}`",
         f"- Tissues: `{payload['stats']['tissues']}`",
+        f"- Stored annotations: `{payload['stats']['stored_annotations']}`",
+        f"- Batch annotation targets prepared: `{annotation_targets['program_id'].nunique()}` (`M0001` to `M0100` if present)",
         "",
         "## Top cell-type groups",
         "",
@@ -451,9 +680,10 @@ def write_summary_report(
         "",
         "## Notes",
         "",
-        "- Fig 6 starts from a blank baseline: there was no prior Add_26 Fig 6 output to review.",
-        "- Gene search index is built from `Pannetwork.programs.txt` program-level memberships.",
-        "- Module detail view uses `gep.gene.annotation.txt` top-ranked genes plus `summary_samples` dataset metadata.",
+        "- The browser now uses the dedicated `data/Add_26/Fig_6/browser_db/` directory rather than mixing generated browser tables into the figure root.",
+        "- Program search is designed around canonical four-digit IDs such as `M0001`.",
+        "- Program-level visualization data now includes weighted top genes and module tissue distributions for browser-side SVG rendering.",
+        "- Stored annotations are optional overlays; the batch plan and provider catalog are prepared even if no API-generated annotations exist yet.",
     ])
 
     (PATHS["report_dir"] / "fig6_data_summary.md").write_text(
@@ -463,17 +693,49 @@ def write_summary_report(
 
 
 def copy_ui_assets() -> None:
-    for filename in ("index.html", "app.css", "app.js"):
-        shutil.copy2(PATHS["ui_src_dir"] / filename, PATHS["ui_out_dir"] / filename)
+    output_pairs = [
+        (PATHS["ui_out_dir"], PATHS["ui_assets_dir"]),
+        (PATHS["bundle_site_dir"], PATHS["bundle_site_assets_dir"]),
+    ]
+
+    for site_dir, assets_dir in output_pairs:
+        site_dir.mkdir(parents=True, exist_ok=True)
+        assets_dir.mkdir(parents=True, exist_ok=True)
+        for filename in ("index.html", "app.css", "app.js"):
+            shutil.copy2(PATHS["ui_src_dir"] / filename, site_dir / filename)
+
+    for script_name in ("F6_02_generate_program_annotations.py", "F6_03_annotation_service.py", "f6_annotation_common.py"):
+        source_path = ROOT / "src" / "Add_26" / "Fig_6" / script_name
+        if source_path.exists():
+            shutil.copy2(source_path, PATHS["bundle_server_dir"] / script_name)
 
     readme_lines = [
-        "# Fig6 UI Draft",
+        "# Program Browser Bundle",
         "",
-        "- Open `index.html` directly in a browser.",
-        "- The page reads `data.js` via a normal script tag, so no local server is required for the draft.",
-        "- Canonical data tables live under `data/Add_26/Fig_6/`.",
+        "## Static site",
+        "",
+        "- Open `site/index.html` directly for the packaged browser preview.",
+        "- `site/assets/data.js` contains the bundled payload generated from `data/Add_26/Fig_6/browser_db/`.",
+        "",
+        "## Live annotation backend",
+        "",
+        "- `server/F6_03_annotation_service.py` exposes `/api/annotate` for user-supplied API keys.",
+        "- Stored annotation records live under `data/Add_26/Fig_6/browser_db/annotations/`.",
     ]
-    (PATHS["ui_out_dir"] / "README.md").write_text("\n".join(readme_lines) + "\n", encoding="utf-8")
+    (PATHS["bundle_dir"] / "README.md").write_text("\n".join(readme_lines) + "\n", encoding="utf-8")
+    (PATHS["ui_out_dir"] / "README.md").write_text(
+        "\n".join(
+            [
+                "# Program Browser",
+                "",
+                "- Open `index.html` directly in a browser for the static preview.",
+                "- Live API-based annotations require the local backend in `src/Add_26/Fig_6/F6_03_annotation_service.py`.",
+                "- Generated browser data is staged under `data/Add_26/Fig_6/browser_db/`.",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
 
 
 def main() -> None:
@@ -482,11 +744,17 @@ def main() -> None:
     program_summary = load_program_summary()
     dataset_meta = load_dataset_meta()
     module_map = load_module_map()
-    top_program_genes, gene_index = load_program_gene_members()
+    top_program_genes, gene_index, visual_profile, gene_weights_export = load_program_gene_members()
     module_catalog = load_module_catalog()
 
-    program_catalog = program_summary.merge(top_program_genes, on="program_id", how="left")
+    program_catalog = (
+        program_summary.merge(top_program_genes, on="program_id", how="left")
+        .merge(visual_profile, on="program_id", how="left")
+    )
     program_catalog["top_program_genes"] = program_catalog["top_program_genes"].apply(
+        lambda value: value if isinstance(value, list) and value else []
+    )
+    program_catalog["gene_frequency_profile"] = program_catalog["gene_frequency_profile"].apply(
         lambda value: value if isinstance(value, list) and value else []
     )
     fallback_mask = program_catalog["top_program_genes"].map(len).eq(0)
@@ -516,6 +784,12 @@ def main() -> None:
         inplace=True,
     )
 
+    tissue_distribution = build_tissue_distribution(module_catalog)
+    program_catalog = program_catalog.merge(tissue_distribution, on="program_id", how="left")
+    program_catalog["tissue_distribution"] = program_catalog["tissue_distribution"].apply(
+        lambda value: value if isinstance(value, list) and value else []
+    )
+
     celltype_summary = (
         module_catalog.groupby("cell_type_group")
         .agg(
@@ -527,10 +801,22 @@ def main() -> None:
         .sort_values(["programs", "modules"], ascending=[False, False])
     )
 
+    annotation_store = load_annotation_store()
+    annotation_targets = build_annotation_targets(program_catalog, annotation_store)
+
     program_catalog["top_hubs_str"] = program_catalog["top_hubs"].map(lambda values: ", ".join(values))
     program_catalog["top_genes_str"] = program_catalog["top_program_genes"].map(lambda values: ", ".join(values))
     program_catalog["top_tissues_str"] = program_catalog["top_tissues"].map(
         lambda values: "; ".join(f"{item['tissue']}({item['count']})" for item in values)
+    )
+    program_catalog["tissue_distribution_str"] = program_catalog["tissue_distribution"].map(
+        lambda values: "; ".join(f"{item['tissue']}({item['count']})" for item in values)
+    )
+    program_catalog["gene_frequency_profile_str"] = program_catalog["gene_frequency_profile"].map(
+        lambda values: "; ".join(
+            f"{item['symbol']}|freq={item['sample_weight_norm']:.3f}|degree={item['degree_weight_norm']:.3f}|rank={item['rank']}"
+            for item in values
+        )
     )
     module_catalog["top_genes_str"] = module_catalog["top_genes"].map(lambda values: ", ".join(values))
     gene_index["program_ids_str"] = gene_index["program_ids"].map(lambda values: "|".join(values))
@@ -550,8 +836,10 @@ def main() -> None:
             "top_hubs_str",
             "top_genes_str",
             "top_tissues_str",
+            "tissue_distribution_str",
+            "gene_frequency_profile_str",
         ]],
-        PATHS["data_dir"] / "fig6_program_catalog.tsv",
+        PATHS["catalog_dir"] / "program_catalog.tsv",
     )
     write_tsv(
         module_catalog.loc[:, [
@@ -565,34 +853,73 @@ def main() -> None:
             "cell_type_group",
             "top_genes_str",
         ]],
-        PATHS["data_dir"] / "fig6_module_catalog.tsv",
+        PATHS["catalog_dir"] / "module_catalog.tsv",
     )
     write_tsv(
         gene_index.loc[:, ["symbol", "program_count", "program_ids_str"]],
-        PATHS["data_dir"] / "fig6_gene_program_index.tsv",
+        PATHS["catalog_dir"] / "gene_program_index.tsv",
     )
     write_tsv(
         celltype_summary,
-        PATHS["data_dir"] / "fig6_celltype_summary.tsv",
+        PATHS["catalog_dir"] / "celltype_summary.tsv",
+    )
+    write_tsv(
+        gene_weights_export,
+        PATHS["catalog_dir"] / "program_gene_weights.tsv",
+    )
+    write_tsv(
+        annotation_targets,
+        PATHS["annotation_dir"] / "annotation_targets_m0001_m0100.tsv",
     )
 
-    payload = build_payload(program_catalog, module_catalog, dataset_meta, gene_index, celltype_summary)
+    if not (PATHS["annotation_dir"] / "program_annotations.json").exists():
+        (PATHS["annotation_dir"] / "program_annotations.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": ANNOTATION_SCHEMA_VERSION,
+                    "generated_at": "",
+                    "records": [],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+    write_provider_catalog()
+
+    payload = build_payload(
+        program_catalog=program_catalog,
+        module_catalog=module_catalog,
+        dataset_meta=dataset_meta,
+        gene_index=gene_index,
+        celltype_summary=celltype_summary,
+        annotation_store=annotation_store,
+        annotation_targets=annotation_targets,
+    )
     payload_json = json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
-    (PATHS["data_dir"] / "fig6_browser_payload.json").write_text(payload_json, encoding="utf-8")
-    (PATHS["ui_out_dir"] / "data.js").write_text(
-        f"window.FIG6_DATA = {payload_json};\n",
+    (PATHS["payload_dir"] / "browser_payload.json").write_text(payload_json, encoding="utf-8")
+    (PATHS["ui_assets_dir"] / "data.js").write_text(
+        f"window.GPD_BROWSER_DATA = {payload_json};\n",
+        encoding="utf-8",
+    )
+    (PATHS["bundle_site_assets_dir"] / "data.js").write_text(
+        f"window.GPD_BROWSER_DATA = {payload_json};\n",
         encoding="utf-8",
     )
 
     copy_ui_assets()
-    write_summary_report(payload, program_catalog, module_catalog, gene_index)
+    write_summary_report(payload, program_catalog, module_catalog, annotation_targets)
 
-    print("Fig6 resource browser artifacts generated:")
-    print(f"- {PATHS['data_dir'] / 'fig6_program_catalog.tsv'}")
-    print(f"- {PATHS['data_dir'] / 'fig6_module_catalog.tsv'}")
-    print(f"- {PATHS['data_dir'] / 'fig6_gene_program_index.tsv'}")
-    print(f"- {PATHS['data_dir'] / 'fig6_browser_payload.json'}")
+    print("Program browser artifacts generated:")
+    print(f"- {PATHS['catalog_dir'] / 'program_catalog.tsv'}")
+    print(f"- {PATHS['catalog_dir'] / 'module_catalog.tsv'}")
+    print(f"- {PATHS['catalog_dir'] / 'gene_program_index.tsv'}")
+    print(f"- {PATHS['catalog_dir'] / 'program_gene_weights.tsv'}")
+    print(f"- {PATHS['payload_dir'] / 'browser_payload.json'}")
     print(f"- {PATHS['ui_out_dir'] / 'index.html'}")
+    print(f"- {PATHS['bundle_dir'] / 'README.md'}")
 
 
 if __name__ == "__main__":

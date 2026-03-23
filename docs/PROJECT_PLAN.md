@@ -169,9 +169,10 @@
 - 科学定位：把 GPD 从“论文里的结果集合”升级为可查询、可浏览、可示例化演示的资源入口，直接支撑资源稿的可用性主张。
 - 关键子目标：
   - 将 program 与 module 的核心元数据整理成可交互浏览的数据层，而不是只保留静态表。
-  - 让用户可通过 `program ID / gene / cell type` 三类入口快速定位相关 programs。
-  - 在详情层同时暴露 program 注释、hub genes、组织覆盖和代表性 modules。
-  - 为主文提供可截图的 Fig 6 界面草稿，并保留独立运行的静态原型代码作为资源交付。
+  - 让用户可通过 `program ID / gene / cell type or tissue` 三类入口快速定位相关 programs，并且检索规则要足够严格，避免宽松 substring 误命中。
+  - 在详情层同时暴露 program 注释、hub genes、加权基因图示、组织覆盖条形图和代表性 modules。
+  - 设计 stored annotation 与 live annotation 双通道，使前 100 个 program 的批量解释与用户自带 API 的实时解释都能进入同一浏览器。
+  - 将浏览器依赖数据、注释存储和部署包整理到专用目录结构，便于打包与在线部署。
 - 改进重要性：`High`
 - 代码设计难度：`Medium-High`
 - 推荐落地：`src/Add_26/Fig_6`

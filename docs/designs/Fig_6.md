@@ -22,9 +22,9 @@ Figure 6 不是单纯再加一张结果图，而是把 `gene program dictionary`
 
 ## 3. Existing baseline
 
-- `src/Add_26/Fig_6/` 当前只有占位文件，没有正式脚本。
-- `figures/Add_26/Fig_6/`、`data/Add_26/Fig_6/`、`reports/Add_26/Fig_6/` 在本轮之前没有正式输出。
-- 因此 Fig 6 没有历史渲染结果可审，本轮属于从空白基线建立首个可运行原型。
+- `src/Add_26/Fig_6/` 已经有首版资源浏览器原型和数据构建脚本，但检索规则仍偏宽松，用户面向的文案和部署结构也仍需整理。
+- 当前正式浏览器数据层已迁移到 `data/Add_26/Fig_6/browser_db/`，浏览器打包产物已迁移到 `reports/Add_26/Fig_6/program_browser/` 与 `reports/Add_26/Fig_6/program_browser_bundle/`。
+- 因此本轮不是从空白开始，而是在已有首版原型上完成严格检索、图示增强、注释接口和部署结构重构。
 
 ## 4. Chosen figure structure
 
@@ -46,6 +46,8 @@ Figure 6 不是单纯再加一张结果图，而是把 `gene program dictionary`
   - 左侧 query 区
   - 中部 result list
   - 右侧 program detail / module detail
+  - program 级 circular gene prominence 图示
+  - program 级 tissue distribution 图示
 
 ### Panel C
 
@@ -80,12 +82,15 @@ Figure 6 不是单纯再加一张结果图，而是把 `gene program dictionary`
 ### 5.2 Panel B browser interface
 
 - 当前问题：
-  - 没有任何可视入口说明读者如何使用数据库
+  - 首版原型已有入口，但程序检索、基因检索和上下文检索规则仍不够严格
 - 最终目标：
-  - 截图本身就能说明资源如何被浏览
+  - 截图本身就能说明资源如何被浏览，而且检索行为与用户预期一致
 - 设计判断：
   - 三栏结构固定：query、results、detail
   - 主配色克制、正文可截图
+  - program ID 搜索仅允许“缺失前导 0”的容错，不再允许任意 substring 匹配
+  - gene 搜索结果必须是 exact match，但提供大小写无关的 prefix 建议
+  - cell / tissue 搜索改为更严格的词级匹配，避免把弱相关 program 一起拉进结果
 
 ### 5.3 Panel C gene query
 
@@ -104,8 +109,19 @@ Figure 6 不是单纯再加一张结果图，而是把 `gene program dictionary`
 - 最终目标：
   - 把 GPD 的注释价值转成一个直观查询动作
 - 设计判断：
-  - 同时匹配 broad cell class 与 annotation text
-  - program detail 中显示 module count 与 tissue footprint
+  - 同时支持 strict cell-type 和 tissue / organ 入口
+  - program detail 中显示 module count、tissue footprint 和 AI annotation slot
+
+### 5.5 Program detail expansion
+
+- 当前问题：
+  - 首版 detail 只展示文本标签和 module 表，缺少足够直观的 program-level summarization
+- 最终目标：
+  - 用户在右栏内即可快速判断 program 的主导基因结构、组织来源和注释状态
+- 设计判断：
+  - 加入 circular gene prominence 图示，使用程序内归一化频次为主权重
+  - 加入 tissue distribution 横向条形图，直接展示 linked module 的组织构成
+  - 预留 stored annotation 和 live annotation 两条独立信息链
 
 ## 6. Code landing plan
 
@@ -113,13 +129,19 @@ Figure 6 不是单纯再加一张结果图，而是把 `gene program dictionary`
 
 - `F6_01_build_resource_browser.py`
   - 从 program / module / gene 原始表构建浏览器所需数据层
-  - 输出 canonical TSV、JSON 和前端 `data.js` bundle
+  - 输出 `browser_db/catalog/`、`browser_db/payload/`、`browser_db/annotations/` 和前端 `data.js` bundle
+- `f6_annotation_common.py`
+  - 统一注释 prompt、provider catalog 和 API 请求适配逻辑
+- `F6_02_generate_program_annotations.py`
+  - 批量生成并持久化 stored annotations
+- `F6_03_annotation_service.py`
+  - 提供浏览器调用的本地 `/api/annotate` 服务
 - `browser/index.html`
   - 独立可打开的 UI 原型入口
 - `browser/app.css`
   - UI 草稿样式
 - `browser/app.js`
-  - 查询、筛选、结果渲染与详情联动逻辑
+  - 查询、筛选、结果渲染、图示绘制、annotation 交互和详情联动逻辑
 
 判断：
 
@@ -128,18 +150,23 @@ Figure 6 不是单纯再加一张结果图，而是把 `gene program dictionary`
 
 ## 7. Expected source tables
 
-- `data/Add_26/Fig_6/fig6_program_catalog.tsv`
-- `data/Add_26/Fig_6/fig6_module_catalog.tsv`
-- `data/Add_26/Fig_6/fig6_gene_program_index.tsv`
-- `data/Add_26/Fig_6/fig6_celltype_summary.tsv`
-- `data/Add_26/Fig_6/fig6_browser_payload.json`
+- `data/Add_26/Fig_6/browser_db/catalog/program_catalog.tsv`
+- `data/Add_26/Fig_6/browser_db/catalog/module_catalog.tsv`
+- `data/Add_26/Fig_6/browser_db/catalog/gene_program_index.tsv`
+- `data/Add_26/Fig_6/browser_db/catalog/celltype_summary.tsv`
+- `data/Add_26/Fig_6/browser_db/catalog/program_gene_weights.tsv`
+- `data/Add_26/Fig_6/browser_db/payload/browser_payload.json`
+- `data/Add_26/Fig_6/browser_db/annotations/program_annotations.json`
+- `data/Add_26/Fig_6/browser_db/annotations/annotation_targets_m0001_m0100.tsv`
 
 ## 8. Expected outputs
 
-- `reports/Add_26/Fig_6/ui_draft/index.html`
-- `reports/Add_26/Fig_6/ui_draft/app.css`
-- `reports/Add_26/Fig_6/ui_draft/app.js`
-- `reports/Add_26/Fig_6/ui_draft/data.js`
+- `reports/Add_26/Fig_6/program_browser/index.html`
+- `reports/Add_26/Fig_6/program_browser/app.css`
+- `reports/Add_26/Fig_6/program_browser/app.js`
+- `reports/Add_26/Fig_6/program_browser/assets/data.js`
+- `reports/Add_26/Fig_6/program_browser_bundle/site/*`
+- `reports/Add_26/Fig_6/program_browser_bundle/server/*`
 - `reports/Add_26/Fig_6/fig6_data_summary.md`
 
 ## 9. Visual grammar
@@ -154,10 +181,12 @@ Figure 6 不是单纯再加一张结果图，而是把 `gene program dictionary`
 
 ## 10. Validation checklist
 
-- 是否可以直接按 `gene` 查询到相关 programs
-- 是否可以直接按 `cell type` 过滤出相关 programs
-- program detail 是否同时显示 annotation、hub genes、module count、tissue footprint
+- 是否可以直接按 canonical `program ID` 查询到单一目标 program，并且只容忍缺失前导 0
+- 是否可以直接按 exact `gene` 查询到相关 programs，同时提供 prefix 建议而不误触发结果
+- 是否可以直接按 strict `cell type / tissue` 查询到相关 programs
+- program detail 是否同时显示 annotation、hub genes、module count、tissue footprint、gene prominence 和 tissue distribution
 - module list 是否可作为独立数据库浏览，而不是 program 附属备注
+- stored annotation 和 live annotation 接口是否都具备清晰入口
 - UI 是否可以直接截图作为 Fig 6 草稿，而不是仅供调试
 
 ## 11. Priority and difficulty
