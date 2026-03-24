@@ -44,6 +44,7 @@ PATHS = {
     "browser_db_dir": ROOT / "data" / "Add_26" / "Fig_6" / "browser_db",
     "catalog_dir": ROOT / "data" / "Add_26" / "Fig_6" / "browser_db" / "catalog",
     "payload_dir": ROOT / "data" / "Add_26" / "Fig_6" / "browser_db" / "payload",
+    "payload_program_detail_dir": ROOT / "data" / "Add_26" / "Fig_6" / "browser_db" / "payload" / "program_details",
     "annotation_dir": ROOT / "data" / "Add_26" / "Fig_6" / "browser_db" / "annotations",
     "result_dir": ROOT / "results" / "Add_26" / "Fig_6",
     "figure_dir": ROOT / "figures" / "Add_26" / "Fig_6",
@@ -51,15 +52,16 @@ PATHS = {
     "ui_src_dir": ROOT / "src" / "Add_26" / "Fig_6" / "browser",
     "ui_out_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser",
     "ui_assets_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser" / "assets",
+    "ui_program_detail_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser" / "assets" / "program_details",
     "bundle_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser_bundle",
     "bundle_site_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser_bundle" / "site",
     "bundle_site_assets_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser_bundle" / "site" / "assets",
+    "bundle_site_program_detail_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser_bundle" / "site" / "assets" / "program_details",
     "bundle_server_dir": ROOT / "reports" / "Add_26" / "Fig_6" / "program_browser_bundle" / "server",
 }
 
 TOP_PROGRAM_GENES = 12
 TOP_MODULE_GENES = 8
-TOP_VISUAL_GENES = 10
 TOP_TISSUES = 10
 ANNOTATION_BATCH_LIMIT = 100
 
@@ -94,15 +96,18 @@ def ensure_dirs() -> None:
         "browser_db_dir",
         "catalog_dir",
         "payload_dir",
+        "payload_program_detail_dir",
         "annotation_dir",
         "result_dir",
         "figure_dir",
         "report_dir",
         "ui_out_dir",
         "ui_assets_dir",
+        "ui_program_detail_dir",
         "bundle_dir",
         "bundle_site_dir",
         "bundle_site_assets_dir",
+        "bundle_site_program_detail_dir",
         "bundle_server_dir",
     ):
         Path(PATHS[key]).mkdir(parents=True, exist_ok=True)
@@ -195,7 +200,7 @@ def classify_cell_type(annotation: object, category: object) -> str:
     return "Other / unannotated"
 
 
-def list_unique_symbols(values: pd.Series, limit: int) -> list[str]:
+def list_unique_symbols(values: pd.Series, limit: int | None = None) -> list[str]:
     seen: list[str] = []
     for value in values:
         gene = clean_text(value)
@@ -203,7 +208,7 @@ def list_unique_symbols(values: pd.Series, limit: int) -> list[str]:
             continue
         if gene not in seen:
             seen.append(gene)
-        if len(seen) >= limit:
+        if limit is not None and len(seen) >= limit:
             break
     return seen
 
@@ -367,16 +372,13 @@ def load_program_gene_members() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFram
     )
     gene_index["program_count"] = gene_index["program_ids"].map(len)
 
-    visual_profile = (
-        program_gene.loc[program_gene["rank"] <= TOP_VISUAL_GENES, [
+    full_profile = (
+        program_gene.loc[:, [
             "program_id",
             "symbol",
             "rank",
             "sample_num",
             "degree",
-            "sample_weight_norm",
-            "degree_weight_norm",
-            "combined_weight",
         ]]
         .sort_values(["program_id", "rank", "sample_num", "degree"], ascending=[True, True, False, False])
         .groupby("program_id", sort=False)
@@ -387,9 +389,6 @@ def load_program_gene_members() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFram
                     "rank": int(row.rank),
                     "sample_num": int(row.sample_num),
                     "degree": int(row.degree),
-                    "sample_weight_norm": float(row.sample_weight_norm),
-                    "degree_weight_norm": float(row.degree_weight_norm),
-                    "combined_weight": float(row.combined_weight),
                 }
                 for row in frame.itertuples(index=False)
             ]
@@ -411,10 +410,10 @@ def load_program_gene_members() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFram
     gene_weights_export["degree_weight_norm"] = gene_weights_export["degree_weight_norm"].round(4)
     gene_weights_export["combined_weight"] = gene_weights_export["combined_weight"].round(4)
 
-    return top_genes, gene_index, visual_profile, gene_weights_export
+    return top_genes, gene_index, full_profile, gene_weights_export
 
 
-def load_module_catalog() -> pd.DataFrame:
+def load_module_catalog(module_ids: set[str]) -> pd.DataFrame:
     filtered_chunks: list[pd.DataFrame] = []
     usecols = ["Dataset", "ModuleID", "Symbol", "Size", "Rank"]
 
@@ -425,14 +424,17 @@ def load_module_catalog() -> pd.DataFrame:
         dtype={"Dataset": str, "ModuleID": str, "Symbol": str},
         chunksize=500_000,
     ):
+        chunk = chunk.loc[chunk["ModuleID"].isin(module_ids), :].copy()
+        if chunk.empty:
+            continue
         chunk["Rank"] = pd.to_numeric(chunk["Rank"], errors="coerce")
-        chunk = chunk.loc[chunk["Rank"].notna() & (chunk["Rank"] <= TOP_MODULE_GENES), :].copy()
+        chunk = chunk.loc[chunk["Rank"].notna(), :].copy()
         if chunk.empty:
             continue
         filtered_chunks.append(chunk)
 
-    module_top = pd.concat(filtered_chunks, ignore_index=True)
-    module_top = module_top.rename(
+    module_members = pd.concat(filtered_chunks, ignore_index=True)
+    module_members = module_members.rename(
         columns={
             "Dataset": "dataset_key",
             "ModuleID": "module_id",
@@ -441,15 +443,17 @@ def load_module_catalog() -> pd.DataFrame:
             "Rank": "rank",
         }
     )
-    module_top["symbol"] = module_top["symbol"].map(clean_text)
-    module_top["module_size"] = pd.to_numeric(module_top["module_size"], errors="coerce").fillna(0).astype(int)
-    module_top.sort_values(["module_id", "rank"], inplace=True)
+    module_members["symbol"] = module_members["symbol"].map(clean_text)
+    module_members["module_size"] = pd.to_numeric(module_members["module_size"], errors="coerce").fillna(0).astype(int)
+    module_members.sort_values(["module_id", "rank", "symbol"], inplace=True)
 
-    return (
-        module_top.groupby(["module_id", "dataset_key", "module_size"], sort=False)["symbol"]
-        .apply(lambda values: list_unique_symbols(values, TOP_MODULE_GENES))
-        .reset_index(name="top_genes")
+    module_catalog = (
+        module_members.groupby(["module_id", "dataset_key", "module_size"], sort=False)["symbol"]
+        .apply(list_unique_symbols)
+        .reset_index(name="all_genes")
     )
+    module_catalog["top_genes"] = module_catalog["all_genes"].map(lambda values: values[:TOP_MODULE_GENES])
+    return module_catalog
 
 
 def build_tissue_distribution(module_catalog: pd.DataFrame) -> pd.DataFrame:
@@ -611,6 +615,7 @@ def build_payload(
 
     return {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "program_detail_asset_dir": "assets/program_details",
         "stats": stats,
         "celltype_summary": celltype_summary.to_dict(orient="records"),
         "datasets": dataset_records,
@@ -738,6 +743,42 @@ def copy_ui_assets() -> None:
     )
 
 
+def write_program_detail_assets(program_catalog: pd.DataFrame, module_catalog: pd.DataFrame) -> None:
+    modules_by_program: dict[str, dict[str, dict[str, list[dict[str, int | str]]]]] = {}
+
+    for row in module_catalog.loc[:, ["program_id", "module_id", "all_genes"]].itertuples(index=False):
+        module_genes = [
+            {
+                "symbol": gene,
+                "rank": index + 1,
+            }
+            for index, gene in enumerate(row.all_genes)
+        ]
+        modules_by_program.setdefault(row.program_id, {})[row.module_id] = {
+            "genes": module_genes,
+        }
+
+    for program_id in program_catalog["program_id"].astype(str).tolist():
+        detail_payload = {
+            "program_id": program_id,
+            "modules": modules_by_program.get(program_id, {}),
+        }
+        detail_json = json.dumps(detail_payload, ensure_ascii=True, separators=(",", ":"))
+
+        (PATHS["payload_program_detail_dir"] / f"{program_id}.json").write_text(
+            detail_json,
+            encoding="utf-8",
+        )
+
+        detail_js = (
+            "window.GPD_BROWSER_PROGRAM_DETAILS = window.GPD_BROWSER_PROGRAM_DETAILS || {};\n"
+            f'window.GPD_BROWSER_PROGRAM_DETAILS["{program_id}"] = {detail_json};\n'
+        )
+
+        (PATHS["ui_program_detail_dir"] / f"{program_id}.js").write_text(detail_js, encoding="utf-8")
+        (PATHS["bundle_site_program_detail_dir"] / f"{program_id}.js").write_text(detail_js, encoding="utf-8")
+
+
 def main() -> None:
     ensure_dirs()
 
@@ -745,7 +786,7 @@ def main() -> None:
     dataset_meta = load_dataset_meta()
     module_map = load_module_map()
     top_program_genes, gene_index, visual_profile, gene_weights_export = load_program_gene_members()
-    module_catalog = load_module_catalog()
+    module_catalog = load_module_catalog(set(module_map["module_id"].astype(str)))
 
     program_catalog = (
         program_summary.merge(top_program_genes, on="program_id", how="left")
@@ -814,7 +855,7 @@ def main() -> None:
     )
     program_catalog["gene_frequency_profile_str"] = program_catalog["gene_frequency_profile"].map(
         lambda values: "; ".join(
-            f"{item['symbol']}|freq={item['sample_weight_norm']:.3f}|degree={item['degree_weight_norm']:.3f}|rank={item['rank']}"
+            f"{item['symbol']}|frequency={item['sample_num']}|degree={item['degree']}|rank={item['rank']}"
             for item in values
         )
     )
@@ -909,6 +950,7 @@ def main() -> None:
         encoding="utf-8",
     )
 
+    write_program_detail_assets(program_catalog, module_catalog)
     copy_ui_assets()
     write_summary_report(payload, program_catalog, module_catalog, annotation_targets)
 

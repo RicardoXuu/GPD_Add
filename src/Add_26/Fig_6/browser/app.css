@@ -533,6 +533,13 @@ button {
   color: var(--teal-strong);
 }
 
+.tag.is-highlighted,
+.module-gene-tag.is-highlighted {
+  border: 1px solid rgba(178, 97, 64, 0.28);
+  background: rgba(178, 97, 64, 0.14);
+  color: #8a4a31;
+}
+
 .tissue-pill {
   background: rgba(179, 138, 72, 0.12);
   color: #7b6130;
@@ -542,6 +549,13 @@ button {
   display: grid;
   gap: 16px;
   margin-bottom: 18px;
+}
+
+.program-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.85fr);
+  gap: 14px;
+  align-items: stretch;
 }
 
 .detail-card {
@@ -581,8 +595,13 @@ button {
 
 .detail-insight-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+
+.detail-identity-card {
+  display: grid;
+  align-content: start;
 }
 
 .detail-grid {
@@ -771,46 +790,107 @@ button {
   gap: 10px;
 }
 
-.tissue-rank-row:hover,
-.tissue-stack-segment:hover {
-  transform: translateY(-1px);
-}
-
-.gene-insight-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.gene-insight-card {
-  padding: 13px 14px;
-  border-radius: 15px;
+.gene-list-panel,
+.module-gene-panel {
   border: 1px solid rgba(24, 35, 33, 0.08);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(246, 240, 231, 0.8));
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 14px 15px;
 }
 
-.gene-insight-label {
-  display: block;
+.gene-list-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.gene-list-head h4 {
+  margin: 0;
+  font-family: var(--title-font);
+  font-size: 1.02rem;
+}
+
+.gene-list-columns,
+.module-gene-columns {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 110px 110px;
+  gap: 10px;
+  padding: 0 4px 8px;
   color: var(--muted);
-  font-size: 0.74rem;
-  letter-spacing: 0.12em;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.gene-insight-value {
-  display: block;
-  margin-top: 8px;
-  color: var(--ink);
-  font-family: var(--title-font);
-  font-size: 1.02rem;
-  line-height: 1.15;
+.module-gene-columns {
+  grid-template-columns: 64px minmax(0, 1fr);
 }
 
-.gene-insight-copy {
-  margin: 7px 0 0;
+.gene-list-scroll,
+.module-gene-scroll {
+  max-height: 300px;
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+.module-gene-scroll {
+  max-height: 260px;
+}
+
+.gene-list-row,
+.module-gene-row {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 252, 247, 0.9);
+  color: inherit;
+  text-align: left;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.gene-list-row {
+  grid-template-columns: 64px minmax(0, 1fr) 110px 110px;
+}
+
+.module-gene-row {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+
+.gene-list-row.is-highlighted,
+.module-gene-row.is-highlighted {
+  border-color: rgba(178, 97, 64, 0.36);
+  background: rgba(178, 97, 64, 0.09);
+}
+
+.gene-list-rank,
+.module-gene-rank,
+.gene-list-value {
   color: var(--muted);
-  font-size: 0.82rem;
-  line-height: 1.5;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gene-list-symbol,
+.module-gene-symbol {
+  min-width: 0;
+  color: var(--muted-strong);
+  font-weight: 600;
+}
+
+.gene-list-value {
+  text-align: right;
+}
+
+.tissue-rank-row:hover,
+.tissue-stack-segment:hover {
+  transform: translateY(-1px);
 }
 
 .chart-note {
@@ -864,9 +944,7 @@ button {
   min-width: 10px;
   padding: 0;
   border: 0;
-  appearance: none;
   background: var(--segment-color, var(--teal));
-  cursor: pointer;
 }
 
 .tissue-stack-segment.is-muted {
@@ -885,8 +963,6 @@ button {
   background: rgba(255, 255, 255, 0.72);
   color: inherit;
   text-align: left;
-  appearance: none;
-  cursor: pointer;
 }
 
 .tissue-rank {
@@ -1192,6 +1268,10 @@ button {
   background: rgba(29, 109, 103, 0.09);
 }
 
+.module-row.is-highlighted {
+  background: rgba(178, 97, 64, 0.08);
+}
+
 .module-detail {
   margin-top: 16px;
   padding: 18px;
@@ -1304,6 +1384,12 @@ button {
   transition: transform 140ms ease, filter 140ms ease, opacity 140ms ease;
 }
 
+.gene-band.is-highlighted,
+.gene-node.is-highlighted,
+.gene-label-hit.is-highlighted {
+  filter: drop-shadow(0 0 10px rgba(178, 97, 64, 0.28));
+}
+
 .gene-band:hover,
 .gene-node:hover,
 .gene-label-hit:hover {
@@ -1368,7 +1454,9 @@ button {
 
   .annotation-grid,
   .detail-insight-grid,
-  .gene-insight-grid {
+  .program-detail-grid,
+  .gene-list-columns,
+  .gene-list-row {
     grid-template-columns: 1fr;
   }
 }
@@ -1386,6 +1474,7 @@ button {
   .stat-grid,
   .detail-grid,
   .detail-insight-grid,
+  .program-detail-grid,
   .module-detail-grid,
   .annotation-form-grid,
   .chart-summary-grid {
@@ -1402,13 +1491,20 @@ button {
     flex-direction: column;
   }
 
+  .gene-list-head {
+    flex-direction: column;
+  }
+
   .sticky-header {
     margin: -18px -18px 18px;
     padding: 18px 18px 14px;
   }
 
   .tissue-rank-row,
-  .signal-card {
+  .gene-list-columns,
+  .gene-list-row,
+  .module-gene-columns,
+  .module-gene-row {
     grid-template-columns: 1fr;
   }
 }

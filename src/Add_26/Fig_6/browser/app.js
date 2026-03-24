@@ -10,6 +10,9 @@ const datasetById = new Map(data.datasets.map((dataset) => [dataset.dataset_key,
 const geneKeys = Object.keys(data.gene_index).sort();
 const geneLookup = new Map(geneKeys.map((gene) => [gene.toUpperCase(), gene]));
 const annotationBatchById = new Map((data.annotation_batch || []).map((item) => [item.program_id, item]));
+window.GPD_BROWSER_PROGRAM_DETAILS = window.GPD_BROWSER_PROGRAM_DETAILS || {};
+const programDetailCache = window.GPD_BROWSER_PROGRAM_DETAILS;
+const programDetailLoaders = new Map();
 
 data.modules.forEach((module) => {
   if (!modulesByProgram.has(module.program_id)) {
@@ -29,6 +32,10 @@ const state = {
   selectedProgramId: pickDefaultProgramId(),
   selectedModuleId: null,
   moduleQuery: "",
+  localGeneFocus: {
+    symbol: "",
+    programId: "",
+  },
   visibleResults: [],
   searchMeta: {
     message: "",
@@ -189,6 +196,10 @@ function updateModeButtons() {
 function setQueryState(mode, query) {
   state.mode = mode;
   state.query = query;
+  state.localGeneFocus = {
+    symbol: "",
+    programId: "",
+  };
   elements.searchInput.value = query;
   updateModeButtons();
   renderAll();
@@ -254,6 +265,100 @@ function bindTooltipTargets(root) {
       hideChartTooltip();
     });
   });
+}
+
+
+function resolveProgramDetailAssetUrl(programId) {
+  const baseDir = data.program_detail_asset_dir || "assets/program_details";
+  return new URL(`${baseDir}/${programId}.js`, document.baseURI).href;
+}
+
+
+function ensureProgramDetailLoaded(programId) {
+  if (!programId) return Promise.resolve(null);
+  if (programDetailCache[programId]) return Promise.resolve(programDetailCache[programId]);
+  if (programDetailLoaders.has(programId)) return programDetailLoaders.get(programId);
+
+  const promise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = resolveProgramDetailAssetUrl(programId);
+    script.async = true;
+    script.onload = () => {
+      const detail = programDetailCache[programId];
+      if (detail) {
+        resolve(detail);
+      } else {
+        reject(new Error(`Program detail asset for ${programId} loaded without data.`));
+      }
+    };
+    script.onerror = () => {
+      reject(new Error(`Failed to load program detail asset for ${programId}.`));
+    };
+    document.head.appendChild(script);
+  })
+    .catch((error) => {
+      console.error(error);
+      return null;
+    })
+    .finally(() => {
+      programDetailLoaders.delete(programId);
+    });
+
+  programDetailLoaders.set(programId, promise);
+  return promise;
+}
+
+
+function getGeneHighlightContext() {
+  if (state.mode === "gene" && state.searchMeta.exactGene) {
+    return {
+      symbol: state.searchMeta.exactGene,
+      scope: "search",
+      programId: "",
+    };
+  }
+
+  if (
+    state.localGeneFocus.symbol &&
+    state.localGeneFocus.programId &&
+    state.localGeneFocus.programId === state.selectedProgramId
+  ) {
+    return {
+      symbol: state.localGeneFocus.symbol,
+      scope: "local",
+      programId: state.localGeneFocus.programId,
+    };
+  }
+
+  return {
+    symbol: "",
+    scope: "",
+    programId: "",
+  };
+}
+
+
+function isHighlightedGene(symbol) {
+  const highlighted = getGeneHighlightContext().symbol;
+  return Boolean(
+    highlighted &&
+    String(symbol || "").trim().toUpperCase() === highlighted.trim().toUpperCase(),
+  );
+}
+
+
+function formatInteger(value) {
+  const number = Number(value || 0);
+  if (!Number.isFinite(number)) return "0";
+  return number.toLocaleString("en-US");
+}
+
+
+function scrollHighlightedRowIntoView(root) {
+  const row = root?.querySelector?.(".is-highlighted");
+  if (row?.scrollIntoView) {
+    row.scrollIntoView({ block: "nearest" });
+  }
 }
 
 
@@ -324,7 +429,7 @@ function renderAnnotationContext(program) {
       <span class="annotation-context-badge">${escapeHtml(statusLabel)}</span>
     </div>
     <p class="annotation-context-copy">
-      ${escapeHtml(`${program.display_program_id} sends ${program.program_size} weighted genes with ${program.cell_type_group} / ${program.category} context to the local annotation service.`)}
+      ${escapeHtml(`${program.display_program_id} sends ${program.program_size} program genes with ${program.cell_type_group} / ${program.category} context to the local annotation service.`)}
     </p>
   `;
 }
@@ -349,6 +454,10 @@ function bindEvents() {
 
   elements.searchInput.addEventListener("input", (event) => {
     state.query = event.target.value.trim();
+    state.localGeneFocus = {
+      symbol: "",
+      programId: "",
+    };
     renderAll();
   });
 
@@ -410,6 +519,40 @@ function programMatchesFilters(program) {
 
 function sortPrograms(programs) {
   return [...programs].sort((a, b) => {
+    if (b.module_count !== a.module_count) return b.module_count - a.module_count;
+    if (b.network_count !== a.network_count) return b.network_count - a.network_count;
+    return a.program_id.localeCompare(b.program_id);
+  });
+}
+
+
+function getProgramGeneEntry(program, geneSymbol) {
+  const target = String(geneSymbol || "").trim().toUpperCase();
+  if (!target || !program?.gene_frequency_profile?.length) return null;
+
+  return program.gene_frequency_profile.find(
+    (gene) => String(gene.symbol || "").trim().toUpperCase() === target,
+  ) || null;
+}
+
+
+function sortProgramsByGeneMatch(programs, geneSymbol) {
+  return [...programs].sort((a, b) => {
+    const aEntry = getProgramGeneEntry(a, geneSymbol);
+    const bEntry = getProgramGeneEntry(b, geneSymbol);
+    const aRank = Number(aEntry?.rank ?? Number.MAX_SAFE_INTEGER);
+    const bRank = Number(bEntry?.rank ?? Number.MAX_SAFE_INTEGER);
+
+    if (aRank !== bRank) return aRank - bRank;
+
+    const aFrequency = Number(aEntry?.sample_num ?? -1);
+    const bFrequency = Number(bEntry?.sample_num ?? -1);
+    if (bFrequency !== aFrequency) return bFrequency - aFrequency;
+
+    const aDegree = Number(aEntry?.degree ?? -1);
+    const bDegree = Number(bEntry?.degree ?? -1);
+    if (bDegree !== aDegree) return bDegree - aDegree;
+
     if (b.module_count !== a.module_count) return b.module_count - a.module_count;
     if (b.network_count !== a.network_count) return b.network_count - a.network_count;
     return a.program_id.localeCompare(b.program_id);
@@ -556,7 +699,7 @@ function collectResults() {
 
     state.searchMeta = {
       message: exactGene
-        ? `Exact gene hit: ${exactGene}. Only programs containing this exact symbol are shown.`
+        ? `Exact gene hit: ${exactGene}. Programs are ranked by the gene's frequency rank within each program.`
         : suggestions.length
           ? "No exact gene symbol hit yet. Choose one of the prefix suggestions to run the search."
           : `No gene symbol matched "${query}".`,
@@ -582,7 +725,7 @@ function collectResults() {
       };
     }
 
-    return sortPrograms(results);
+    return sortProgramsByGeneMatch(results, exactGene);
   }
 
   const queryNorm = normalizeText(query);
@@ -613,9 +756,16 @@ function collectResults() {
 
 function ensureSelection() {
   const visibleIds = new Set(state.visibleResults.map((program) => program.program_id));
+  const previousSelectedProgramId = state.selectedProgramId;
   if (!state.selectedProgramId || !visibleIds.has(state.selectedProgramId)) {
     state.selectedProgramId = state.visibleResults[0]?.program_id || null;
     state.selectedModuleId = null;
+  }
+  if (state.selectedProgramId !== previousSelectedProgramId) {
+    state.localGeneFocus = {
+      symbol: "",
+      programId: "",
+    };
   }
 }
 
@@ -665,7 +815,7 @@ function renderQuerySummary() {
 
 
 function renderResults() {
-  const resultLimit = 80;
+  const resultLimit = 25;
   const results = state.visibleResults.slice(0, resultLimit);
   const hiddenCount = Math.max(state.visibleResults.length - resultLimit, 0);
 
@@ -718,7 +868,7 @@ function renderResults() {
 
   elements.resultList.innerHTML = cards.join("") + (hiddenCount ? `
     <div class="result-card">
-      <p class="result-subtitle">${hiddenCount} more programs are hidden in this browser view. Tighten the query or filters to narrow the result set.</p>
+      <p class="result-subtitle">Only the first ${resultLimit} programs are shown here. ${hiddenCount} additional programs remain hidden until you narrow the query or filters.</p>
     </div>
   ` : "");
 
@@ -726,6 +876,10 @@ function renderResults() {
     card.addEventListener("click", () => {
       state.selectedProgramId = card.dataset.programId;
       state.selectedModuleId = null;
+      state.localGeneFocus = {
+        symbol: "",
+        programId: "",
+      };
       renderResults();
       renderProgramDetail();
       renderModuleTable();
@@ -755,14 +909,6 @@ function renderProgramDetail() {
     ? `${dominantTissue.tissue} dominant tissue`
     : "Program overview";
 
-  const topGenes = (program.top_genes || [])
-    .slice(0, 6)
-    .map((gene) => `<span class="tag">${escapeHtml(gene)}</span>`)
-    .join("");
-  const topHubs = (program.top_hubs || [])
-    .slice(0, 6)
-    .map((gene) => `<span class="tag">${escapeHtml(gene)}</span>`)
-    .join("");
   const badges = [
     program.note || "",
     program.rare ? "Rare program" : "",
@@ -772,46 +918,40 @@ function renderProgramDetail() {
     .join("");
 
   elements.programDetail.innerHTML = `
-    <div class="detail-card detail-overview-card">
-      <div class="detail-overview-head">
-        <div>
-          <p class="panel-kicker compact-kicker">Program snapshot</p>
-          <h3 class="detail-overview-title">${escapeHtml(`${program.cell_type_group} / ${program.category}`)}</h3>
-          <p class="detail-overview-copy">
-            ${escapeHtml(`${program.program_size} genes are linked across ${program.module_count} modules in this browser resource.`)}
-          </p>
+    <div class="program-detail-grid">
+      <div class="detail-card detail-overview-card">
+        <div class="detail-overview-head">
+          <div>
+            <p class="panel-kicker compact-kicker">Program snapshot</p>
+            <h3 class="detail-overview-title">${escapeHtml(`${program.cell_type_group} / ${program.category}`)}</h3>
+            <p class="detail-overview-copy">
+              ${escapeHtml(`${program.program_size} genes are linked across ${program.module_count} modules in this browser resource.`)}
+            </p>
+          </div>
+          ${badges ? `<div class="result-inline-tags">${badges}</div>` : ""}
         </div>
-        ${badges ? `<div class="result-inline-tags">${badges}</div>` : ""}
+        <div class="detail-grid">
+          <div class="detail-metric">
+            <span>Modules</span>
+            <strong>${escapeHtml(program.module_count)}</strong>
+          </div>
+          <div class="detail-metric">
+            <span>Networks</span>
+            <strong>${escapeHtml(program.network_count)}</strong>
+          </div>
+          <div class="detail-metric">
+            <span>Genes</span>
+            <strong>${escapeHtml(program.program_size)}</strong>
+          </div>
+        </div>
       </div>
-      <div class="detail-grid">
-        <div class="detail-metric">
-          <span>Modules</span>
-          <strong>${escapeHtml(program.module_count)}</strong>
-        </div>
-        <div class="detail-metric">
-          <span>Networks</span>
-          <strong>${escapeHtml(program.network_count)}</strong>
-        </div>
-        <div class="detail-metric">
-          <span>Genes</span>
-          <strong>${escapeHtml(program.program_size)}</strong>
-        </div>
-      </div>
-    </div>
-    <div class="detail-insight-grid">
-      <div class="detail-card">
+      <div class="detail-card detail-identity-card">
         <p class="panel-kicker compact-kicker">Identity</p>
         <div class="detail-list">
           <div class="detail-list-row"><span>Cell group</span><strong>${escapeHtml(program.cell_type_group)}</strong></div>
           <div class="detail-list-row"><span>Category</span><strong>${escapeHtml(program.category)}</strong></div>
           <div class="detail-list-row"><span>Dominant tissue</span><strong>${escapeHtml(dominantTissue?.tissue || "Unspecified")}</strong></div>
         </div>
-      </div>
-      <div class="detail-card">
-        <p class="panel-kicker compact-kicker">Core genes</p>
-        <div class="tag-row">${topHubs || '<span class="tag">No hub annotation</span>'}</div>
-        <p class="detail-section-label">Program genes</p>
-        <div class="tag-row">${topGenes || '<span class="tag">No gene list</span>'}</div>
       </div>
     </div>
   `;
@@ -821,6 +961,11 @@ function renderProgramDetail() {
   renderTissueChart(program);
   renderStoredAnnotation(program);
   renderLiveAnnotation(program);
+  ensureProgramDetailLoaded(program.program_id).then(() => {
+    if (state.selectedProgramId === program.program_id) {
+      renderModuleTable();
+    }
+  });
 }
 
 
@@ -922,57 +1067,55 @@ function renderGeneChart(program) {
   if (!program) {
     hideChartTooltip();
     elements.geneChord.classList.add("empty-state");
-    elements.geneChord.textContent = "Select a program to view its weighted gene prominence profile.";
+    elements.geneChord.textContent = "Select a program to view gene frequency and degree.";
+    return;
+  }
+
+  const allGenes = [...(program.gene_frequency_profile || [])]
+    .sort((a, b) => {
+      if ((a.rank || 0) !== (b.rank || 0)) {
+        return (a.rank || 0) - (b.rank || 0);
+      }
+      if ((b.sample_num || 0) !== (a.sample_num || 0)) {
+        return (b.sample_num || 0) - (a.sample_num || 0);
+      }
+      return (b.degree || 0) - (a.degree || 0);
+    });
+
+  if (!allGenes.length) {
+    hideChartTooltip();
+    elements.geneChord.classList.add("empty-state");
+    elements.geneChord.textContent = "No program gene profile is available for this program.";
     return;
   }
 
   const responsiveWidth = resolveResponsiveChartWidth(elements.geneChord, 760);
   const compactLayout = responsiveWidth < 760;
   const denseLayout = responsiveWidth < 620;
-  const visibleGeneCount = denseLayout ? 6 : compactLayout ? 7 : 8;
-  const genes = [...(program.gene_frequency_profile || [])]
-    .sort((a, b) => {
-      if ((b.sample_weight_norm || 0) !== (a.sample_weight_norm || 0)) {
-        return (b.sample_weight_norm || 0) - (a.sample_weight_norm || 0);
-      }
-      return (b.degree_weight_norm || 0) - (a.degree_weight_norm || 0);
-    })
-    .slice(0, visibleGeneCount);
-
-  if (!genes.length) {
-    hideChartTooltip();
-    elements.geneChord.classList.add("empty-state");
-    elements.geneChord.textContent = "No weighted gene profile is available for this program.";
-    return;
-  }
-
-  const totalVisibleWeight = genes.reduce((sum, gene) => sum + (gene.sample_weight_norm || 0), 0) || 1;
-  const leadingGene = genes[0];
-  const topThreeShare =
-    genes.slice(0, 3).reduce((sum, gene) => sum + (gene.sample_weight_norm || 0), 0) / totalVisibleWeight;
-  const strongestHub = [...genes].sort(
-    (a, b) => (b.degree_weight_norm || 0) - (a.degree_weight_norm || 0),
-  )[0] || leadingGene;
-  const secondGene = genes[1] || null;
-  const hiddenGeneCount = Math.max((program.gene_frequency_profile || []).length - genes.length, 0);
-  const totalGeneCount = (program.gene_frequency_profile || []).length || genes.length;
-  const concentrationLabel =
-    topThreeShare >= 0.62 ? "Concentrated" : topThreeShare >= 0.46 ? "Moderate spread" : "Broad spread";
-  const couplingLabel = leadingGene.symbol === strongestHub.symbol ? "Coupled" : "Split drivers";
-  const concentrationCopy = secondGene
-    ? `${leadingGene.symbol}${topThreeShare >= 0.62 ? ` and ${secondGene.symbol}` : ""} carry the strongest visible frequency signal.`
-    : `${leadingGene.symbol} carries the strongest visible frequency signal.`;
-  const couplingCopy = leadingGene.symbol === strongestHub.symbol
-    ? `${leadingGene.symbol} leads both abundance and secondary degree.`
-    : `${leadingGene.symbol} leads abundance while ${strongestHub.symbol} leads degree.`;
-  const scopeCopy = hiddenGeneCount
-    ? `${genes.length} of ${totalGeneCount} weighted genes are shown to keep the orbit readable.`
-    : `All ${genes.length} weighted genes in this profile are shown in the orbit.`;
+  const visibleGeneCount = Math.min(20, allGenes.length);
+  const genes = allGenes.slice(0, visibleGeneCount);
+  const totalGeneCount = allGenes.length;
+  const hiddenGeneCount = Math.max(totalGeneCount - genes.length, 0);
+  const sampleMax = Math.max(...allGenes.map((gene) => Number(gene.sample_num || 0)), 1);
+  const degreeMax = Math.max(...allGenes.map((gene) => Number(gene.degree || 0)), 1);
+  const geneHighlight = getGeneHighlightContext();
+  const highlightedGene = geneHighlight.symbol;
+  const labelRowsPerSide = Math.ceil(genes.length / 2);
+  const labelBoxHeight = clampNumber(
+    Math.round((denseLayout ? 28 : 32) - Math.max(labelRowsPerSide - 7, 0)),
+    24,
+    34,
+  );
+  const minLabelGap = Math.max(labelBoxHeight + (denseLayout ? 6 : 8), 28);
   const svgWidth = clampNumber(Math.round(responsiveWidth + (denseLayout ? 0 : 18)), 460, 980);
+  const minOrbitHeight = (labelRowsPerSide * minLabelGap) + (denseLayout ? 180 : compactLayout ? 190 : 200);
   const svgHeight = clampNumber(
-    Math.round(svgWidth * (denseLayout ? 0.92 : compactLayout ? 0.82 : 0.7)),
-    denseLayout ? 520 : 500,
-    denseLayout ? 760 : 700,
+    Math.max(
+      Math.round(svgWidth * (denseLayout ? 0.98 : compactLayout ? 0.88 : 0.76)),
+      minOrbitHeight,
+    ),
+    denseLayout ? 560 : 540,
+    denseLayout ? 860 : 780,
   );
   const centerX = Math.round(svgWidth * (denseLayout ? 0.5 : compactLayout ? 0.485 : 0.47));
   const centerY = Math.round(svgHeight * (denseLayout ? 0.44 : compactLayout ? 0.455 : 0.48));
@@ -986,13 +1129,14 @@ function renderGeneChart(program) {
     denseLayout ? 76 : 84,
     denseLayout ? 118 : 126,
   );
-  const labelBoxHeight = clampNumber(Math.round(svgHeight * (denseLayout ? 0.046 : 0.052)), 28, 36);
-  const minLabelGap = Math.max(labelBoxHeight + (denseLayout ? 8 : 10), 34);
-  const labelTop = denseLayout ? 70 : 78;
-  const labelBottom = svgHeight - (denseLayout ? 70 : 58);
+  const labelTop = denseLayout ? 78 : 84;
+  const labelBottom = svgHeight - (denseLayout ? 80 : 68);
   const labelFontSize = denseLayout ? 11.4 : compactLayout ? 12.1 : 13.2;
   const step = (Math.PI * 2) / genes.length;
-  const signalPalette = ["#bd6746", "#1b6f67", "#23847a", "#319a8f", "#56b59e", "#7ccab1", "#a9dec8", "#d8eee4"];
+  const signalPalette = [
+    "#bd6746", "#1b6f67", "#23847a", "#319a8f", "#56b59e", "#7ccab1", "#a9dec8",
+    "#d8eee4", "#c28554", "#2c7f75", "#4aa796", "#7cbf8f", "#c0dcb3", "#d9c79a",
+  ];
   const referenceLevels = [0.3, 0.6, 1];
   const references = [];
   const bars = [];
@@ -1008,8 +1152,8 @@ function renderGeneChart(program) {
   });
 
   genes.forEach((gene, index) => {
-    const sample = clampNumber(gene.sample_weight_norm || 0, 0, 1);
-    const degree = clampNumber(gene.degree_weight_norm || 0, 0, 1);
+    const sample = clampNumber((gene.sample_num || 0) / sampleMax, 0, 1);
+    const degree = clampNumber((gene.degree || 0) / degreeMax, 0, 1);
     const angle = (-Math.PI / 2) + (index * step);
     const outerRadius = baseRadius + (sample * (maxRadius - baseRadius));
     const nodeOrbit = nodeOrbitBase + (degree * nodeOrbitRange);
@@ -1029,10 +1173,11 @@ function renderGeneChart(program) {
     const connectorStart = polarPoint(centerX, centerY, outerRadius + 10, angle);
     const barColor = signalPalette[index] || signalPalette[signalPalette.length - 1];
     const nodeColor = index === 0 ? "#9f4b31" : degree > 0.62 ? "#c67d37" : "#d8a662";
-    const tooltipText = `${gene.symbol} · frequency ${sample.toFixed(2)} · degree ${degree.toFixed(2)} · click to run exact gene search`;
+    const isHighlighted = highlightedGene && isHighlightedGene(gene.symbol);
+    const tooltipText = `${gene.symbol} · frequency ${formatInteger(gene.sample_num)} · degree ${formatInteger(gene.degree)} · click to highlight within this program`;
 
     bars.push(`
-      <line class="gene-band" data-gene-symbol="${escapeHtml(gene.symbol)}"
+      <line class="gene-band${isHighlighted ? " is-highlighted" : ""}" data-gene-symbol="${escapeHtml(gene.symbol)}"
             data-tooltip="${escapeHtml(tooltipText)}" tabindex="0"
             x1="${barStart.x.toFixed(2)}" y1="${barStart.y.toFixed(2)}"
             x2="${barEnd.x.toFixed(2)}" y2="${barEnd.y.toFixed(2)}"
@@ -1040,7 +1185,7 @@ function renderGeneChart(program) {
     `);
 
     nodes.push(`
-      <circle class="gene-node" data-gene-symbol="${escapeHtml(gene.symbol)}"
+      <circle class="gene-node${isHighlighted ? " is-highlighted" : ""}" data-gene-symbol="${escapeHtml(gene.symbol)}"
               data-tooltip="${escapeHtml(tooltipText)}" tabindex="0"
               cx="${nodePoint.x.toFixed(2)}" cy="${nodePoint.y.toFixed(2)}" r="${nodeRadius.toFixed(2)}"
               fill="${nodeColor}" stroke="${hexToRgba("#ffffff", 0.92)}" stroke-width="2" />
@@ -1089,7 +1234,7 @@ function renderGeneChart(program) {
     return `
       <path class="gene-guide" d="${connectorPath}"
             stroke="rgba(24, 35, 33, 0.15)" stroke-width="1.4" fill="none" />
-      <rect class="gene-label-hit" data-gene-symbol="${escapeHtml(item.gene.symbol)}"
+      <rect class="gene-label-hit${isHighlightedGene(item.gene.symbol) ? " is-highlighted" : ""}" data-gene-symbol="${escapeHtml(item.gene.symbol)}"
             data-tooltip="${escapeHtml(item.tooltipText)}" tabindex="0"
             x="${boxX.toFixed(2)}" y="${boxY.toFixed(2)}" width="${item.boxWidth.toFixed(2)}" height="${labelBoxHeight}"
             rx="12" fill="rgba(255, 254, 250, 0.96)" stroke="${hexToRgba(item.barColor, 0.2)}" stroke-width="1" />
@@ -1100,11 +1245,23 @@ function renderGeneChart(program) {
     `;
   });
 
+  const geneRows = allGenes.map((gene) => {
+    const tooltipText = `${gene.symbol} · frequency ${formatInteger(gene.sample_num)} · degree ${formatInteger(gene.degree)}`;
+    return `
+      <div class="gene-list-row${isHighlightedGene(gene.symbol) ? " is-highlighted" : ""}" data-tooltip="${escapeHtml(tooltipText)}">
+        <span class="gene-list-rank">${escapeHtml(String(gene.rank))}</span>
+        <span class="gene-list-symbol">${escapeHtml(gene.symbol)}</span>
+        <span class="gene-list-value">${escapeHtml(formatInteger(gene.sample_num))}</span>
+        <span class="gene-list-value">${escapeHtml(formatInteger(gene.degree))}</span>
+      </div>
+    `;
+  });
+
   elements.geneChord.classList.remove("empty-state");
   elements.geneChord.innerHTML = `
     <div class="chart-shell gene-chart-shell">
       <div class="gene-stage-panel">
-        <svg class="gene-svg orbit-svg" viewBox="0 0 ${svgWidth} ${svgHeight}" role="img" aria-label="Gene signal orbit">
+        <svg class="gene-svg orbit-svg" viewBox="0 0 ${svgWidth} ${svgHeight}" role="img" aria-label="Program gene overview">
           <defs>
             <radialGradient id="geneStageGlow" cx="50%" cy="46%" r="64%">
               <stop offset="0%" stop-color="rgba(29, 109, 103, 0.06)" />
@@ -1121,32 +1278,39 @@ function renderGeneChart(program) {
           <circle cx="${centerX}" cy="${centerY}" r="${nodeOrbitBase - 10}" fill="rgba(255, 253, 248, 0.98)" stroke="rgba(24, 35, 33, 0.06)" />
           <text class="gene-center-label" x="${centerX}" y="${centerY - 12}" text-anchor="middle" font-size="30">${escapeHtml(program.display_program_id)}</text>
           <text class="gene-reference-label" x="${centerX}" y="${centerY + 16}" text-anchor="middle">
-            weighted genes
+            frequency / degree
           </text>
           ${labels.join("")}
         </svg>
       </div>
-      <div class="gene-insight-grid">
-        <div class="gene-insight-card">
-          <span class="gene-insight-label">Signal concentration</span>
-          <strong class="gene-insight-value">${escapeHtml(`${concentrationLabel} · ${formatPercent(topThreeShare)}`)}</strong>
-          <p class="gene-insight-copy">${escapeHtml(concentrationCopy)}</p>
+      <div class="gene-list-panel">
+        <div class="gene-list-head">
+          <div>
+            <p class="panel-kicker compact-kicker">All genes</p>
+            <h4>${escapeHtml(`${totalGeneCount} genes in ${program.display_program_id}`)}</h4>
+          </div>
+          <span class="chart-caption">${escapeHtml(
+            geneHighlight.scope === "search"
+              ? `Search highlight: ${highlightedGene}`
+              : geneHighlight.scope === "local"
+                ? `Local highlight: ${highlightedGene}`
+                : "Sorted by rank"
+          )}</span>
         </div>
-        <div class="gene-insight-card">
-          <span class="gene-insight-label">Frequency vs degree</span>
-          <strong class="gene-insight-value">${escapeHtml(couplingLabel)}</strong>
-          <p class="gene-insight-copy">${escapeHtml(couplingCopy)}</p>
+        <div class="gene-list-columns">
+          <span>Rank</span>
+          <span>Gene</span>
+          <span>Frequency</span>
+          <span>Degree</span>
         </div>
-        <div class="gene-insight-card">
-          <span class="gene-insight-label">Display scope</span>
-          <strong class="gene-insight-value">${escapeHtml(`${genes.length} visible / ${totalGeneCount} total`)}</strong>
-          <p class="gene-insight-copy">${escapeHtml(scopeCopy)}</p>
+        <div class="gene-list-scroll">
+          ${geneRows.join("")}
         </div>
       </div>
       <p class="chart-note">${escapeHtml(
         hiddenGeneCount
-          ? `Click a signal ray, orbit node, or label to run exact gene search. ${hiddenGeneCount} additional lower-signal genes remain collapsed.`
-          : "Click a signal ray, orbit node, or label to run exact gene search for that symbol."
+          ? `The overview shows the top ${genes.length} genes by frequency rank. The scroll window below lists all ${totalGeneCount} genes for this program.`
+          : `The overview and the scroll window both show all ${totalGeneCount} genes for this program.`
       )}</p>
     </div>
   `;
@@ -1155,11 +1319,19 @@ function renderGeneChart(program) {
     node.addEventListener("click", () => {
       const geneSymbol = node.getAttribute("data-gene-symbol");
       if (geneSymbol) {
-        setQueryState("gene", geneSymbol);
+        const currentSymbol = state.localGeneFocus.programId === program.program_id
+          ? state.localGeneFocus.symbol
+          : "";
+        state.localGeneFocus = currentSymbol === geneSymbol
+          ? { symbol: "", programId: "" }
+          : { symbol: geneSymbol, programId: program.program_id };
+        renderGeneChart(program);
+        renderModuleTable();
       }
     });
   });
   bindTooltipTargets(elements.geneChord);
+  scrollHighlightedRowIntoView(elements.geneChord);
 }
 
 
@@ -1225,12 +1397,12 @@ function renderTissueChart(program) {
 
   const stackSegments = visibleTissues.map((item) => {
     const share = item.fraction ?? (item.count || 0) / totalCount;
-    const tooltipText = `${item.tissue} · ${item.count} linked modules · ${formatPercent(share)} of visible program footprint · click to run strict tissue search`;
+    const tooltipText = `${item.tissue} · ${item.count} linked modules · ${formatPercent(share)} of the program module count`;
     return `
-      <button class="tissue-stack-segment" type="button" data-tissue-name="${escapeHtml(item.tissue)}"
+      <span class="tissue-stack-segment"
               data-tooltip="${escapeHtml(tooltipText)}"
               style="width: ${Math.max(share * 100, 5).toFixed(2)}%; --segment-color: ${escapeHtml(item.color || "#1d6d67")};"
-              title="${escapeHtml(item.tissue)}: ${escapeHtml(item.count)} modules (${escapeHtml(formatPercent(share))})"></button>
+              title="${escapeHtml(item.tissue)}: ${escapeHtml(item.count)} modules (${escapeHtml(formatPercent(share))})"></span>
     `;
   });
 
@@ -1249,7 +1421,7 @@ function renderTissueChart(program) {
         <div class="chart-stat">
           <span class="chart-stat-label">Dominant tissue</span>
           <span class="chart-stat-value">${escapeHtml(dominant.tissue)}</span>
-          <span class="chart-stat-note">largest linked module footprint</span>
+          <span class="chart-stat-note">largest linked module count</span>
         </div>
         <div class="chart-stat">
           <span class="chart-stat-label">Dominance</span>
@@ -1270,9 +1442,9 @@ function renderTissueChart(program) {
           const share = item.fraction ?? (item.count || 0) / totalCount;
           const widthPct = ((item.count || 0) / maxCount) * 100;
           const color = item.color || "#1d6d67";
-          const tooltipText = `${item.tissue} · ${item.count} linked modules · ${formatPercent(share)} of all linked modules · click to run strict tissue search`;
+          const tooltipText = `${item.tissue} · ${item.count} linked modules · ${formatPercent(share)} of all linked modules`;
           return `
-            <button class="tissue-rank-row" type="button" data-tissue-name="${escapeHtml(item.tissue)}" data-tooltip="${escapeHtml(tooltipText)}" title="Search ${escapeHtml(item.tissue)} in strict context mode">
+            <div class="tissue-rank-row" data-tooltip="${escapeHtml(tooltipText)}">
               <span class="tissue-rank">${String(index + 1).padStart(2, "0")}</span>
               <span class="tissue-name-cell">
                 <span class="tissue-swatch" style="--swatch-color: ${escapeHtml(color)}; box-shadow: 0 0 0 4px ${hexToRgba(color, 0.14)};"></span>
@@ -1282,26 +1454,15 @@ function renderTissueChart(program) {
                 <span class="tissue-bar-fill" style="width: ${widthPct.toFixed(1)}%; --bar-color: ${escapeHtml(color)};"></span>
               </span>
               <span class="tissue-bar-meta">${escapeHtml(String(item.count))} modules · ${escapeHtml(formatPercent(share))}</span>
-            </button>
+            </div>
           `;
         }).join("")}
       </div>
       <p class="tissue-more-note">${escapeHtml(
-        hiddenCount
-          ? `Top ${visibleTissues.length} tissues are shown here; ${hiddenCount} additional tissues are folded into the composition strip. Click a segment or row to run a strict tissue query.`
-          : "Click a tissue segment or ranked row to run a strict tissue query from the browser."
+        "Module counts are summarized across all observed tissues for this program."
       )}</p>
     </div>
   `;
-
-  Array.from(elements.tissueChart.querySelectorAll("[data-tissue-name]")).forEach((node) => {
-    node.addEventListener("click", () => {
-      const tissueName = node.getAttribute("data-tissue-name");
-      if (tissueName) {
-        setQueryState("context", tissueName);
-      }
-    });
-  });
   bindTooltipTargets(elements.tissueChart);
 }
 
@@ -1575,6 +1736,8 @@ function renderModuleTable() {
 
   const modules = modulesByProgram.get(state.selectedProgramId) || [];
   const query = state.moduleQuery.toLowerCase();
+  const geneHighlight = getGeneHighlightContext();
+  const programDetail = programDetailCache[state.selectedProgramId] || null;
 
   const filtered = modules.filter((module) => {
     if (!query) return true;
@@ -1611,8 +1774,12 @@ function renderModuleTable() {
     .map((module) => {
       const dataset = datasetById.get(module.dataset_key) || {};
       const contextLine = module.disease || dataset.disease || "Unknown disease";
+      const moduleGenes = programDetail?.modules?.[module.module_id]?.genes || [];
+      const containsHighlightedGene = geneHighlight.symbol
+        ? moduleGenes.some((gene) => isHighlightedGene(gene.symbol))
+        : false;
       return `
-        <tr class="module-row ${module.module_id === state.selectedModuleId ? "is-active" : ""}" data-module-id="${escapeHtml(module.module_id)}">
+        <tr class="module-row ${module.module_id === state.selectedModuleId ? "is-active" : ""}${containsHighlightedGene ? " is-highlighted" : ""}" data-module-id="${escapeHtml(module.module_id)}">
           <td>
             <div class="module-main-cell">
               <span class="module-id">${escapeHtml(module.module_id)}</span>
@@ -1628,7 +1795,7 @@ function renderModuleTable() {
           <td><span class="module-size-pill">${escapeHtml(module.module_size)} genes</span></td>
           <td>
             <div class="module-gene-tags">
-              ${(module.top_genes || []).slice(0, 4).map((gene) => `<span class="module-gene-tag">${escapeHtml(gene)}</span>`).join("")}
+              ${(module.top_genes || []).slice(0, 4).map((gene) => `<span class="module-gene-tag${isHighlightedGene(gene) ? " is-highlighted" : ""}">${escapeHtml(gene)}</span>`).join("")}
             </div>
           </td>
         </tr>
@@ -1653,13 +1820,55 @@ function renderModuleDetail(module) {
   if (!module) {
     elements.moduleDetail.classList.add("empty-state");
     elements.moduleDetail.innerHTML =
-      "<p>Click a module row to inspect dataset-level metadata, tissue context, and the lead genes in that module.</p>";
+      "<p>Click a module row to inspect dataset-level metadata, tissue context, and the full gene list in that module.</p>";
     return;
   }
 
   const dataset = datasetById.get(module.dataset_key) || {};
   const moduleTissue = module.tissue || dataset.tissue || "Unknown tissue";
   const moduleDisease = module.disease || dataset.disease || "Unknown disease";
+  const geneHighlight = getGeneHighlightContext();
+  const highlightedGene = geneHighlight.symbol;
+  const programDetail = programDetailCache[module.program_id] || null;
+  const moduleGenes = programDetail?.modules?.[module.module_id]?.genes || [];
+
+  if (!programDetail && !programDetailLoaders.has(module.program_id)) {
+    ensureProgramDetailLoaded(module.program_id).then(() => {
+      if (state.selectedProgramId === module.program_id && state.selectedModuleId === module.module_id) {
+        renderModuleDetail(module);
+      }
+    });
+  }
+
+  const moduleGeneSection = moduleGenes.length
+    ? `
+      <div class="detail-card module-detail-wide module-gene-panel">
+        <p class="panel-kicker compact-kicker">All genes</p>
+        <div class="module-gene-columns">
+          <span>Rank</span>
+          <span>Gene</span>
+        </div>
+        <div class="module-gene-scroll">
+          ${moduleGenes.map((gene) => `
+            <div class="module-gene-row${isHighlightedGene(gene.symbol) ? " is-highlighted" : ""}">
+              <span class="module-gene-rank">${escapeHtml(String(gene.rank))}</span>
+              <span class="module-gene-symbol">${escapeHtml(gene.symbol)}</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `
+    : `
+      <div class="detail-card module-detail-wide module-gene-panel">
+        <p class="panel-kicker compact-kicker">All genes</p>
+        <p class="detail-subtitle">${escapeHtml(programDetailLoaders.has(module.program_id)
+          ? "Loading the complete module gene list..."
+          : "The complete module gene list is not available yet.")}</p>
+        <div class="tag-row">
+          ${(module.top_genes || []).map((gene) => `<span class="tag${isHighlightedGene(gene) ? " is-highlighted" : ""}">${escapeHtml(gene)}</span>`).join("")}
+        </div>
+      </div>
+    `;
 
   elements.moduleDetail.classList.remove("empty-state");
   elements.moduleDetail.innerHTML = `
@@ -1686,14 +1895,12 @@ function renderModuleDetail(module) {
         <p>Tissue: ${escapeHtml(moduleTissue)}</p>
         <p>Disease: ${escapeHtml(moduleDisease)}</p>
       </div>
-      <div class="detail-card module-detail-wide">
-        <p class="panel-kicker compact-kicker">Lead genes</p>
-        <div class="tag-row">
-          ${(module.top_genes || []).map((gene) => `<span class="tag">${escapeHtml(gene)}</span>`).join("")}
-        </div>
-      </div>
+      ${moduleGeneSection}
     </div>
   `;
+  if (highlightedGene) {
+    scrollHighlightedRowIntoView(elements.moduleDetail);
+  }
 }
 
 

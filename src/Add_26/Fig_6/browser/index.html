@@ -16,7 +16,7 @@
         <h1>Human Gene Program Browser</h1>
         <p class="hero-text">
           Search human gene programs by canonical ID, exact gene symbol, or strict cell and tissue context.
-          Browse linked modules, weighted genes, tissue provenance, and optional model interpretation in one workspace.
+          Browse linked modules, program genes, tissue provenance, and optional model interpretation in one workspace.
         </p>
         <div class="quick-actions">
           <button class="quick-chip" data-mode="program" data-query="M0001">Program: M0001</button>
@@ -96,13 +96,13 @@
           <article class="detail-card chart-card">
             <div class="chart-head">
               <div>
-                <p class="panel-kicker compact-kicker">Weighted genes</p>
-                <h3>Gene signal orbit</h3>
+                <p class="panel-kicker compact-kicker">Program genes</p>
+                <h3>Program gene overview</h3>
               </div>
-              <span class="chart-caption">Radial signal = frequency / orbit node = degree</span>
+              <span class="chart-caption">Frequency / degree</span>
             </div>
             <div id="gene-chord" class="chart-canvas empty-state">
-              Select a program to view its weighted gene prominence profile.
+              Select a program to view gene frequency and degree.
             </div>
           </article>
 
@@ -110,9 +110,9 @@
             <div class="chart-head">
               <div>
                 <p class="panel-kicker compact-kicker">Module provenance</p>
-                <h3>Tissue footprint map</h3>
+                <h3>Tissue distribution</h3>
               </div>
-              <span class="chart-caption">Composition + ranked module counts</span>
+              <span class="chart-caption">Module counts across tissues</span>
             </div>
             <div id="tissue-chart" class="chart-canvas empty-state">
               Select a program to view tissue and organ coverage.
@@ -211,7 +211,7 @@
         </div>
 
         <div id="module-detail" class="module-detail empty-state">
-          Click a module row to inspect dataset-level metadata and the top-ranked genes in that module.
+          Click a module row to inspect dataset-level metadata and the full ranked gene list in that module.
         </div>
       </section>
     </main>
