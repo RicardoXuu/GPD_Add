@@ -68,6 +68,7 @@ const elements = {
   geneChord: document.getElementById("gene-chord"),
   tissueChart: document.getElementById("tissue-chart"),
   storedAnnotation: document.getElementById("stored-annotation"),
+  annotationContext: document.getElementById("annotation-context"),
   providerSelect: document.getElementById("provider-select"),
   modelSelect: document.getElementById("model-select"),
   apiKeyInput: document.getElementById("api-key-input"),
@@ -83,7 +84,7 @@ const elements = {
 
 
 function pickDefaultProgramId() {
-  const preferred = ["M0011", "M0113", "M0047", "M0120"];
+  const preferred = ["M0001", "M0011", "M0113", "M0047", "M0120"];
   const fallback =
     [...data.programs].sort((a, b) => {
       if (b.module_count !== a.module_count) return b.module_count - a.module_count;
@@ -296,7 +297,42 @@ function updateModelOptions() {
 }
 
 
+function renderAnnotationContext(program) {
+  if (!elements.annotationContext) return;
+
+  if (!program) {
+    elements.annotationContext.innerHTML = `
+      <div class="annotation-context-head">
+        <span class="annotation-context-program">No program selected</span>
+      </div>
+      <p class="annotation-context-copy">Choose a program to configure live or stored annotation review.</p>
+    `;
+    return;
+  }
+
+  const stored = data.annotations?.[program.program_id];
+  const batchTarget = annotationBatchById.get(program.program_id);
+  const statusLabel = stored
+    ? "Stored record available"
+    : batchTarget
+      ? `Stored batch: ${batchTarget.status}`
+      : "No stored record yet";
+
+  elements.annotationContext.innerHTML = `
+    <div class="annotation-context-head">
+      <span class="annotation-context-program">Selected profile ready</span>
+      <span class="annotation-context-badge">${escapeHtml(statusLabel)}</span>
+    </div>
+    <p class="annotation-context-copy">
+      ${escapeHtml(`${program.display_program_id} sends ${program.program_size} weighted genes with ${program.cell_type_group} / ${program.category} context to the local annotation service.`)}
+    </p>
+  `;
+}
+
+
 function bindEvents() {
+  window.addEventListener("resize", scheduleResponsiveRefresh);
+
   elements.modeButtons.forEach((button) => {
     button.addEventListener("click", () => {
       state.mode = button.dataset.mode;
@@ -608,23 +644,22 @@ function renderSearchFeedback() {
 
 
 function renderQuerySummary() {
-  const modeLabels = {
-    program: "Program mode resolves only canonical IDs. Missing leading zeros are tolerated, but no broader substring matching is allowed.",
-    gene: "Gene mode requires an exact symbol match for results. Suggestions are case-insensitive prefix hints only.",
-    context: "Cell / tissue mode uses stricter word-level matching so that returned programs remain biologically grounded.",
-  };
-
   const filters = [
     state.filters.cellType !== "All" ? `cell group: ${state.filters.cellType}` : null,
     state.filters.category !== "All" ? `category: ${state.filters.category}` : null,
     state.filters.tissue !== "All" ? `tissue: ${state.filters.tissue}` : null,
-  ]
-    .filter(Boolean)
-    .join(" / ");
+  ].filter(Boolean);
+
+  const filterSummary = filters.length
+    ? `Active filters: ${filters.join(" / ")}.`
+    : "No additional filter is active.";
+  const viewSummary = state.visibleResults.length
+    ? `${state.visibleResults.length} program${state.visibleResults.length === 1 ? "" : "s"} currently in view.`
+    : "No program is visible under the current query and filters.";
 
   elements.querySummary.innerHTML = `
-    <p>${escapeHtml(modeLabels[state.mode])}</p>
-    <p>${escapeHtml(filters || "No additional filter is active.")}</p>
+    <p>${escapeHtml(filterSummary)}</p>
+    <p>${escapeHtml(viewSummary)}</p>
   `;
 }
 
@@ -647,7 +682,6 @@ function renderResults() {
 
   const cards = results.map((program) => {
     const dominantTissue = (program.tissue_distribution || [])[0];
-    const leadTags = (program.top_hubs || []).slice(0, 3);
     const notePill = program.note || (program.rare ? "Rare program" : "");
     return `
       <article class="result-card ${program.program_id === state.selectedProgramId ? "is-active" : ""}" data-program-id="${escapeHtml(program.program_id)}">
@@ -676,14 +710,6 @@ function renderResults() {
           <div class="result-meta-block">
             <span class="result-meta-label">Genes</span>
             <span class="result-meta-value">${escapeHtml(program.program_size)}</span>
-          </div>
-        </div>
-        <div class="result-signal-row">
-          <span class="result-signal-label">Lead hubs</span>
-          <div class="result-inline-tags">
-            ${leadTags.length
-              ? leadTags.map((hub) => `<span class="result-inline-tag">${escapeHtml(hub)}</span>`).join("")
-              : '<span class="result-inline-tag">No hub annotation</span>'}
           </div>
         </div>
       </article>
@@ -715,6 +741,7 @@ function renderProgramDetail() {
     elements.detailTitle.textContent = "Program detail";
     elements.detailSubtitle.textContent = "No program selected";
     elements.programDetail.innerHTML = "";
+    renderAnnotationContext(null);
     renderGeneChart(null);
     renderTissueChart(null);
     renderStoredAnnotation(null);
@@ -722,22 +749,40 @@ function renderProgramDetail() {
     return;
   }
 
-  elements.detailTitle.textContent = `${program.display_program_id} ${program.annotation}`;
-  elements.detailSubtitle.textContent = `${program.cell_type_group} / ${program.category}`;
+  const dominantTissue = (program.tissue_distribution || [])[0];
+  elements.detailTitle.textContent = `${program.display_program_id}`;
+  elements.detailSubtitle.textContent = dominantTissue?.tissue
+    ? `${dominantTissue.tissue} dominant tissue`
+    : "Program overview";
 
-  const tissues = (program.tissue_distribution || [])
-    .slice(0, 8)
-    .map((item) => `<span class="tissue-pill">${escapeHtml(item.tissue)} ${escapeHtml(item.count)}</span>`)
-    .join("");
   const topGenes = (program.top_genes || [])
+    .slice(0, 6)
     .map((gene) => `<span class="tag">${escapeHtml(gene)}</span>`)
     .join("");
   const topHubs = (program.top_hubs || [])
+    .slice(0, 6)
     .map((gene) => `<span class="tag">${escapeHtml(gene)}</span>`)
+    .join("");
+  const badges = [
+    program.note || "",
+    program.rare ? "Rare program" : "",
+  ]
+    .filter(Boolean)
+    .map((label) => `<span class="result-inline-tag">${escapeHtml(label)}</span>`)
     .join("");
 
   elements.programDetail.innerHTML = `
-    <div class="detail-card">
+    <div class="detail-card detail-overview-card">
+      <div class="detail-overview-head">
+        <div>
+          <p class="panel-kicker compact-kicker">Program snapshot</p>
+          <h3 class="detail-overview-title">${escapeHtml(`${program.cell_type_group} / ${program.category}`)}</h3>
+          <p class="detail-overview-copy">
+            ${escapeHtml(`${program.program_size} genes are linked across ${program.module_count} modules in this browser resource.`)}
+          </p>
+        </div>
+        ${badges ? `<div class="result-inline-tags">${badges}</div>` : ""}
+      </div>
       <div class="detail-grid">
         <div class="detail-metric">
           <span>Modules</span>
@@ -753,29 +798,25 @@ function renderProgramDetail() {
         </div>
       </div>
     </div>
-    <div class="detail-card">
-      <p class="panel-kicker compact-kicker">Biological labels</p>
-      <div class="tag-row">
-        <span class="tag">${escapeHtml(program.cell_type_group)}</span>
-        <span class="tag">${escapeHtml(program.category)}</span>
-        ${program.note ? `<span class="tag">${escapeHtml(program.note)}</span>` : ""}
-        ${program.rare ? `<span class="tag">Rare</span>` : ""}
+    <div class="detail-insight-grid">
+      <div class="detail-card">
+        <p class="panel-kicker compact-kicker">Identity</p>
+        <div class="detail-list">
+          <div class="detail-list-row"><span>Cell group</span><strong>${escapeHtml(program.cell_type_group)}</strong></div>
+          <div class="detail-list-row"><span>Category</span><strong>${escapeHtml(program.category)}</strong></div>
+          <div class="detail-list-row"><span>Dominant tissue</span><strong>${escapeHtml(dominantTissue?.tissue || "Unspecified")}</strong></div>
+        </div>
       </div>
-    </div>
-    <div class="detail-card">
-      <p class="panel-kicker compact-kicker">Top hubs</p>
-      <div class="tag-row">${topHubs || '<span class="tag">No hub annotation</span>'}</div>
-    </div>
-    <div class="detail-card">
-      <p class="panel-kicker compact-kicker">Top program genes</p>
-      <div class="tag-row">${topGenes || '<span class="tag">No gene list</span>'}</div>
-    </div>
-    <div class="detail-card">
-      <p class="panel-kicker compact-kicker">Observed tissue footprint</p>
-      <div class="tissue-row">${tissues || '<span class="tissue-pill">No tissue summary</span>'}</div>
+      <div class="detail-card">
+        <p class="panel-kicker compact-kicker">Core genes</p>
+        <div class="tag-row">${topHubs || '<span class="tag">No hub annotation</span>'}</div>
+        <p class="detail-section-label">Program genes</p>
+        <div class="tag-row">${topGenes || '<span class="tag">No gene list</span>'}</div>
+      </div>
     </div>
   `;
 
+  renderAnnotationContext(program);
   renderGeneChart(program);
   renderTissueChart(program);
   renderStoredAnnotation(program);
@@ -789,35 +830,6 @@ function polarPoint(cx, cy, radius, angle) {
     y: cy + radius * Math.sin(angle),
   };
 }
-
-
-function describeArc(cx, cy, radius, startAngle, endAngle) {
-  const start = polarPoint(cx, cy, radius, endAngle);
-  const end = polarPoint(cx, cy, radius, startAngle);
-  const largeArcFlag = endAngle - startAngle <= Math.PI ? "0" : "1";
-  return [
-    "M", start.x.toFixed(2), start.y.toFixed(2),
-    "A", radius.toFixed(2), radius.toFixed(2), 0, largeArcFlag, 0, end.x.toFixed(2), end.y.toFixed(2),
-  ].join(" ");
-}
-
-
-function describeAnnulusSegment(cx, cy, innerRadius, outerRadius, startAngle, endAngle) {
-  const outerStart = polarPoint(cx, cy, outerRadius, startAngle);
-  const outerEnd = polarPoint(cx, cy, outerRadius, endAngle);
-  const innerEnd = polarPoint(cx, cy, innerRadius, endAngle);
-  const innerStart = polarPoint(cx, cy, innerRadius, startAngle);
-  const largeArcFlag = endAngle - startAngle <= Math.PI ? "0" : "1";
-
-  return [
-    "M", outerStart.x.toFixed(2), outerStart.y.toFixed(2),
-    "A", outerRadius.toFixed(2), outerRadius.toFixed(2), 0, largeArcFlag, 1, outerEnd.x.toFixed(2), outerEnd.y.toFixed(2),
-    "L", innerEnd.x.toFixed(2), innerEnd.y.toFixed(2),
-    "A", innerRadius.toFixed(2), innerRadius.toFixed(2), 0, largeArcFlag, 0, innerStart.x.toFixed(2), innerStart.y.toFixed(2),
-    "Z",
-  ].join(" ");
-}
-
 
 function clampNumber(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -845,24 +857,64 @@ function hexToRgba(hex, alpha) {
   return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
 }
 
-
-function geneBandColor(sampleWeightNorm, degreeWeightNorm) {
-  const sample = clampNumber(sampleWeightNorm, 0, 1);
-  const degree = clampNumber(degreeWeightNorm, 0, 1);
-  const hue = 176 - (sample * 20) - (degree * 8);
-  const saturation = 58 + (degree * 10);
-  const lightness = 48 - (sample * 8) + ((1 - degree) * 6);
-  return `hsl(${hue.toFixed(0)} ${saturation.toFixed(0)}% ${lightness.toFixed(0)}%)`;
+function resolveResponsiveChartWidth(element, fallbackWidth) {
+  const rectWidth = element?.getBoundingClientRect?.().width || 0;
+  const clientWidth = element?.clientWidth || 0;
+  return Math.max(Math.round(rectWidth || clientWidth || fallbackWidth), 420);
 }
 
 
-function geneNodeColor(sampleWeightNorm, degreeWeightNorm) {
-  const sample = clampNumber(sampleWeightNorm, 0, 1);
-  const degree = clampNumber(degreeWeightNorm, 0, 1);
-  const hue = 18 + (degree * 18) + (sample * 4);
-  const saturation = 68;
-  const lightness = 44 - (degree * 8);
-  return `hsl(${hue.toFixed(0)} ${saturation}% ${lightness.toFixed(0)}%)`;
+function distributeOrbitLabels(items, minGap, minY, maxY) {
+  if (!items.length) return [];
+
+  const sorted = [...items].sort((a, b) => a.idealY - b.idealY);
+  const span = Math.max(maxY - minY, 1);
+  const gap = Math.min(minGap, span / Math.max(sorted.length - 1, 1));
+  let cursor = minY;
+
+  sorted.forEach((item) => {
+    item.assignedY = Math.max(item.idealY, cursor);
+    cursor = item.assignedY + gap;
+  });
+
+  const overflow = sorted[sorted.length - 1].assignedY - maxY;
+  if (overflow > 0) {
+    sorted.forEach((item) => {
+      item.assignedY -= overflow;
+    });
+  }
+
+  if (sorted[0].assignedY < minY) {
+    const underflow = minY - sorted[0].assignedY;
+    sorted.forEach((item) => {
+      item.assignedY += underflow;
+    });
+  }
+
+  for (let index = 1; index < sorted.length; index += 1) {
+    if (sorted[index].assignedY - sorted[index - 1].assignedY < gap) {
+      sorted[index].assignedY = sorted[index - 1].assignedY + gap;
+    }
+  }
+
+  const finalOverflow = sorted[sorted.length - 1].assignedY - maxY;
+  if (finalOverflow > 0) {
+    for (let index = sorted.length - 1; index >= 0; index -= 1) {
+      sorted[index].assignedY -= finalOverflow;
+      if (index < sorted.length - 1 && sorted[index + 1].assignedY - sorted[index].assignedY < gap) {
+        sorted[index].assignedY = sorted[index + 1].assignedY - gap;
+      }
+    }
+  }
+
+  if (sorted[0].assignedY < minY) {
+    const correction = minY - sorted[0].assignedY;
+    sorted.forEach((item) => {
+      item.assignedY += correction;
+    });
+  }
+
+  return sorted;
 }
 
 
@@ -874,6 +926,10 @@ function renderGeneChart(program) {
     return;
   }
 
+  const responsiveWidth = resolveResponsiveChartWidth(elements.geneChord, 760);
+  const compactLayout = responsiveWidth < 760;
+  const denseLayout = responsiveWidth < 620;
+  const visibleGeneCount = denseLayout ? 6 : compactLayout ? 7 : 8;
   const genes = [...(program.gene_frequency_profile || [])]
     .sort((a, b) => {
       if ((b.sample_weight_norm || 0) !== (a.sample_weight_norm || 0)) {
@@ -881,7 +937,7 @@ function renderGeneChart(program) {
       }
       return (b.degree_weight_norm || 0) - (a.degree_weight_norm || 0);
     })
-    .slice(0, 10);
+    .slice(0, visibleGeneCount);
 
   if (!genes.length) {
     hideChartTooltip();
@@ -897,29 +953,57 @@ function renderGeneChart(program) {
   const strongestHub = [...genes].sort(
     (a, b) => (b.degree_weight_norm || 0) - (a.degree_weight_norm || 0),
   )[0] || leadingGene;
-
-  const size = 452;
-  const center = size / 2;
-  const ringInner = 108;
-  const ringBaseOuter = 132;
-  const ringMaxOuter = 178;
-  const nodeOrbit = 82;
-  const guideRadius = 192;
+  const secondGene = genes[1] || null;
+  const hiddenGeneCount = Math.max((program.gene_frequency_profile || []).length - genes.length, 0);
+  const totalGeneCount = (program.gene_frequency_profile || []).length || genes.length;
+  const concentrationLabel =
+    topThreeShare >= 0.62 ? "Concentrated" : topThreeShare >= 0.46 ? "Moderate spread" : "Broad spread";
+  const couplingLabel = leadingGene.symbol === strongestHub.symbol ? "Coupled" : "Split drivers";
+  const concentrationCopy = secondGene
+    ? `${leadingGene.symbol}${topThreeShare >= 0.62 ? ` and ${secondGene.symbol}` : ""} carry the strongest visible frequency signal.`
+    : `${leadingGene.symbol} carries the strongest visible frequency signal.`;
+  const couplingCopy = leadingGene.symbol === strongestHub.symbol
+    ? `${leadingGene.symbol} leads both abundance and secondary degree.`
+    : `${leadingGene.symbol} leads abundance while ${strongestHub.symbol} leads degree.`;
+  const scopeCopy = hiddenGeneCount
+    ? `${genes.length} of ${totalGeneCount} weighted genes are shown to keep the orbit readable.`
+    : `All ${genes.length} weighted genes in this profile are shown in the orbit.`;
+  const svgWidth = clampNumber(Math.round(responsiveWidth + (denseLayout ? 0 : 18)), 460, 980);
+  const svgHeight = clampNumber(
+    Math.round(svgWidth * (denseLayout ? 0.92 : compactLayout ? 0.82 : 0.7)),
+    denseLayout ? 520 : 500,
+    denseLayout ? 760 : 700,
+  );
+  const centerX = Math.round(svgWidth * (denseLayout ? 0.5 : compactLayout ? 0.485 : 0.47));
+  const centerY = Math.round(svgHeight * (denseLayout ? 0.44 : compactLayout ? 0.455 : 0.48));
+  const baseRadius = Math.round(svgWidth * (denseLayout ? 0.125 : compactLayout ? 0.138 : 0.15));
+  const maxRadius = Math.round(svgWidth * (denseLayout ? 0.215 : compactLayout ? 0.24 : 0.27));
+  const nodeOrbitBase = Math.round(svgWidth * (denseLayout ? 0.07 : compactLayout ? 0.076 : 0.082));
+  const nodeOrbitRange = Math.round(svgWidth * (denseLayout ? 0.035 : compactLayout ? 0.039 : 0.043));
+  const labelColumnInset = Math.round(svgWidth * (denseLayout ? 0.035 : compactLayout ? 0.048 : 0.06));
+  const labelColumnWidth = clampNumber(
+    Math.round(svgWidth * (denseLayout ? 0.132 : compactLayout ? 0.14 : 0.15)),
+    denseLayout ? 76 : 84,
+    denseLayout ? 118 : 126,
+  );
+  const labelBoxHeight = clampNumber(Math.round(svgHeight * (denseLayout ? 0.046 : 0.052)), 28, 36);
+  const minLabelGap = Math.max(labelBoxHeight + (denseLayout ? 8 : 10), 34);
+  const labelTop = denseLayout ? 70 : 78;
+  const labelBottom = svgHeight - (denseLayout ? 70 : 58);
+  const labelFontSize = denseLayout ? 11.4 : compactLayout ? 12.1 : 13.2;
   const step = (Math.PI * 2) / genes.length;
-
-  const referenceLevels = [0.25, 0.5, 0.75, 1];
+  const signalPalette = ["#bd6746", "#1b6f67", "#23847a", "#319a8f", "#56b59e", "#7ccab1", "#a9dec8", "#d8eee4"];
+  const referenceLevels = [0.3, 0.6, 1];
   const references = [];
-  const spokes = [];
-  const segments = [];
+  const bars = [];
   const nodes = [];
-  const labels = [];
+  const labelItems = [];
 
   referenceLevels.forEach((level) => {
-    const radius = ringBaseOuter + (level * (ringMaxOuter - ringBaseOuter));
+    const radius = baseRadius + (level * (maxRadius - baseRadius));
     references.push(`
-      <circle class="gene-reference" cx="${center}" cy="${center}" r="${radius.toFixed(2)}"
-              fill="none" stroke="rgba(24, 35, 33, ${level === 1 ? "0.12" : "0.07"})" stroke-width="1" />
-      <text class="gene-reference-label" x="${(center + 12).toFixed(2)}" y="${(center - radius - 6).toFixed(2)}">${level.toFixed(2)}</text>
+      <circle class="gene-reference" cx="${centerX}" cy="${centerY}" r="${radius.toFixed(2)}"
+              fill="none" stroke="rgba(24, 35, 33, ${level === 1 ? "0.12" : "0.06"})" stroke-width="1.2" stroke-dasharray="${level === 1 ? "0" : "3.5 7"}" />
     `);
   });
 
@@ -927,139 +1011,143 @@ function renderGeneChart(program) {
     const sample = clampNumber(gene.sample_weight_norm || 0, 0, 1);
     const degree = clampNumber(gene.degree_weight_norm || 0, 0, 1);
     const angle = (-Math.PI / 2) + (index * step);
-    const startAngle = angle - (step * 0.31);
-    const endAngle = angle + (step * 0.31);
-    const outerRadius = ringBaseOuter + (sample * (ringMaxOuter - ringBaseOuter));
-    const nodeRadius = 5.2 + (degree * 7.8);
-    const anchor = Math.cos(angle) > 0.18 ? "start" : Math.cos(angle) < -0.18 ? "end" : "middle";
-    const nodePoint = polarPoint(center, center, nodeOrbit, angle);
-    const spokeStart = polarPoint(center, center, nodeOrbit + 10, angle);
-    const spokeEnd = polarPoint(center, center, outerRadius - 6, angle);
-    const guideStart = polarPoint(center, center, outerRadius + 4, angle);
-    const guideMid = polarPoint(center, center, guideRadius, angle);
-    const guideEndX = guideMid.x + (Math.cos(angle) >= 0 ? 18 : -18);
-    const labelX = guideEndX + (Math.cos(angle) >= 0 ? 4 : -4);
-    const labelY = guideMid.y - 3;
-    const hitboxWidth = Math.max(54, gene.symbol.length * 8.6);
-    const hitboxX =
-      anchor === "start"
-        ? labelX - 4
-        : anchor === "end"
-          ? labelX - hitboxWidth + 4
-          : labelX - (hitboxWidth / 2);
-
-    const title = `${gene.symbol} | frequency ${sample.toFixed(2)} | degree ${degree.toFixed(2)}`;
-    const bandColor = geneBandColor(sample, degree);
-    const nodeColor = geneNodeColor(sample, degree);
+    const outerRadius = baseRadius + (sample * (maxRadius - baseRadius));
+    const nodeOrbit = nodeOrbitBase + (degree * nodeOrbitRange);
+    const nodeRadius = 6 + (degree * 5.6);
+    const barWidth = 18 + (sample * 5);
+    const side = Math.cos(angle) >= 0 ? "right" : "left";
+    const labelAnchor = side === "right" ? "start" : "end";
+    const barStart = polarPoint(centerX, centerY, baseRadius - 12, angle);
+    const barEnd = polarPoint(centerX, centerY, outerRadius, angle);
+    const nodePoint = polarPoint(centerX, centerY, nodeOrbit, angle);
+    const idealLabelPoint = polarPoint(centerX, centerY, maxRadius + (denseLayout ? 46 : 54), angle);
+    const boxWidth = clampNumber(
+      Math.max(labelColumnWidth, 22 + (gene.symbol.length * (denseLayout ? 7.3 : 8.5))),
+      labelColumnWidth,
+      denseLayout ? 126 : 138,
+    );
+    const connectorStart = polarPoint(centerX, centerY, outerRadius + 10, angle);
+    const barColor = signalPalette[index] || signalPalette[signalPalette.length - 1];
+    const nodeColor = index === 0 ? "#9f4b31" : degree > 0.62 ? "#c67d37" : "#d8a662";
     const tooltipText = `${gene.symbol} · frequency ${sample.toFixed(2)} · degree ${degree.toFixed(2)} · click to run exact gene search`;
 
-    spokes.push(`
-      <line class="gene-spoke" x1="${spokeStart.x.toFixed(2)}" y1="${spokeStart.y.toFixed(2)}"
-            x2="${spokeEnd.x.toFixed(2)}" y2="${spokeEnd.y.toFixed(2)}"
-            stroke="rgba(24, 35, 33, ${0.12 + sample * 0.12})"
-            stroke-width="${(1.3 + sample * 2).toFixed(2)}" />
-    `);
-
-    segments.push(`
-      <path class="gene-band" data-gene-symbol="${escapeHtml(gene.symbol)}"
+    bars.push(`
+      <line class="gene-band" data-gene-symbol="${escapeHtml(gene.symbol)}"
             data-tooltip="${escapeHtml(tooltipText)}" tabindex="0"
-            d="${describeAnnulusSegment(center, center, ringInner, outerRadius, startAngle, endAngle)}"
-            fill="${bandColor}" opacity="${(0.76 + sample * 0.2).toFixed(2)}">
-        <title>${escapeHtml(title)}</title>
-      </path>
+            x1="${barStart.x.toFixed(2)}" y1="${barStart.y.toFixed(2)}"
+            x2="${barEnd.x.toFixed(2)}" y2="${barEnd.y.toFixed(2)}"
+            stroke="${barColor}" stroke-width="${barWidth.toFixed(2)}" stroke-linecap="round" />
     `);
 
     nodes.push(`
       <circle class="gene-node" data-gene-symbol="${escapeHtml(gene.symbol)}"
               data-tooltip="${escapeHtml(tooltipText)}" tabindex="0"
               cx="${nodePoint.x.toFixed(2)}" cy="${nodePoint.y.toFixed(2)}" r="${nodeRadius.toFixed(2)}"
-              fill="${nodeColor}" stroke="${hexToRgba("#ffffff", 0.9)}" stroke-width="1.2">
-        <title>${escapeHtml(title)}</title>
-      </circle>
+              fill="${nodeColor}" stroke="${hexToRgba("#ffffff", 0.92)}" stroke-width="2" />
     `);
 
-    labels.push(`
-      <path class="gene-guide" d="M ${guideStart.x.toFixed(2)} ${guideStart.y.toFixed(2)}
-                                  L ${guideMid.x.toFixed(2)} ${guideMid.y.toFixed(2)}
-                                  L ${guideEndX.toFixed(2)} ${guideMid.y.toFixed(2)}"
-            stroke="rgba(24, 35, 33, 0.16)" stroke-width="1.1" fill="none" />
-      <rect class="gene-label-hit" data-gene-symbol="${escapeHtml(gene.symbol)}"
-            data-tooltip="${escapeHtml(tooltipText)}" tabindex="0"
-            x="${hitboxX.toFixed(2)}" y="${(labelY - 12).toFixed(2)}" width="${hitboxWidth.toFixed(2)}" height="26"
-            rx="8" fill="transparent" />
-      <text class="gene-label" x="${labelX.toFixed(2)}" y="${labelY.toFixed(2)}"
-            text-anchor="${anchor}" dominant-baseline="middle" font-size="11.8">
-        ${escapeHtml(gene.symbol)}
+    labelItems.push({
+      gene,
+      sample,
+      degree,
+      side,
+      anchor: labelAnchor,
+      idealY: clampNumber(idealLabelPoint.y, labelTop, labelBottom),
+      boxWidth,
+      barColor,
+      tooltipText,
+      connectorStart,
+    });
+  });
+
+  const leftLabels = distributeOrbitLabels(
+    labelItems.filter((item) => item.side === "left"),
+    minLabelGap,
+    labelTop,
+    labelBottom,
+  );
+  const rightLabels = distributeOrbitLabels(
+    labelItems.filter((item) => item.side === "right"),
+    minLabelGap,
+    labelTop,
+    labelBottom,
+  );
+  const labels = [...leftLabels, ...rightLabels].map((item) => {
+    const boxX = item.side === "right"
+      ? svgWidth - labelColumnInset - item.boxWidth
+      : labelColumnInset;
+    const boxY = item.assignedY - (labelBoxHeight / 2);
+    const labelTextX = item.side === "right"
+      ? boxX + 14
+      : boxX + item.boxWidth - 14;
+    const connectorEndX = item.side === "right" ? boxX : boxX + item.boxWidth;
+    const connectorMidX = item.side === "right"
+      ? connectorEndX - (denseLayout ? 12 : 18)
+      : connectorEndX + (denseLayout ? 12 : 18);
+    const connectorPath = `M ${item.connectorStart.x.toFixed(2)} ${item.connectorStart.y.toFixed(2)} Q ${connectorMidX.toFixed(2)} ${item.assignedY.toFixed(2)} ${connectorEndX.toFixed(2)} ${item.assignedY.toFixed(2)}`;
+
+    return `
+      <path class="gene-guide" d="${connectorPath}"
+            stroke="rgba(24, 35, 33, 0.15)" stroke-width="1.4" fill="none" />
+      <rect class="gene-label-hit" data-gene-symbol="${escapeHtml(item.gene.symbol)}"
+            data-tooltip="${escapeHtml(item.tooltipText)}" tabindex="0"
+            x="${boxX.toFixed(2)}" y="${boxY.toFixed(2)}" width="${item.boxWidth.toFixed(2)}" height="${labelBoxHeight}"
+            rx="12" fill="rgba(255, 254, 250, 0.96)" stroke="${hexToRgba(item.barColor, 0.2)}" stroke-width="1" />
+      <text class="gene-label" x="${labelTextX.toFixed(2)}" y="${(item.assignedY - 1).toFixed(2)}"
+            text-anchor="${item.anchor}" dominant-baseline="middle" font-size="${labelFontSize}">
+        ${escapeHtml(item.gene.symbol)}
       </text>
-      <text class="gene-reference-label" x="${labelX.toFixed(2)}" y="${(labelY + 13).toFixed(2)}"
-            text-anchor="${anchor}" dominant-baseline="middle">
-        f ${sample.toFixed(2)} / d ${degree.toFixed(2)}
-      </text>
-    `);
+    `;
   });
 
   elements.geneChord.classList.remove("empty-state");
   elements.geneChord.innerHTML = `
     <div class="chart-shell gene-chart-shell">
-      <div class="chart-stage">
-        <svg class="gene-svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="Gene prominence wheel">
-          <circle cx="${center}" cy="${center}" r="${ringInner}" fill="rgba(29, 109, 103, 0.04)" stroke="rgba(24, 35, 33, 0.08)" />
-          <circle cx="${center}" cy="${center}" r="${nodeOrbit + 18}" fill="rgba(255, 255, 255, 0.88)" stroke="rgba(24, 35, 33, 0.05)" />
+      <div class="gene-stage-panel">
+        <svg class="gene-svg orbit-svg" viewBox="0 0 ${svgWidth} ${svgHeight}" role="img" aria-label="Gene signal orbit">
+          <defs>
+            <radialGradient id="geneStageGlow" cx="50%" cy="46%" r="64%">
+              <stop offset="0%" stop-color="rgba(29, 109, 103, 0.06)" />
+              <stop offset="58%" stop-color="rgba(255, 255, 255, 0.94)" />
+              <stop offset="100%" stop-color="rgba(248, 243, 234, 0.98)" />
+            </radialGradient>
+          </defs>
+          <rect x="16" y="16" width="${svgWidth - 32}" height="${svgHeight - 32}" rx="30" fill="url(#geneStageGlow)" />
+          <circle cx="${centerX}" cy="${centerY}" r="${baseRadius - 18}" fill="rgba(255, 255, 255, 0.94)" stroke="rgba(24, 35, 33, 0.05)" />
+          <circle cx="${centerX}" cy="${centerY}" r="${nodeOrbitBase + nodeOrbitRange + 8}" fill="none" stroke="rgba(191, 144, 88, 0.18)" stroke-width="1.3" />
           ${references.join("")}
-          ${spokes.join("")}
-          ${segments.join("")}
+          ${bars.join("")}
           ${nodes.join("")}
-          <circle cx="${center}" cy="${center}" r="${nodeOrbit - 16}" fill="rgba(255, 253, 248, 0.96)" stroke="rgba(24, 35, 33, 0.06)" />
-          <text class="gene-center-label" x="${center}" y="${center - 8}" text-anchor="middle" font-size="22">${escapeHtml(program.display_program_id)}</text>
-          <text class="gene-reference-label" x="${center}" y="${center + 12}" text-anchor="middle">
-            top ${escapeHtml(genes.length)} weighted genes
-          </text>
-          <text class="gene-reference-label" x="${center}" y="${center + 28}" text-anchor="middle">
-            ${escapeHtml((program.annotation || "Program profile").slice(0, 30))}
+          <circle cx="${centerX}" cy="${centerY}" r="${nodeOrbitBase - 10}" fill="rgba(255, 253, 248, 0.98)" stroke="rgba(24, 35, 33, 0.06)" />
+          <text class="gene-center-label" x="${centerX}" y="${centerY - 12}" text-anchor="middle" font-size="30">${escapeHtml(program.display_program_id)}</text>
+          <text class="gene-reference-label" x="${centerX}" y="${centerY + 16}" text-anchor="middle">
+            weighted genes
           </text>
           ${labels.join("")}
         </svg>
       </div>
-      <div class="chart-aside">
-        <div class="chart-summary-grid">
-          <div class="chart-stat">
-            <span class="chart-stat-label">Lead gene</span>
-            <span class="chart-stat-value">${escapeHtml(leadingGene.symbol)}</span>
-            <span class="chart-stat-note">highest frequency contribution</span>
-          </div>
-          <div class="chart-stat">
-            <span class="chart-stat-label">Top 3 share</span>
-            <span class="chart-stat-value">${escapeHtml(formatPercent(topThreeShare))}</span>
-            <span class="chart-stat-note">within the visible radial profile</span>
-          </div>
-          <div class="chart-stat">
-            <span class="chart-stat-label">Strongest hub</span>
-            <span class="chart-stat-value">${escapeHtml(strongestHub.symbol)}</span>
-            <span class="chart-stat-note">highest secondary degree score</span>
-          </div>
+      <div class="gene-insight-grid">
+        <div class="gene-insight-card">
+          <span class="gene-insight-label">Signal concentration</span>
+          <strong class="gene-insight-value">${escapeHtml(`${concentrationLabel} · ${formatPercent(topThreeShare)}`)}</strong>
+          <p class="gene-insight-copy">${escapeHtml(concentrationCopy)}</p>
         </div>
-        <div class="rank-list">
-          ${genes.map((gene) => {
-            const sample = clampNumber(gene.sample_weight_norm || 0, 0, 1);
-            const degree = clampNumber(gene.degree_weight_norm || 0, 0, 1);
-            const dotSize = 9 + (degree * 11);
-            const tooltipText = `${gene.symbol} · frequency ${sample.toFixed(2)} · degree ${degree.toFixed(2)} · click to run exact gene search`;
-            return `
-              <button class="rank-row" type="button" data-gene-symbol="${escapeHtml(gene.symbol)}" data-tooltip="${escapeHtml(tooltipText)}">
-                <span class="rank-gene">${escapeHtml(gene.symbol)}</span>
-                <span class="rank-metrics">
-                  <span class="mini-bar-track">
-                    <span class="mini-bar-fill" style="width: ${(sample * 100).toFixed(1)}%; background: linear-gradient(90deg, ${hexToRgba("#1d6d67", 0.28)}, ${geneBandColor(sample, degree)});"></span>
-                  </span>
-                  <span class="degree-dot" style="width: ${dotSize.toFixed(1)}px; height: ${dotSize.toFixed(1)}px;"></span>
-                </span>
-                <span class="rank-value">f ${sample.toFixed(2)} / d ${degree.toFixed(2)}</span>
-              </button>
-            `;
-          }).join("")}
+        <div class="gene-insight-card">
+          <span class="gene-insight-label">Frequency vs degree</span>
+          <strong class="gene-insight-value">${escapeHtml(couplingLabel)}</strong>
+          <p class="gene-insight-copy">${escapeHtml(couplingCopy)}</p>
         </div>
-        <p class="chart-note">Click a gene sector, label, or ranked row to jump into exact gene search for that symbol.</p>
+        <div class="gene-insight-card">
+          <span class="gene-insight-label">Display scope</span>
+          <strong class="gene-insight-value">${escapeHtml(`${genes.length} visible / ${totalGeneCount} total`)}</strong>
+          <p class="gene-insight-copy">${escapeHtml(scopeCopy)}</p>
+        </div>
       </div>
+      <p class="chart-note">${escapeHtml(
+        hiddenGeneCount
+          ? `Click a signal ray, orbit node, or label to run exact gene search. ${hiddenGeneCount} additional lower-signal genes remain collapsed.`
+          : "Click a signal ray, orbit node, or label to run exact gene search for that symbol."
+      )}</p>
     </div>
   `;
 
@@ -1072,6 +1160,35 @@ function renderGeneChart(program) {
     });
   });
   bindTooltipTargets(elements.geneChord);
+}
+
+
+let responsiveRenderTimer = null;
+let chartResizeObserver = null;
+
+
+function scheduleResponsiveRefresh() {
+  window.clearTimeout(responsiveRenderTimer);
+  responsiveRenderTimer = window.setTimeout(() => {
+    const program = programById.get(state.selectedProgramId);
+    renderGeneChart(program || null);
+    renderTissueChart(program || null);
+  }, 80);
+}
+
+
+function initResponsiveObservers() {
+  if (typeof ResizeObserver !== "function" || chartResizeObserver) return;
+
+  chartResizeObserver = new ResizeObserver(() => {
+    scheduleResponsiveRefresh();
+  });
+
+  [elements.geneChord, elements.tissueChart].forEach((element) => {
+    if (element) {
+      chartResizeObserver.observe(element);
+    }
+  });
 }
 
 
@@ -1241,7 +1358,15 @@ function renderAnnotationMarkdown(text) {
 function renderStoredAnnotation(program) {
   if (!program) {
     elements.storedAnnotation.classList.add("empty-state");
-    elements.storedAnnotation.innerHTML = "Stored annotations will appear here once they are generated or imported into the browser database.";
+    elements.storedAnnotation.innerHTML = `
+      <div class="annotation-head">
+        <div>
+          <p class="panel-kicker compact-kicker">Stored interpretation</p>
+          <h3>No program selected</h3>
+        </div>
+      </div>
+      <p>Stored annotations will appear here once a program is selected and records exist in the browser database.</p>
+    `;
     return;
   }
 
@@ -1257,9 +1382,14 @@ function renderStoredAnnotation(program) {
             <p class="panel-kicker compact-kicker">Stored interpretation</p>
             <h3>Annotation pending</h3>
           </div>
-          <span class="chart-caption">${escapeHtml(batchTarget.status)}</span>
+          <span class="annotation-badge">${escapeHtml(batchTarget.status)}</span>
         </div>
-        <p>${escapeHtml(program.display_program_id)} is already staged in the first stored annotation batch. No record has been written yet.</p>
+        <p>${escapeHtml(program.display_program_id)} is already staged in the first stored annotation batch.</p>
+        <div class="annotation-note-panel">
+          <div class="annotation-note-row"><span>Status</span><strong>${escapeHtml(batchTarget.status)}</strong></div>
+          <div class="annotation-note-row"><span>Program</span><strong>${escapeHtml(program.display_program_id)}</strong></div>
+          <div class="annotation-note-row"><span>Next step</span><strong>Generate or import a stored record</strong></div>
+        </div>
       `
       : `
         <div class="annotation-head">
@@ -1269,6 +1399,11 @@ function renderStoredAnnotation(program) {
           </div>
         </div>
         <p>No stored annotation is currently available for ${escapeHtml(program.display_program_id)}.</p>
+        <div class="annotation-note-panel">
+          <div class="annotation-note-row"><span>Program</span><strong>${escapeHtml(program.display_program_id)}</strong></div>
+          <div class="annotation-note-row"><span>Stored record</span><strong>Unavailable</strong></div>
+          <div class="annotation-note-row"><span>Alternative</span><strong>Use the live studio on the right</strong></div>
+        </div>
       `;
     return;
   }
@@ -1280,7 +1415,7 @@ function renderStoredAnnotation(program) {
         <p class="panel-kicker compact-kicker">Stored interpretation</p>
         <h3>${escapeHtml(program.display_program_id)} annotation</h3>
       </div>
-      <span class="chart-caption">${escapeHtml(stored.generated_at || "")}</span>
+      <span class="annotation-badge">${escapeHtml(stored.generated_at || "Stored record")}</span>
     </div>
     <div class="annotation-meta">
       <span class="tag">${escapeHtml(stored.provider_label || stored.provider || "Provider")}</span>
@@ -1295,10 +1430,24 @@ function renderStoredAnnotation(program) {
 function renderLiveAnnotation(program) {
   updateAnnotateButtonState();
   elements.annotationStatus.textContent = state.annotation.statusText;
+  elements.annotationStatus.className = `annotation-status ${
+    state.annotation.isLoading
+      ? "status-loading"
+      : state.annotation.error
+        ? "status-error"
+        : state.annotation.record
+          ? "status-success"
+          : "status-idle"
+  }`;
 
   if (!program) {
     elements.liveAnnotation.classList.add("empty-state");
-    elements.liveAnnotation.innerHTML = "Live model output will appear here after you request an interpretation for the selected program.";
+    elements.liveAnnotation.innerHTML = `
+      <div class="annotation-console-state">
+        <h4>Live output unavailable</h4>
+        <p>Select a program to open the annotation studio.</p>
+      </div>
+    `;
     return;
   }
 
@@ -1320,8 +1469,18 @@ function renderLiveAnnotation(program) {
 
   elements.liveAnnotation.classList.add("empty-state");
   elements.liveAnnotation.innerHTML = state.annotation.isLoading
-    ? `Generating a live annotation for ${escapeHtml(program.display_program_id)}...`
-    : `Live model output will appear here after you request an interpretation for ${escapeHtml(program.display_program_id)}.`;
+    ? `
+      <div class="annotation-console-state">
+        <h4>Generating annotation</h4>
+        <p>Submitting ${escapeHtml(program.display_program_id)} to ${escapeHtml(state.annotation.provider)}. Keep this panel open while the local service waits for the provider response.</p>
+      </div>
+    `
+    : `
+      <div class="annotation-console-state">
+        <h4>Ready for live generation</h4>
+        <p>Run the selected provider and model to create a fresh interpretation for ${escapeHtml(program.display_program_id)}.</p>
+      </div>
+    `;
 }
 
 
@@ -1336,6 +1495,9 @@ function resolveLiveApiUrl() {
 
 function updateAnnotateButtonState() {
   elements.annotateButton.disabled = !state.selectedProgramId || state.annotation.isLoading;
+  elements.annotateButton.textContent = state.annotation.isLoading
+    ? "Generating..."
+    : "Generate live annotation";
 }
 
 
@@ -1404,7 +1566,7 @@ function renderModuleTable() {
     elements.moduleSummary.textContent = "No program selected.";
     elements.moduleTableBody.innerHTML = `
       <tr>
-        <td colspan="5">Select a program to inspect linked modules.</td>
+        <td colspan="4">Select a program to inspect linked modules.</td>
       </tr>
     `;
     renderModuleDetail(null);
@@ -1437,7 +1599,7 @@ function renderModuleTable() {
   if (!filtered.length) {
     elements.moduleTableBody.innerHTML = `
       <tr>
-        <td colspan="5">No module matched the current module filter.</td>
+        <td colspan="4">No module matched the current module filter.</td>
       </tr>
     `;
     renderModuleDetail(null);
@@ -1446,15 +1608,32 @@ function renderModuleTable() {
 
   elements.moduleTableBody.innerHTML = filtered
     .slice(0, 120)
-    .map((module) => `
-      <tr class="module-row ${module.module_id === state.selectedModuleId ? "is-active" : ""}" data-module-id="${escapeHtml(module.module_id)}">
-        <td><span class="module-id">${escapeHtml(module.module_id)}</span></td>
-        <td>${escapeHtml(module.dataset_key)}</td>
-        <td>${escapeHtml(module.tissue || "Unknown")}</td>
-        <td>${escapeHtml(module.module_size)}</td>
-        <td>${escapeHtml((module.top_genes || []).slice(0, 5).join(", "))}</td>
-      </tr>
-    `)
+    .map((module) => {
+      const dataset = datasetById.get(module.dataset_key) || {};
+      const contextLine = module.disease || dataset.disease || "Unknown disease";
+      return `
+        <tr class="module-row ${module.module_id === state.selectedModuleId ? "is-active" : ""}" data-module-id="${escapeHtml(module.module_id)}">
+          <td>
+            <div class="module-main-cell">
+              <span class="module-id">${escapeHtml(module.module_id)}</span>
+              <span class="module-cell-note">${escapeHtml(module.dataset_key)}</span>
+            </div>
+          </td>
+          <td>
+            <div class="module-context-cell">
+              <strong>${escapeHtml(module.tissue || dataset.tissue || "Unknown tissue")}</strong>
+              <span>${escapeHtml(contextLine)}</span>
+            </div>
+          </td>
+          <td><span class="module-size-pill">${escapeHtml(module.module_size)} genes</span></td>
+          <td>
+            <div class="module-gene-tags">
+              ${(module.top_genes || []).slice(0, 4).map((gene) => `<span class="module-gene-tag">${escapeHtml(gene)}</span>`).join("")}
+            </div>
+          </td>
+        </tr>
+      `;
+    })
     .join("");
 
   Array.from(elements.moduleTableBody.querySelectorAll("[data-module-id]")).forEach((row) => {
@@ -1473,35 +1652,42 @@ function renderModuleTable() {
 function renderModuleDetail(module) {
   if (!module) {
     elements.moduleDetail.classList.add("empty-state");
-    elements.moduleDetail.textContent =
-      "Click a module row to inspect dataset-level metadata and the top-ranked genes in that module.";
+    elements.moduleDetail.innerHTML =
+      "<p>Click a module row to inspect dataset-level metadata, tissue context, and the lead genes in that module.</p>";
     return;
   }
 
   const dataset = datasetById.get(module.dataset_key) || {};
-  const linkedProgram = programById.get(module.program_id);
+  const moduleTissue = module.tissue || dataset.tissue || "Unknown tissue";
+  const moduleDisease = module.disease || dataset.disease || "Unknown disease";
 
   elements.moduleDetail.classList.remove("empty-state");
   elements.moduleDetail.innerHTML = `
-    <h4>${escapeHtml(module.module_id)}</h4>
+    <div class="module-detail-head">
+      <div>
+        <h4>${escapeHtml(module.module_id)}</h4>
+        <p class="detail-subtitle">Top-ranked genes and dataset-level context</p>
+      </div>
+      <div class="annotation-meta">
+        <span class="tag">${escapeHtml(module.dataset_key)}</span>
+        <span class="tag">${escapeHtml(moduleTissue)}</span>
+        <span class="tag">${escapeHtml(moduleDisease)}</span>
+        <span class="tag">${escapeHtml(module.module_size)} genes</span>
+      </div>
+    </div>
     <div class="module-detail-grid">
       <div class="detail-card">
-        <p class="panel-kicker compact-kicker">Dataset context</p>
+        <p class="panel-kicker compact-kicker">Dataset</p>
         <p><strong>${escapeHtml(module.dataset_key)}</strong></p>
         <p>${escapeHtml(dataset.dataset_title || "Dataset title unavailable")}</p>
       </div>
       <div class="detail-card">
-        <p class="panel-kicker compact-kicker">Biological context</p>
-        <p>Tissue: ${escapeHtml(module.tissue || dataset.tissue || "Unknown")}</p>
-        <p>Disease: ${escapeHtml(module.disease || dataset.disease || "Unknown")}</p>
+        <p class="panel-kicker compact-kicker">Source context</p>
+        <p>Tissue: ${escapeHtml(moduleTissue)}</p>
+        <p>Disease: ${escapeHtml(moduleDisease)}</p>
       </div>
-      <div class="detail-card">
-        <p class="panel-kicker compact-kicker">Linked program</p>
-        <p>${escapeHtml(linkedProgram?.display_program_id || module.program_id)}</p>
-        <p>${escapeHtml(linkedProgram?.annotation || "")}</p>
-      </div>
-      <div class="detail-card">
-        <p class="panel-kicker compact-kicker">Top genes</p>
+      <div class="detail-card module-detail-wide">
+        <p class="panel-kicker compact-kicker">Lead genes</p>
         <div class="tag-row">
           ${(module.top_genes || []).map((gene) => `<span class="tag">${escapeHtml(gene)}</span>`).join("")}
         </div>
@@ -1528,6 +1714,7 @@ function init() {
   initProviderControls();
   updateModeButtons();
   bindEvents();
+  initResponsiveObservers();
   renderAll();
 }
 

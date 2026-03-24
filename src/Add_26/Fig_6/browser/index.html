@@ -15,8 +15,8 @@
         <p class="eyebrow">Human single-cell program resource</p>
         <h1>Human Gene Program Browser</h1>
         <p class="hero-text">
-          Search human gene programs by canonical program ID, exact gene symbol, or stricter cell and tissue context.
-          Inspect linked modules, weighted gene prominence, tissue provenance, and optional large-model interpretation in one workspace.
+          Search human gene programs by canonical ID, exact gene symbol, or strict cell and tissue context.
+          Browse linked modules, weighted genes, tissue provenance, and optional model interpretation in one workspace.
         </p>
         <div class="quick-actions">
           <button class="quick-chip" data-mode="program" data-query="M0001">Program: M0001</button>
@@ -97,9 +97,9 @@
             <div class="chart-head">
               <div>
                 <p class="panel-kicker compact-kicker">Weighted genes</p>
-                <h3>Gene prominence wheel</h3>
+                <h3>Gene signal orbit</h3>
               </div>
-              <span class="chart-caption">Outer band = frequency / inner node = degree</span>
+              <span class="chart-caption">Radial signal = frequency / orbit node = degree</span>
             </div>
             <div id="gene-chord" class="chart-canvas empty-state">
               Select a program to view its weighted gene prominence profile.
@@ -129,38 +129,59 @@
             <div class="annotation-head">
               <div>
                 <p class="panel-kicker compact-kicker">Live interpretation</p>
-                <h3>Query with your own API key</h3>
+                <h3>Annotation studio</h3>
               </div>
-              <span class="chart-caption">Optional local service</span>
+              <span class="chart-caption">Provider-backed explanation workspace</span>
             </div>
 
-            <div class="annotation-form-grid">
-              <label class="select-block">
-                <span>Provider</span>
-                <select id="provider-select"></select>
-              </label>
-              <label class="select-block">
-                <span>Model</span>
-                <select id="model-select"></select>
-              </label>
-              <label class="field-block field-span">
-                <span>API key</span>
-                <input id="api-key-input" class="search-input slim-input" type="password" placeholder="Required for live annotation">
-              </label>
-            </div>
+            <div id="annotation-context" class="annotation-context"></div>
 
-            <label class="checkbox-row" for="save-annotation-checkbox">
-              <input id="save-annotation-checkbox" type="checkbox">
-              <span>Save the returned annotation into the local annotation store</span>
-            </label>
+            <div class="annotation-workbench-grid">
+              <div class="annotation-control-panel">
+                <p class="panel-kicker compact-kicker">Configuration</p>
+                <div class="annotation-form-grid">
+                  <label class="select-block">
+                    <span>Provider</span>
+                    <select id="provider-select"></select>
+                  </label>
+                  <label class="select-block">
+                    <span>Model</span>
+                    <select id="model-select"></select>
+                  </label>
+                  <label class="field-block field-span">
+                    <span>API key</span>
+                    <input id="api-key-input" class="search-input slim-input" type="password" placeholder="Required for live annotation">
+                  </label>
+                </div>
 
-            <div class="annotation-actions">
-              <button id="annotate-button" class="action-button" type="button">Generate annotation</button>
-              <span id="annotation-status" class="annotation-status">Requires the local annotation service for live requests.</span>
-            </div>
+                <label class="checkbox-row" for="save-annotation-checkbox">
+                  <input id="save-annotation-checkbox" type="checkbox">
+                  <span>Save the returned annotation into the local annotation store</span>
+                </label>
 
-            <div id="live-annotation" class="annotation-output empty-state">
-              Live model output will appear here after you request an interpretation for the selected program.
+                <div class="annotation-actions">
+                  <button id="annotate-button" class="action-button" type="button">Generate live annotation</button>
+                  <span id="annotation-status" class="annotation-status">Requires the local annotation service for live requests.</span>
+                </div>
+
+                <p class="annotation-helper-copy">
+                  The browser sends only the selected program profile and your current provider choice to the local annotation service.
+                </p>
+              </div>
+
+              <div class="annotation-console">
+                <div class="annotation-console-head">
+                  <div>
+                    <p class="panel-kicker compact-kicker">Output</p>
+                    <h4>Model response</h4>
+                  </div>
+                  <span class="chart-caption">Markdown-style interpretation</span>
+                </div>
+
+                <div id="live-annotation" class="annotation-output empty-state">
+                  Live model output will appear here after you request an interpretation for the selected program.
+                </div>
+              </div>
             </div>
           </article>
         </div>
@@ -170,7 +191,7 @@
             <p class="panel-kicker compact-kicker">Linked modules</p>
             <h3>Representative module list</h3>
           </div>
-          <input id="module-search" class="module-search" type="text" placeholder="Filter modules by ID, tissue, or gene">
+          <input id="module-search" class="module-search" type="text" placeholder="Filter modules by ID, dataset, tissue, disease, or gene">
         </div>
 
         <div id="module-summary" class="module-summary"></div>
@@ -180,10 +201,9 @@
             <thead>
               <tr>
                 <th>Module</th>
-                <th>Dataset</th>
-                <th>Tissue</th>
+                <th>Context</th>
                 <th>Size</th>
-                <th>Top genes</th>
+                <th>Lead genes</th>
               </tr>
             </thead>
             <tbody id="module-table-body"></tbody>
@@ -196,10 +216,6 @@
       </section>
     </main>
 
-    <footer class="page-note">
-      Built from `Pannetwork.programs`, `Pannetwork.modules`, `gep.gene.annotation`, and `Human.GPD.xlsx` summary tables.
-      Live API-based annotation is optional and uses only user-supplied credentials.
-    </footer>
   </div>
 
   <div id="chart-tooltip" class="chart-tooltip is-hidden" role="status" aria-live="polite"></div>

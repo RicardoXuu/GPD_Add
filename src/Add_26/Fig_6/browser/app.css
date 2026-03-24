@@ -1,29 +1,29 @@
 :root {
-  --paper: #f3efe7;
-  --paper-deep: #e7dece;
-  --card: rgba(255, 252, 247, 0.94);
-  --card-strong: rgba(255, 253, 249, 0.98);
+  --paper: #f6f1ea;
+  --paper-deep: #e9e1d5;
+  --card: rgba(255, 254, 250, 0.94);
+  --card-strong: rgba(255, 255, 252, 0.98);
   --ink: #182321;
   --muted: #57635e;
   --muted-strong: #31403b;
   --line: rgba(24, 35, 33, 0.12);
   --line-strong: rgba(24, 35, 33, 0.2);
-  --teal: #1d6d67;
-  --teal-soft: rgba(29, 109, 103, 0.08);
-  --teal-strong: #154f4b;
-  --rust: #a65e42;
-  --rust-soft: rgba(166, 94, 66, 0.08);
-  --gold: #b38a48;
+  --teal: #176a63;
+  --teal-soft: rgba(23, 106, 99, 0.08);
+  --teal-strong: #114f4a;
+  --rust: #b26140;
+  --rust-soft: rgba(178, 97, 64, 0.08);
+  --gold: #b98b44;
   --soft-warn: #f5e5d9;
   --soft-note: #e7f2ef;
   --soft-alert: #f3ece5;
-  --shadow: 0 22px 58px rgba(63, 45, 29, 0.08);
+  --shadow: 0 22px 58px rgba(49, 34, 19, 0.08);
   --radius-xl: 30px;
   --radius-lg: 22px;
   --radius-md: 16px;
   --radius-sm: 12px;
   --body-font: "Avenir Next", "Segoe UI", "Trebuchet MS", sans-serif;
-  --title-font: "Iowan Old Style", "Book Antiqua", "Palatino Linotype", Georgia, serif;
+  --title-font: "Optima", "Avenir Next", "Trebuchet MS", sans-serif;
   --mono-font: "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
@@ -189,7 +189,7 @@ button {
 
 .app-grid {
   display: grid;
-  grid-template-columns: 304px 352px minmax(0, 1.14fr);
+  grid-template-columns: 284px 320px minmax(0, 1.22fr);
   gap: 20px;
   min-height: 920px;
 }
@@ -313,6 +313,15 @@ button {
   line-height: 1.55;
 }
 
+.query-summary {
+  display: grid;
+  gap: 6px;
+}
+
+.query-summary p {
+  margin: 0;
+}
+
 .neutral-feedback {
   margin-top: 12px;
   background: var(--soft-note);
@@ -369,8 +378,8 @@ button {
 
 .result-card {
   display: grid;
-  gap: 8px;
-  padding: 14px 14px 13px;
+  gap: 7px;
+  padding: 13px 13px 12px;
   cursor: pointer;
   transition: transform 140ms ease, border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
 }
@@ -400,6 +409,7 @@ button {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-height: 28px;
 }
 
 .result-context-pill,
@@ -541,6 +551,40 @@ button {
   border: 1px solid rgba(24, 35, 33, 0.08);
 }
 
+.detail-overview-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(246, 240, 231, 0.82));
+}
+
+.detail-overview-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.detail-overview-title {
+  margin: 0;
+  font-family: var(--title-font);
+  font-size: 1.28rem;
+  line-height: 1.05;
+}
+
+.detail-overview-copy,
+.detail-footnote,
+.annotation-helper-copy,
+.annotation-context-copy {
+  margin: 8px 0 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.detail-insight-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
 .detail-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -560,6 +604,40 @@ button {
   font-size: 1.18rem;
 }
 
+.detail-list {
+  display: grid;
+  gap: 10px;
+}
+
+.detail-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: rgba(24, 35, 33, 0.04);
+}
+
+.detail-list-row span {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.detail-list-row strong {
+  color: var(--muted-strong);
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.detail-section-label {
+  margin: 14px 0 8px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .visual-grid,
 .annotation-grid {
   display: grid;
@@ -572,7 +650,7 @@ button {
 }
 
 .annotation-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.1fr);
 }
 
 .chart-card,
@@ -627,7 +705,7 @@ button {
 }
 
 .gene-chart-shell {
-  grid-template-columns: minmax(0, 1.28fr) minmax(210px, 0.92fr);
+  gap: 16px;
 }
 
 .tissue-chart-shell {
@@ -640,7 +718,6 @@ button {
 }
 
 .chart-aside,
-.rank-list,
 .tissue-rank-grid {
   display: grid;
   gap: 10px;
@@ -689,71 +766,51 @@ button {
   line-height: 1.45;
 }
 
-.rank-row {
+.gene-stage-panel {
   display: grid;
-  grid-template-columns: minmax(72px, auto) minmax(0, 1fr) auto;
-  align-items: center;
   gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid rgba(24, 35, 33, 0.08);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.72);
-  color: inherit;
-  text-align: left;
 }
 
-button.rank-row {
-  appearance: none;
-  cursor: pointer;
-}
-
-.rank-row:hover,
 .tissue-rank-row:hover,
 .tissue-stack-segment:hover {
   transform: translateY(-1px);
 }
 
-.rank-gene {
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--muted-strong);
-}
-
-.rank-metrics {
-  display: flex;
-  align-items: center;
+.gene-insight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
-.mini-bar-track {
-  position: relative;
-  flex: 1;
-  height: 10px;
-  border-radius: 999px;
-  background: rgba(24, 35, 33, 0.08);
-  overflow: hidden;
+.gene-insight-card {
+  padding: 13px 14px;
+  border-radius: 15px;
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(246, 240, 231, 0.8));
 }
 
-.mini-bar-fill {
+.gene-insight-label {
   display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(29, 109, 103, 0.28), rgba(29, 109, 103, 0.88));
-}
-
-.degree-dot {
-  flex: 0 0 auto;
-  border-radius: 999px;
-  background: linear-gradient(135deg, rgba(166, 94, 66, 0.92), rgba(179, 138, 72, 0.92));
-  box-shadow: 0 0 0 4px rgba(166, 94, 66, 0.12);
-}
-
-.rank-value {
-  font-size: 0.8rem;
   color: var(--muted);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.gene-insight-value {
+  display: block;
+  margin-top: 8px;
+  color: var(--ink);
+  font-family: var(--title-font);
+  font-size: 1.02rem;
+  line-height: 1.15;
+}
+
+.gene-insight-copy {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
 }
 
 .chart-note {
@@ -916,7 +973,34 @@ button.rank-row {
 }
 
 .annotation-status {
-  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.status-idle {
+  color: var(--muted);
+}
+
+.status-loading {
+  color: var(--teal-strong);
+  background: rgba(231, 242, 239, 0.9);
+}
+
+.status-success {
+  color: #225f4d;
+  background: rgba(229, 242, 236, 0.92);
+}
+
+.status-error {
+  color: #8b4b36;
+  background: rgba(245, 229, 217, 0.9);
 }
 
 .action-button {
@@ -945,6 +1029,98 @@ button.rank-row {
   flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 14px;
+}
+
+.annotation-context,
+.annotation-control-panel,
+.annotation-console,
+.annotation-note-panel {
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.annotation-context {
+  padding: 14px 15px;
+  margin-bottom: 16px;
+}
+
+.annotation-context-head,
+.annotation-console-head,
+.module-detail-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.annotation-context-program {
+  font-family: var(--title-font);
+  font-size: 1.02rem;
+  color: var(--ink);
+}
+
+.annotation-context-badge,
+.annotation-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: rgba(23, 106, 99, 0.08);
+  color: var(--teal-strong);
+  font-size: 0.78rem;
+}
+
+.annotation-workbench-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.annotation-control-panel,
+.annotation-console {
+  padding: 16px;
+}
+
+.annotation-console h4,
+.annotation-console-state h4 {
+  margin: 0;
+  font-family: var(--title-font);
+  font-size: 1.08rem;
+}
+
+.annotation-console-state p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.annotation-output {
+  min-height: 320px;
+  margin-top: 14px;
+}
+
+.annotation-helper-copy {
+  font-size: 0.84rem;
+}
+
+.annotation-note-panel {
+  display: grid;
+  gap: 8px;
+  padding: 12px 13px;
+  margin-top: 14px;
+}
+
+.annotation-note-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.annotation-note-row strong {
+  color: var(--muted-strong);
 }
 
 .annotation-markdown p,
@@ -978,7 +1154,7 @@ button.rank-row {
   max-height: 430px;
   border: 1px solid rgba(24, 35, 33, 0.1);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.78);
 }
 
 .module-table {
@@ -988,11 +1164,11 @@ button.rank-row {
 
 .module-table th,
 .module-table td {
-  padding: 11px 12px;
+  padding: 12px 13px;
   vertical-align: top;
   text-align: left;
   border-bottom: 1px solid rgba(24, 35, 33, 0.08);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 .module-table th {
@@ -1021,10 +1197,57 @@ button.rank-row {
   padding: 18px;
 }
 
+.module-main-cell,
+.module-context-cell,
+.module-gene-tags {
+  display: grid;
+  gap: 6px;
+}
+
+.module-cell-note,
+.module-context-cell span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.module-context-cell strong {
+  color: var(--muted-strong);
+}
+
+.module-size-pill,
+.module-gene-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.module-size-pill {
+  background: rgba(23, 106, 99, 0.08);
+  color: var(--teal-strong);
+}
+
+.module-gene-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.module-gene-tag {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  color: var(--muted-strong);
+}
+
 .module-detail-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.module-detail-wide {
+  grid-column: 1 / -1;
 }
 
 .module-detail p {
@@ -1059,6 +1282,15 @@ button.rank-row {
   font-family: var(--title-font);
 }
 
+.orbit-svg {
+  overflow: visible;
+}
+
+.gene-label {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
 .gene-reference,
 .gene-spoke,
 .gene-guide {
@@ -1080,7 +1312,7 @@ button.rank-row {
 
 .gene-reference-label {
   fill: var(--muted);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 @keyframes rise {
@@ -1133,6 +1365,12 @@ button.rank-row {
   .result-meta-grid {
     grid-template-columns: 1fr;
   }
+
+  .annotation-grid,
+  .detail-insight-grid,
+  .gene-insight-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 760px) {
@@ -1147,6 +1385,7 @@ button.rank-row {
 
   .stat-grid,
   .detail-grid,
+  .detail-insight-grid,
   .module-detail-grid,
   .annotation-form-grid,
   .chart-summary-grid {
@@ -1158,13 +1397,18 @@ button.rank-row {
     grid-template-columns: 1fr;
   }
 
+  .annotation-context-head,
+  .module-detail-head {
+    flex-direction: column;
+  }
+
   .sticky-header {
     margin: -18px -18px 18px;
     padding: 18px 18px 14px;
   }
 
   .tissue-rank-row,
-  .rank-row {
+  .signal-card {
     grid-template-columns: 1fr;
   }
 }
