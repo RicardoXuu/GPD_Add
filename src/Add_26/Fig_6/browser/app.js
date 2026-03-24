@@ -64,6 +64,7 @@ const elements = {
   detailTitle: document.getElementById("detail-title"),
   detailSubtitle: document.getElementById("detail-subtitle"),
   programDetail: document.getElementById("program-detail"),
+  chartTooltip: document.getElementById("chart-tooltip"),
   geneChord: document.getElementById("gene-chord"),
   tissueChart: document.getElementById("tissue-chart"),
   storedAnnotation: document.getElementById("stored-annotation"),
@@ -184,6 +185,77 @@ function updateModeButtons() {
 }
 
 
+function setQueryState(mode, query) {
+  state.mode = mode;
+  state.query = query;
+  elements.searchInput.value = query;
+  updateModeButtons();
+  renderAll();
+}
+
+
+function hideChartTooltip() {
+  if (!elements.chartTooltip) return;
+  elements.chartTooltip.classList.add("is-hidden");
+}
+
+
+function moveChartTooltip(clientX, clientY) {
+  if (!elements.chartTooltip || elements.chartTooltip.classList.contains("is-hidden")) return;
+
+  const padding = 18;
+  const offset = 16;
+  const rect = elements.chartTooltip.getBoundingClientRect();
+  let left = clientX + offset;
+  let top = clientY + offset;
+
+  if (left + rect.width + padding > window.innerWidth) {
+    left = clientX - rect.width - offset;
+  }
+  if (top + rect.height + padding > window.innerHeight) {
+    top = clientY - rect.height - offset;
+  }
+
+  elements.chartTooltip.style.left = `${Math.max(padding, left)}px`;
+  elements.chartTooltip.style.top = `${Math.max(padding, top)}px`;
+}
+
+
+function showChartTooltip(text, clientX, clientY) {
+  if (!elements.chartTooltip || !text) return;
+  elements.chartTooltip.textContent = text;
+  elements.chartTooltip.classList.remove("is-hidden");
+  moveChartTooltip(clientX, clientY);
+}
+
+
+function bindTooltipTargets(root) {
+  if (!root || !elements.chartTooltip) return;
+
+  Array.from(root.querySelectorAll("[data-tooltip]")).forEach((target) => {
+    const tooltipText = target.getAttribute("data-tooltip");
+    if (!tooltipText) return;
+
+    target.addEventListener("mouseenter", (event) => {
+      showChartTooltip(tooltipText, event.clientX, event.clientY);
+    });
+    target.addEventListener("mousemove", (event) => {
+      moveChartTooltip(event.clientX, event.clientY);
+    });
+    target.addEventListener("mouseleave", () => {
+      hideChartTooltip();
+    });
+    target.addEventListener("focus", () => {
+      const rect = target.getBoundingClientRect();
+      showChartTooltip(tooltipText, rect.left + (rect.width / 2), rect.top + (rect.height / 2));
+    });
+    target.addEventListener("blur", () => {
+      hideChartTooltip();
+    });
+  });
+}
+
+
 function initProviderControls() {
   const providers = data.annotation_runtime?.providers || {};
   const providerKeys = Object.keys(providers);
@@ -235,11 +307,7 @@ function bindEvents() {
 
   elements.quickChips.forEach((button) => {
     button.addEventListener("click", () => {
-      state.mode = button.dataset.mode || "program";
-      state.query = button.dataset.query || "";
-      elements.searchInput.value = state.query;
-      updateModeButtons();
-      renderAll();
+      setQueryState(button.dataset.mode || "program", button.dataset.query || "");
     });
   });
 
@@ -533,9 +601,7 @@ function renderSearchFeedback() {
 
   Array.from(elements.suggestionList.querySelectorAll("[data-gene]")).forEach((button) => {
     button.addEventListener("click", () => {
-      state.query = button.dataset.gene;
-      elements.searchInput.value = state.query;
-      renderAll();
+      setQueryState("gene", button.dataset.gene || "");
     });
   });
 }
@@ -580,24 +646,45 @@ function renderResults() {
   }
 
   const cards = results.map((program) => {
-    const tissues = (program.tissue_distribution || []).slice(0, 4);
+    const dominantTissue = (program.tissue_distribution || [])[0];
+    const leadTags = (program.top_hubs || []).slice(0, 3);
+    const notePill = program.note || (program.rare ? "Rare program" : "");
     return `
       <article class="result-card ${program.program_id === state.selectedProgramId ? "is-active" : ""}" data-program-id="${escapeHtml(program.program_id)}">
-        <div class="result-title-row">
-          <h3 class="result-title">${escapeHtml(program.annotation || "Unannotated program")}</h3>
-          <span class="program-id">${escapeHtml(program.display_program_id)}</span>
+        <div class="result-card-top">
+          <div>
+            <div class="result-title-row">
+              <h3 class="result-title">${escapeHtml(program.annotation || "Unannotated program")}</h3>
+              <span class="program-id">${escapeHtml(program.display_program_id)}</span>
+            </div>
+            <p class="result-subtitle">${escapeHtml(program.cell_type_group)} / ${escapeHtml(program.category)}</p>
+          </div>
         </div>
-        <p class="result-subtitle">${escapeHtml(program.cell_type_group)} / ${escapeHtml(program.category)}</p>
-        <div class="metric-row">
-          <span class="metric">${escapeHtml(program.module_count)} modules</span>
-          <span class="metric">${escapeHtml(program.network_count)} networks</span>
-          <span class="metric">${escapeHtml(program.program_size)} genes</span>
+        <div class="result-context-row">
+          ${dominantTissue ? `<span class="result-lead-pill">Lead tissue: ${escapeHtml(dominantTissue.tissue)} ${escapeHtml(formatPercent(dominantTissue.fraction || 0))}</span>` : ""}
+          ${notePill ? `<span class="result-context-pill">${escapeHtml(notePill)}</span>` : ""}
         </div>
-        <div class="tag-row">
-          ${(program.top_hubs || []).slice(0, 4).map((hub) => `<span class="tag">${escapeHtml(hub)}</span>`).join("")}
+        <div class="result-meta-grid">
+          <div class="result-meta-block">
+            <span class="result-meta-label">Modules</span>
+            <span class="result-meta-value">${escapeHtml(program.module_count)}</span>
+          </div>
+          <div class="result-meta-block">
+            <span class="result-meta-label">Networks</span>
+            <span class="result-meta-value">${escapeHtml(program.network_count)}</span>
+          </div>
+          <div class="result-meta-block">
+            <span class="result-meta-label">Genes</span>
+            <span class="result-meta-value">${escapeHtml(program.program_size)}</span>
+          </div>
         </div>
-        <div class="tissue-row">
-          ${tissues.map((item) => `<span class="tissue-pill">${escapeHtml(item.tissue)} ${escapeHtml(item.count)}</span>`).join("")}
+        <div class="result-signal-row">
+          <span class="result-signal-label">Lead hubs</span>
+          <div class="result-inline-tags">
+            ${leadTags.length
+              ? leadTags.map((hub) => `<span class="result-inline-tag">${escapeHtml(hub)}</span>`).join("")
+              : '<span class="result-inline-tag">No hub annotation</span>'}
+          </div>
         </div>
       </article>
     `;
@@ -715,140 +802,390 @@ function describeArc(cx, cy, radius, startAngle, endAngle) {
 }
 
 
+function describeAnnulusSegment(cx, cy, innerRadius, outerRadius, startAngle, endAngle) {
+  const outerStart = polarPoint(cx, cy, outerRadius, startAngle);
+  const outerEnd = polarPoint(cx, cy, outerRadius, endAngle);
+  const innerEnd = polarPoint(cx, cy, innerRadius, endAngle);
+  const innerStart = polarPoint(cx, cy, innerRadius, startAngle);
+  const largeArcFlag = endAngle - startAngle <= Math.PI ? "0" : "1";
+
+  return [
+    "M", outerStart.x.toFixed(2), outerStart.y.toFixed(2),
+    "A", outerRadius.toFixed(2), outerRadius.toFixed(2), 0, largeArcFlag, 1, outerEnd.x.toFixed(2), outerEnd.y.toFixed(2),
+    "L", innerEnd.x.toFixed(2), innerEnd.y.toFixed(2),
+    "A", innerRadius.toFixed(2), innerRadius.toFixed(2), 0, largeArcFlag, 0, innerStart.x.toFixed(2), innerStart.y.toFixed(2),
+    "Z",
+  ].join(" ");
+}
+
+
+function clampNumber(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+
+function formatPercent(value) {
+  return `${(value * 100).toFixed(1)}%`;
+}
+
+
+function hexToRgba(hex, alpha) {
+  const normalized = String(hex || "").trim();
+  const match = normalized.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!match) {
+    return `rgba(29, 109, 103, ${alpha})`;
+  }
+
+  const raw = match[1].length === 3
+    ? match[1].split("").map((part) => part + part).join("")
+    : match[1];
+  const red = Number.parseInt(raw.slice(0, 2), 16);
+  const green = Number.parseInt(raw.slice(2, 4), 16);
+  const blue = Number.parseInt(raw.slice(4, 6), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
+
+function geneBandColor(sampleWeightNorm, degreeWeightNorm) {
+  const sample = clampNumber(sampleWeightNorm, 0, 1);
+  const degree = clampNumber(degreeWeightNorm, 0, 1);
+  const hue = 176 - (sample * 20) - (degree * 8);
+  const saturation = 58 + (degree * 10);
+  const lightness = 48 - (sample * 8) + ((1 - degree) * 6);
+  return `hsl(${hue.toFixed(0)} ${saturation.toFixed(0)}% ${lightness.toFixed(0)}%)`;
+}
+
+
+function geneNodeColor(sampleWeightNorm, degreeWeightNorm) {
+  const sample = clampNumber(sampleWeightNorm, 0, 1);
+  const degree = clampNumber(degreeWeightNorm, 0, 1);
+  const hue = 18 + (degree * 18) + (sample * 4);
+  const saturation = 68;
+  const lightness = 44 - (degree * 8);
+  return `hsl(${hue.toFixed(0)} ${saturation}% ${lightness.toFixed(0)}%)`;
+}
+
+
 function renderGeneChart(program) {
   if (!program) {
+    hideChartTooltip();
     elements.geneChord.classList.add("empty-state");
     elements.geneChord.textContent = "Select a program to view its weighted gene prominence profile.";
     return;
   }
 
-  const genes = (program.gene_frequency_profile || []).slice(0, 10);
+  const genes = [...(program.gene_frequency_profile || [])]
+    .sort((a, b) => {
+      if ((b.sample_weight_norm || 0) !== (a.sample_weight_norm || 0)) {
+        return (b.sample_weight_norm || 0) - (a.sample_weight_norm || 0);
+      }
+      return (b.degree_weight_norm || 0) - (a.degree_weight_norm || 0);
+    })
+    .slice(0, 10);
+
   if (!genes.length) {
+    hideChartTooltip();
     elements.geneChord.classList.add("empty-state");
     elements.geneChord.textContent = "No weighted gene profile is available for this program.";
     return;
   }
 
-  const size = 420;
+  const totalVisibleWeight = genes.reduce((sum, gene) => sum + (gene.sample_weight_norm || 0), 0) || 1;
+  const leadingGene = genes[0];
+  const topThreeShare =
+    genes.slice(0, 3).reduce((sum, gene) => sum + (gene.sample_weight_norm || 0), 0) / totalVisibleWeight;
+  const strongestHub = [...genes].sort(
+    (a, b) => (b.degree_weight_norm || 0) - (a.degree_weight_norm || 0),
+  )[0] || leadingGene;
+
+  const size = 452;
   const center = size / 2;
-  const baseRadius = 78;
-  const maxRadius = 148;
-  const labelRadius = 180;
+  const ringInner = 108;
+  const ringBaseOuter = 132;
+  const ringMaxOuter = 178;
+  const nodeOrbit = 82;
+  const guideRadius = 192;
   const step = (Math.PI * 2) / genes.length;
 
-  const arcs = [];
-  const ribbons = [];
+  const referenceLevels = [0.25, 0.5, 0.75, 1];
+  const references = [];
+  const spokes = [];
+  const segments = [];
+  const nodes = [];
   const labels = [];
-  const ticks = [];
+
+  referenceLevels.forEach((level) => {
+    const radius = ringBaseOuter + (level * (ringMaxOuter - ringBaseOuter));
+    references.push(`
+      <circle class="gene-reference" cx="${center}" cy="${center}" r="${radius.toFixed(2)}"
+              fill="none" stroke="rgba(24, 35, 33, ${level === 1 ? "0.12" : "0.07"})" stroke-width="1" />
+      <text class="gene-reference-label" x="${(center + 12).toFixed(2)}" y="${(center - radius - 6).toFixed(2)}">${level.toFixed(2)}</text>
+    `);
+  });
 
   genes.forEach((gene, index) => {
+    const sample = clampNumber(gene.sample_weight_norm || 0, 0, 1);
+    const degree = clampNumber(gene.degree_weight_norm || 0, 0, 1);
     const angle = (-Math.PI / 2) + (index * step);
-    const startAngle = angle - (step * 0.28);
-    const endAngle = angle + (step * 0.28);
-    const outerRadius = baseRadius + (gene.sample_weight_norm * (maxRadius - baseRadius));
-    const tickRadius = baseRadius - 10 + (gene.degree_weight_norm * 18);
-    const hueWeight = 40 + Math.round(gene.sample_weight_norm * 40);
-    const strokeWidth = 1.8 + (gene.sample_weight_norm * 9);
+    const startAngle = angle - (step * 0.31);
+    const endAngle = angle + (step * 0.31);
+    const outerRadius = ringBaseOuter + (sample * (ringMaxOuter - ringBaseOuter));
+    const nodeRadius = 5.2 + (degree * 7.8);
     const anchor = Math.cos(angle) > 0.18 ? "start" : Math.cos(angle) < -0.18 ? "end" : "middle";
-    const labelPoint = polarPoint(center, center, labelRadius, angle);
-    const nodePoint = polarPoint(center, center, outerRadius, angle);
-    const tickPoint = polarPoint(center, center, tickRadius, angle);
-    const controlPoint = polarPoint(center, center, baseRadius * 0.6, angle);
+    const nodePoint = polarPoint(center, center, nodeOrbit, angle);
+    const spokeStart = polarPoint(center, center, nodeOrbit + 10, angle);
+    const spokeEnd = polarPoint(center, center, outerRadius - 6, angle);
+    const guideStart = polarPoint(center, center, outerRadius + 4, angle);
+    const guideMid = polarPoint(center, center, guideRadius, angle);
+    const guideEndX = guideMid.x + (Math.cos(angle) >= 0 ? 18 : -18);
+    const labelX = guideEndX + (Math.cos(angle) >= 0 ? 4 : -4);
+    const labelY = guideMid.y - 3;
+    const hitboxWidth = Math.max(54, gene.symbol.length * 8.6);
+    const hitboxX =
+      anchor === "start"
+        ? labelX - 4
+        : anchor === "end"
+          ? labelX - hitboxWidth + 4
+          : labelX - (hitboxWidth / 2);
 
-    arcs.push(`
-      <path d="${describeArc(center, center, outerRadius, startAngle, endAngle)}"
-            fill="none"
-            stroke="rgba(29, 109, 103, ${0.24 + gene.sample_weight_norm * 0.48})"
-            stroke-width="${(9 + gene.sample_weight_norm * 10).toFixed(2)}"
-            stroke-linecap="round" />
+    const title = `${gene.symbol} | frequency ${sample.toFixed(2)} | degree ${degree.toFixed(2)}`;
+    const bandColor = geneBandColor(sample, degree);
+    const nodeColor = geneNodeColor(sample, degree);
+    const tooltipText = `${gene.symbol} · frequency ${sample.toFixed(2)} · degree ${degree.toFixed(2)} · click to run exact gene search`;
+
+    spokes.push(`
+      <line class="gene-spoke" x1="${spokeStart.x.toFixed(2)}" y1="${spokeStart.y.toFixed(2)}"
+            x2="${spokeEnd.x.toFixed(2)}" y2="${spokeEnd.y.toFixed(2)}"
+            stroke="rgba(24, 35, 33, ${0.12 + sample * 0.12})"
+            stroke-width="${(1.3 + sample * 2).toFixed(2)}" />
     `);
 
-    ribbons.push(`
-      <path d="M ${center} ${center} Q ${controlPoint.x.toFixed(2)} ${controlPoint.y.toFixed(2)} ${nodePoint.x.toFixed(2)} ${nodePoint.y.toFixed(2)}"
-            fill="none"
-            stroke="rgba(166, 94, 66, ${0.2 + gene.sample_weight_norm * 0.42})"
-            stroke-width="${strokeWidth.toFixed(2)}"
-            stroke-linecap="round" />
+    segments.push(`
+      <path class="gene-band" data-gene-symbol="${escapeHtml(gene.symbol)}"
+            data-tooltip="${escapeHtml(tooltipText)}" tabindex="0"
+            d="${describeAnnulusSegment(center, center, ringInner, outerRadius, startAngle, endAngle)}"
+            fill="${bandColor}" opacity="${(0.76 + sample * 0.2).toFixed(2)}">
+        <title>${escapeHtml(title)}</title>
+      </path>
     `);
 
-    ticks.push(`
-      <circle cx="${tickPoint.x.toFixed(2)}" cy="${tickPoint.y.toFixed(2)}" r="${(2.5 + gene.degree_weight_norm * 3).toFixed(2)}"
-              fill="#${gene.degree_weight_norm > 0.65 ? "a65e42" : "b38a48"}" opacity="${(0.65 + gene.degree_weight_norm * 0.3).toFixed(2)}" />
-      <circle cx="${nodePoint.x.toFixed(2)}" cy="${nodePoint.y.toFixed(2)}" r="3.3"
-              fill="hsl(${hueWeight}, 48%, 45%)" />
+    nodes.push(`
+      <circle class="gene-node" data-gene-symbol="${escapeHtml(gene.symbol)}"
+              data-tooltip="${escapeHtml(tooltipText)}" tabindex="0"
+              cx="${nodePoint.x.toFixed(2)}" cy="${nodePoint.y.toFixed(2)}" r="${nodeRadius.toFixed(2)}"
+              fill="${nodeColor}" stroke="${hexToRgba("#ffffff", 0.9)}" stroke-width="1.2">
+        <title>${escapeHtml(title)}</title>
+      </circle>
     `);
 
     labels.push(`
-      <text class="gene-label" x="${labelPoint.x.toFixed(2)}" y="${labelPoint.y.toFixed(2)}"
-            text-anchor="${anchor}" dominant-baseline="middle" font-size="11.5">
+      <path class="gene-guide" d="M ${guideStart.x.toFixed(2)} ${guideStart.y.toFixed(2)}
+                                  L ${guideMid.x.toFixed(2)} ${guideMid.y.toFixed(2)}
+                                  L ${guideEndX.toFixed(2)} ${guideMid.y.toFixed(2)}"
+            stroke="rgba(24, 35, 33, 0.16)" stroke-width="1.1" fill="none" />
+      <rect class="gene-label-hit" data-gene-symbol="${escapeHtml(gene.symbol)}"
+            data-tooltip="${escapeHtml(tooltipText)}" tabindex="0"
+            x="${hitboxX.toFixed(2)}" y="${(labelY - 12).toFixed(2)}" width="${hitboxWidth.toFixed(2)}" height="26"
+            rx="8" fill="transparent" />
+      <text class="gene-label" x="${labelX.toFixed(2)}" y="${labelY.toFixed(2)}"
+            text-anchor="${anchor}" dominant-baseline="middle" font-size="11.8">
         ${escapeHtml(gene.symbol)}
       </text>
-      <text class="gene-label" x="${labelPoint.x.toFixed(2)}" y="${(labelPoint.y + 13).toFixed(2)}"
-            text-anchor="${anchor}" dominant-baseline="middle" font-size="9.3" opacity="0.78">
-        freq ${escapeHtml(gene.sample_weight_norm.toFixed(2))} / degree ${escapeHtml(gene.degree_weight_norm.toFixed(2))}
+      <text class="gene-reference-label" x="${labelX.toFixed(2)}" y="${(labelY + 13).toFixed(2)}"
+            text-anchor="${anchor}" dominant-baseline="middle">
+        f ${sample.toFixed(2)} / d ${degree.toFixed(2)}
       </text>
     `);
   });
 
   elements.geneChord.classList.remove("empty-state");
   elements.geneChord.innerHTML = `
-    <svg class="gene-svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="Circular gene prominence chart">
-      <circle cx="${center}" cy="${center}" r="${baseRadius}" fill="rgba(29, 109, 103, 0.05)" stroke="rgba(29, 109, 103, 0.12)" />
-      <circle cx="${center}" cy="${center}" r="${baseRadius - 22}" fill="rgba(255, 255, 255, 0.88)" stroke="rgba(24, 35, 33, 0.05)" />
-      ${ribbons.join("")}
-      ${arcs.join("")}
-      ${ticks.join("")}
-      <text class="gene-center-label" x="${center}" y="${center - 8}" text-anchor="middle" font-size="20">${escapeHtml(program.display_program_id)}</text>
-      <text class="gene-center-label" x="${center}" y="${center + 15}" text-anchor="middle" font-size="11.5" opacity="0.74">
-        ${escapeHtml((program.annotation || "Program").slice(0, 28))}
-      </text>
-      ${labels.join("")}
-    </svg>
+    <div class="chart-shell gene-chart-shell">
+      <div class="chart-stage">
+        <svg class="gene-svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="Gene prominence wheel">
+          <circle cx="${center}" cy="${center}" r="${ringInner}" fill="rgba(29, 109, 103, 0.04)" stroke="rgba(24, 35, 33, 0.08)" />
+          <circle cx="${center}" cy="${center}" r="${nodeOrbit + 18}" fill="rgba(255, 255, 255, 0.88)" stroke="rgba(24, 35, 33, 0.05)" />
+          ${references.join("")}
+          ${spokes.join("")}
+          ${segments.join("")}
+          ${nodes.join("")}
+          <circle cx="${center}" cy="${center}" r="${nodeOrbit - 16}" fill="rgba(255, 253, 248, 0.96)" stroke="rgba(24, 35, 33, 0.06)" />
+          <text class="gene-center-label" x="${center}" y="${center - 8}" text-anchor="middle" font-size="22">${escapeHtml(program.display_program_id)}</text>
+          <text class="gene-reference-label" x="${center}" y="${center + 12}" text-anchor="middle">
+            top ${escapeHtml(genes.length)} weighted genes
+          </text>
+          <text class="gene-reference-label" x="${center}" y="${center + 28}" text-anchor="middle">
+            ${escapeHtml((program.annotation || "Program profile").slice(0, 30))}
+          </text>
+          ${labels.join("")}
+        </svg>
+      </div>
+      <div class="chart-aside">
+        <div class="chart-summary-grid">
+          <div class="chart-stat">
+            <span class="chart-stat-label">Lead gene</span>
+            <span class="chart-stat-value">${escapeHtml(leadingGene.symbol)}</span>
+            <span class="chart-stat-note">highest frequency contribution</span>
+          </div>
+          <div class="chart-stat">
+            <span class="chart-stat-label">Top 3 share</span>
+            <span class="chart-stat-value">${escapeHtml(formatPercent(topThreeShare))}</span>
+            <span class="chart-stat-note">within the visible radial profile</span>
+          </div>
+          <div class="chart-stat">
+            <span class="chart-stat-label">Strongest hub</span>
+            <span class="chart-stat-value">${escapeHtml(strongestHub.symbol)}</span>
+            <span class="chart-stat-note">highest secondary degree score</span>
+          </div>
+        </div>
+        <div class="rank-list">
+          ${genes.map((gene) => {
+            const sample = clampNumber(gene.sample_weight_norm || 0, 0, 1);
+            const degree = clampNumber(gene.degree_weight_norm || 0, 0, 1);
+            const dotSize = 9 + (degree * 11);
+            const tooltipText = `${gene.symbol} · frequency ${sample.toFixed(2)} · degree ${degree.toFixed(2)} · click to run exact gene search`;
+            return `
+              <button class="rank-row" type="button" data-gene-symbol="${escapeHtml(gene.symbol)}" data-tooltip="${escapeHtml(tooltipText)}">
+                <span class="rank-gene">${escapeHtml(gene.symbol)}</span>
+                <span class="rank-metrics">
+                  <span class="mini-bar-track">
+                    <span class="mini-bar-fill" style="width: ${(sample * 100).toFixed(1)}%; background: linear-gradient(90deg, ${hexToRgba("#1d6d67", 0.28)}, ${geneBandColor(sample, degree)});"></span>
+                  </span>
+                  <span class="degree-dot" style="width: ${dotSize.toFixed(1)}px; height: ${dotSize.toFixed(1)}px;"></span>
+                </span>
+                <span class="rank-value">f ${sample.toFixed(2)} / d ${degree.toFixed(2)}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+        <p class="chart-note">Click a gene sector, label, or ranked row to jump into exact gene search for that symbol.</p>
+      </div>
+    </div>
   `;
+
+  Array.from(elements.geneChord.querySelectorAll("[data-gene-symbol]")).forEach((node) => {
+    node.addEventListener("click", () => {
+      const geneSymbol = node.getAttribute("data-gene-symbol");
+      if (geneSymbol) {
+        setQueryState("gene", geneSymbol);
+      }
+    });
+  });
+  bindTooltipTargets(elements.geneChord);
 }
 
 
 function renderTissueChart(program) {
   if (!program) {
+    hideChartTooltip();
     elements.tissueChart.classList.add("empty-state");
     elements.tissueChart.textContent = "Select a program to view tissue and organ coverage.";
     return;
   }
 
-  const tissues = (program.tissue_distribution || []).slice(0, 8);
-  if (!tissues.length) {
+  const allTissues = [...(program.tissue_distribution || [])]
+    .filter((item) => item && item.tissue)
+    .sort((a, b) => (b.count || 0) - (a.count || 0));
+
+  if (!allTissues.length) {
+    hideChartTooltip();
     elements.tissueChart.classList.add("empty-state");
     elements.tissueChart.textContent = "No tissue distribution is available for this program.";
     return;
   }
 
-  const width = 480;
-  const labelWidth = 122;
-  const chartWidth = 260;
-  const startX = 156;
-  const rowHeight = 34;
-  const topPadding = 24;
-  const maxCount = Math.max(...tissues.map((item) => item.count), 1);
-  const height = topPadding + (tissues.length * rowHeight) + 18;
+  const visibleTissues = allTissues.slice(0, 8);
+  const hiddenCount = Math.max(allTissues.length - visibleTissues.length, 0);
+  const totalCount = allTissues.reduce((sum, item) => sum + (item.count || 0), 0) || 1;
+  const dominant = allTissues[0];
+  const dominantShare = dominant.fraction ?? (dominant.count || 0) / totalCount;
+  const visibleCoverage = visibleTissues.reduce(
+    (sum, item) => sum + (item.fraction ?? (item.count || 0) / totalCount),
+    0,
+  );
+  const hiddenCoverage = clampNumber(1 - visibleCoverage, 0, 1);
+  const maxCount = Math.max(...visibleTissues.map((item) => item.count || 0), 1);
 
-  const rows = tissues.map((item, index) => {
-    const y = topPadding + (index * rowHeight);
-    const barWidth = (item.count / maxCount) * chartWidth;
+  const stackSegments = visibleTissues.map((item) => {
+    const share = item.fraction ?? (item.count || 0) / totalCount;
+    const tooltipText = `${item.tissue} · ${item.count} linked modules · ${formatPercent(share)} of visible program footprint · click to run strict tissue search`;
     return `
-      <text class="bar-label" x="0" y="${y + 12}" font-size="12.3">${escapeHtml(item.tissue)}</text>
-      <rect x="${startX}" y="${y}" width="${chartWidth}" height="14" rx="7" fill="rgba(24, 35, 33, 0.05)" />
-      <rect x="${startX}" y="${y}" width="${barWidth.toFixed(2)}" height="14" rx="7" fill="${escapeHtml(item.color || "#1d6d67")}" opacity="0.86" />
-      <text class="bar-value" x="${startX + chartWidth + 10}" y="${y + 12}" font-size="11.5">${escapeHtml(item.count)} (${escapeHtml((item.fraction * 100).toFixed(1))}%)</text>
+      <button class="tissue-stack-segment" type="button" data-tissue-name="${escapeHtml(item.tissue)}"
+              data-tooltip="${escapeHtml(tooltipText)}"
+              style="width: ${Math.max(share * 100, 5).toFixed(2)}%; --segment-color: ${escapeHtml(item.color || "#1d6d67")};"
+              title="${escapeHtml(item.tissue)}: ${escapeHtml(item.count)} modules (${escapeHtml(formatPercent(share))})"></button>
     `;
   });
 
+  if (hiddenCount && hiddenCoverage > 0) {
+    stackSegments.push(`
+      <span class="tissue-stack-segment is-muted"
+            style="width: ${Math.max(hiddenCoverage * 100, 5).toFixed(2)}%;"
+            title="${escapeHtml(`+${hiddenCount} additional tissues: ${formatPercent(hiddenCoverage)}`)}"></span>
+    `);
+  }
+
   elements.tissueChart.classList.remove("empty-state");
   elements.tissueChart.innerHTML = `
-    <svg class="bar-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Tissue distribution chart">
-      <text class="axis-label" x="${startX}" y="12" font-size="11.5">Unique linked modules by tissue</text>
-      ${rows.join("")}
-    </svg>
+    <div class="chart-shell tissue-chart-shell">
+      <div class="chart-summary-grid tissue-summary-grid">
+        <div class="chart-stat">
+          <span class="chart-stat-label">Dominant tissue</span>
+          <span class="chart-stat-value">${escapeHtml(dominant.tissue)}</span>
+          <span class="chart-stat-note">largest linked module footprint</span>
+        </div>
+        <div class="chart-stat">
+          <span class="chart-stat-label">Dominance</span>
+          <span class="chart-stat-value">${escapeHtml(formatPercent(dominantShare))}</span>
+          <span class="chart-stat-note">share of all linked modules</span>
+        </div>
+        <div class="chart-stat">
+          <span class="chart-stat-label">Breadth</span>
+          <span class="chart-stat-value">${escapeHtml(String(allTissues.length))} tissues</span>
+          <span class="chart-stat-note">top view covers ${escapeHtml(formatPercent(visibleCoverage))}</span>
+        </div>
+      </div>
+      <div class="tissue-stack" aria-label="Tissue composition strip">
+        ${stackSegments.join("")}
+      </div>
+      <div class="tissue-rank-grid">
+        ${visibleTissues.map((item, index) => {
+          const share = item.fraction ?? (item.count || 0) / totalCount;
+          const widthPct = ((item.count || 0) / maxCount) * 100;
+          const color = item.color || "#1d6d67";
+          const tooltipText = `${item.tissue} · ${item.count} linked modules · ${formatPercent(share)} of all linked modules · click to run strict tissue search`;
+          return `
+            <button class="tissue-rank-row" type="button" data-tissue-name="${escapeHtml(item.tissue)}" data-tooltip="${escapeHtml(tooltipText)}" title="Search ${escapeHtml(item.tissue)} in strict context mode">
+              <span class="tissue-rank">${String(index + 1).padStart(2, "0")}</span>
+              <span class="tissue-name-cell">
+                <span class="tissue-swatch" style="--swatch-color: ${escapeHtml(color)}; box-shadow: 0 0 0 4px ${hexToRgba(color, 0.14)};"></span>
+                <span class="tissue-name-text">${escapeHtml(item.tissue)}</span>
+              </span>
+              <span class="tissue-bar-track" style="background: ${hexToRgba(color, 0.12)};">
+                <span class="tissue-bar-fill" style="width: ${widthPct.toFixed(1)}%; --bar-color: ${escapeHtml(color)};"></span>
+              </span>
+              <span class="tissue-bar-meta">${escapeHtml(String(item.count))} modules · ${escapeHtml(formatPercent(share))}</span>
+            </button>
+          `;
+        }).join("")}
+      </div>
+      <p class="tissue-more-note">${escapeHtml(
+        hiddenCount
+          ? `Top ${visibleTissues.length} tissues are shown here; ${hiddenCount} additional tissues are folded into the composition strip. Click a segment or row to run a strict tissue query.`
+          : "Click a tissue segment or ranked row to run a strict tissue query from the browser."
+      )}</p>
+    </div>
   `;
+
+  Array.from(elements.tissueChart.querySelectorAll("[data-tissue-name]")).forEach((node) => {
+    node.addEventListener("click", () => {
+      const tissueName = node.getAttribute("data-tissue-name");
+      if (tissueName) {
+        setQueryState("context", tissueName);
+      }
+    });
+  });
+  bindTooltipTargets(elements.tissueChart);
 }
 
 

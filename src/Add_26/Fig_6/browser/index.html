@@ -97,9 +97,9 @@
             <div class="chart-head">
               <div>
                 <p class="panel-kicker compact-kicker">Weighted genes</p>
-                <h3>Circular gene prominence</h3>
+                <h3>Gene prominence wheel</h3>
               </div>
-              <span class="chart-caption">Freq primary / degree secondary</span>
+              <span class="chart-caption">Outer band = frequency / inner node = degree</span>
             </div>
             <div id="gene-chord" class="chart-canvas empty-state">
               Select a program to view its weighted gene prominence profile.
@@ -110,9 +110,9 @@
             <div class="chart-head">
               <div>
                 <p class="panel-kicker compact-kicker">Module provenance</p>
-                <h3>Tissue distribution</h3>
+                <h3>Tissue footprint map</h3>
               </div>
-              <span class="chart-caption">Unique module counts</span>
+              <span class="chart-caption">Composition + ranked module counts</span>
             </div>
             <div id="tissue-chart" class="chart-canvas empty-state">
               Select a program to view tissue and organ coverage.
@@ -201,5 +201,7 @@
       Live API-based annotation is optional and uses only user-supplied credentials.
     </footer>
   </div>
+
+  <div id="chart-tooltip" class="chart-tooltip is-hidden" role="status" aria-live="polite"></div>
 </body>
 </html>
