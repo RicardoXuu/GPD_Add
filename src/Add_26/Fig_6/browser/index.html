@@ -131,7 +131,7 @@
                 <p class="panel-kicker compact-kicker">Live interpretation</p>
                 <h3>Program annotation workspace</h3>
               </div>
-              <span class="chart-caption">Multi-stage program interpretation</span>
+              <span class="chart-caption">Switch model and rerun if needed</span>
             </div>
 
             <div id="annotation-context" class="annotation-context"></div>
@@ -148,39 +148,35 @@
                     <span>Model</span>
                     <select id="model-select"></select>
                   </label>
-                  <label class="field-block field-span">
+                  <label class="field-block">
                     <span>API key</span>
-                    <input id="api-key-input" class="search-input slim-input" type="password" placeholder="Required for live annotation">
+                    <input id="api-key-input" class="search-input slim-input" type="password" placeholder="Required for live use">
                   </label>
                 </div>
 
                 <label class="checkbox-row" for="save-annotation-checkbox">
                   <input id="save-annotation-checkbox" type="checkbox">
-                  <span>Save the returned annotation into the local annotation store</span>
+                  <span>Save returned annotation to the local store</span>
                 </label>
 
                 <div class="annotation-actions">
-                  <button id="annotate-button" class="action-button" type="button">Run live interpretation</button>
-                  <span id="annotation-status" class="annotation-status">Requires the local annotation service for live requests.</span>
+                  <button id="annotate-button" class="action-button" type="button">Run interpretation</button>
+                  <span id="annotation-status" class="annotation-status">Requires the local annotation service.</span>
                 </div>
-
-                <p class="annotation-helper-copy">
-                  The browser sends the selected program evidence, representative module context, and your provider choice to the local annotation service.
-                </p>
               </div>
 
               <div class="annotation-console">
-                <div class="annotation-console-head">
-                  <div>
-                    <p class="panel-kicker compact-kicker">Output</p>
-                    <h4>Structured interpretation</h4>
+                <details id="annotation-output-details" class="annotation-collapse annotation-console-collapse">
+                  <summary>
+                    <strong>Output</strong>
+                    <span id="annotation-output-summary">Run an online interpretation to open</span>
+                  </summary>
+                  <div class="annotation-collapse-body">
+                    <div id="live-annotation" class="annotation-output empty-state">
+                      Live structured interpretation will appear here after you request an interpretation for the selected program.
+                    </div>
                   </div>
-                  <span class="chart-caption">Final verdict, evidence, validation, and raw markdown</span>
-                </div>
-
-                <div id="live-annotation" class="annotation-output empty-state">
-                  Live structured interpretation will appear here after you request an interpretation for the selected program.
-                </div>
+                </details>
               </div>
             </div>
           </article>

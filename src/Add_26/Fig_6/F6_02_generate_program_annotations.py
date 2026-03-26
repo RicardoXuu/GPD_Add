@@ -72,7 +72,6 @@ def main() -> None:
         "[saved] "
         f"{program_id} "
         f"confidence={record.get('confidence_level') or 'NA'} "
-        f"quality_score={record.get('quality_score') or 'NA'} "
         f"mode={record.get('program_mode') or 'NA'}"
     )
 

@@ -48,7 +48,8 @@ const state = {
     apiKey: "",
     saveRecord: false,
     isLoading: false,
-    statusText: "Requires the local annotation service for live requests.",
+    requestedProgramId: "",
+    statusText: "Requires the local annotation service.",
     record: null,
     error: "",
   },
@@ -81,6 +82,8 @@ const elements = {
   saveAnnotationCheckbox: document.getElementById("save-annotation-checkbox"),
   annotateButton: document.getElementById("annotate-button"),
   annotationStatus: document.getElementById("annotation-status"),
+  annotationOutputDetails: document.getElementById("annotation-output-details"),
+  annotationOutputSummary: document.getElementById("annotation-output-summary"),
   liveAnnotation: document.getElementById("live-annotation"),
   moduleSearch: document.getElementById("module-search"),
   moduleSummary: document.getElementById("module-summary"),
@@ -409,7 +412,7 @@ function renderAnnotationContext(program) {
       <div class="annotation-context-head">
         <span class="annotation-context-program">No program selected</span>
       </div>
-      <p class="annotation-context-copy">Choose a program to inspect stored interpretations or run a live multi-stage interpretation.</p>
+      <p class="annotation-context-copy">Choose a program to inspect stored interpretations or try a different model.</p>
     `;
     return;
   }
@@ -421,30 +424,15 @@ function renderAnnotationContext(program) {
 
   elements.annotationContext.innerHTML = `
     <div class="annotation-context-head">
-      <span class="annotation-context-program">${escapeHtml(program.display_program_id)} ready for interpretation</span>
+      <span class="annotation-context-program">${escapeHtml(program.display_program_id)}</span>
       <span class="annotation-context-badge">${escapeHtml(statusLabel)}</span>
     </div>
-    <div class="annotation-context-grid">
-      <div class="annotation-context-stat">
-        <span>Program</span>
-        <strong>${escapeHtml(program.display_program_id)}</strong>
-      </div>
-      <div class="annotation-context-stat">
-        <span>Genes</span>
-        <strong>${escapeHtml(totalGenes)}</strong>
-      </div>
-      <div class="annotation-context-stat">
-        <span>Modules</span>
-        <strong>${escapeHtml(program.module_count)}</strong>
-      </div>
-      <div class="annotation-context-stat">
-        <span>Lead tissue</span>
-        <strong>${escapeHtml(leadTissue?.tissue || "Mixed")}</strong>
-      </div>
+    <div class="annotation-context-inline">
+      <span class="annotation-context-stat-inline"><strong>${escapeHtml(totalGenes)}</strong> genes</span>
+      <span class="annotation-context-stat-inline"><strong>${escapeHtml(program.module_count)}</strong> modules</span>
+      <span class="annotation-context-stat-inline"><strong>${escapeHtml(leadTissue?.tissue || "Mixed")}</strong> lead tissue</span>
+      <span class="annotation-context-stat-inline"><strong>${escapeHtml(program.cell_type_group || "Mixed")}</strong> context</span>
     </div>
-    <p class="annotation-context-copy">
-      ${escapeHtml(`${program.display_program_id} sends the top program genes by frequency, additional high-degree hubs, representative linked modules, and weak context priors (${program.cell_type_group} / ${program.category}) into a staged annotation pipeline.`)}
-    </p>
   `;
 }
 
@@ -1515,58 +1503,52 @@ function renderAnnotationGeneRow(genes) {
 }
 
 
-function renderAnnotationStageStrip(trace) {
-  const stageLabels = {
-    evidence: "Evidence",
-    hypotheses: "Hypotheses",
-    validation: "Validation",
-    refinement: "Refinement",
-    report: "Report",
-  };
-  const stages = trace?.stages || [];
-  if (!stages.length) return "";
-  return `
-    <div class="annotation-stage-strip">
-      ${stages.map((stage) => `
-        <span class="annotation-stage-pill ${stage.status === "completed" ? "is-complete" : "is-muted"}">
-          ${escapeHtml(stageLabels[stage.name] || stage.name)}
-        </span>
-      `).join("")}
-    </div>
-  `;
+function toTitleCaseWords(value) {
+  return String(value || "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b([a-z])/g, (match) => match.toUpperCase());
 }
 
 
-function renderInterpretationCards(items) {
-  if (!items?.length) {
-    return '<p class="annotation-empty-copy">No structured candidate interpretations are available.</p>';
-  }
+function resolveAnnotationMeta(record, summary) {
+  const rawMode = String(record?.program_mode || summary?.program_mode || "mixed").trim() || "mixed";
+  const rawConfidence = String(record?.confidence_level || summary?.confidence_level || "Low").trim() || "Low";
+  const confidenceTone = rawConfidence.toLowerCase() === "high"
+    ? "high"
+    : rawConfidence.toLowerCase() === "medium"
+      ? "medium"
+      : rawConfidence.toLowerCase() === "low"
+        ? "low"
+        : "neutral";
+
+  return {
+    confidenceLabel: toTitleCaseWords(rawConfidence),
+    confidenceTone,
+    modeLabel: toTitleCaseWords(rawMode),
+  };
+}
+
+
+function renderAnnotationTitleChips(record, summary) {
+  const meta = resolveAnnotationMeta(record, summary);
   return `
-    <div class="annotation-interpretation-stack">
-      ${items.map((item) => `
-        <article class="annotation-interpretation-card">
-          <div class="annotation-interpretation-head">
-            <div>
-              <span class="annotation-rank-label">${escapeHtml(String(item.rank).padStart(2, "0"))}</span>
-              <h5>${escapeHtml(item.title)}</h5>
-            </div>
-            <div class="annotation-mini-meta">
-              <span class="tag">${escapeHtml(item.program_mode || "mixed")}</span>
-              <span class="tag">Confidence ${escapeHtml(item.confidence || "Low")}</span>
-            </div>
-          </div>
-          <p class="annotation-interpretation-copy">${escapeHtml(item.summary || "No summary provided.")}</p>
-          ${renderAnnotationGeneRow(item.supporting_genes || [])}
-          <div class="annotation-subsection">
-            <span class="annotation-subtitle">Supporting evidence</span>
-            ${renderAnnotationList(item.supporting_evidence || [], "No supporting evidence was summarized.")}
-          </div>
-          <div class="annotation-subsection">
-            <span class="annotation-subtitle">Counter evidence</span>
-            ${renderAnnotationList(item.counter_evidence || [], "No explicit counter-evidence was listed.")}
-          </div>
-        </article>
-      `).join("")}
+    <div class="annotation-title-chips">
+      <span
+        class="annotation-title-chip tone-${escapeHtml(meta.confidenceTone)}"
+        data-tooltip="${escapeHtml("Model-reported confidence for the final verdict. This reflects how strongly the returned explanation matches the supplied evidence.")}"
+        tabindex="0"
+      >
+        ${escapeHtml(`Confidence ${meta.confidenceLabel}`)}
+      </span>
+      <span
+        class="annotation-title-chip tone-mode"
+        data-tooltip="${escapeHtml("Program mode describes whether the program mainly reflects cell identity, state, biological activity, developmental biology, disease or stress response, or a mixture of these signals.")}"
+        tabindex="0"
+      >
+        ${escapeHtml(meta.modeLabel)}
+      </span>
     </div>
   `;
 }
@@ -1592,109 +1574,190 @@ function renderEvidenceGroups(groups) {
 }
 
 
+function buildInterpretationMetaChips(item) {
+  const chips = [];
+  if (item.program_mode) {
+    chips.push(`<span class="annotation-inline-chip tone-mode">${escapeHtml(toTitleCaseWords(item.program_mode))}</span>`);
+  }
+  if (item.confidence) {
+    chips.push(`<span class="annotation-inline-chip tone-${escapeHtml(String(item.confidence).toLowerCase())}">${escapeHtml(`Confidence ${item.confidence}`)}</span>`);
+  }
+  return chips.join("");
+}
+
+
+function renderInterpretationCard(item, { emphasis = "secondary" } = {}) {
+  return `
+    <article class="annotation-interpretation-card${emphasis === "primary" ? " is-primary" : ""}">
+      <div class="annotation-interpretation-head">
+        <div>
+          <span class="annotation-rank-label">${escapeHtml(String(item.rank).padStart(2, "0"))}</span>
+          <h5>${escapeHtml(item.title)}</h5>
+        </div>
+        <div class="annotation-mini-meta">
+          ${buildInterpretationMetaChips(item)}
+        </div>
+      </div>
+      <p class="annotation-interpretation-copy">${escapeHtml(item.summary || "No summary provided.")}</p>
+      ${renderAnnotationGeneRow(item.supporting_genes || [])}
+      <div class="annotation-subsection">
+        <span class="annotation-subtitle">Supporting evidence</span>
+        ${renderAnnotationList(item.supporting_evidence || [], "No supporting evidence was summarized.")}
+      </div>
+      ${item.counter_evidence?.length
+        ? `
+          <div class="annotation-subsection">
+            <span class="annotation-subtitle">Counter evidence</span>
+            ${renderAnnotationList(item.counter_evidence || [], "No explicit counter-evidence was listed.")}
+          </div>
+        `
+        : ""}
+    </article>
+  `;
+}
+
+
+function renderInterpretationCards(items) {
+  if (!items?.length) {
+    return '<p class="annotation-empty-copy">No structured candidate interpretations are available.</p>';
+  }
+
+  const [primary, ...secondary] = items;
+
+  return `
+    <div class="annotation-interpretation-stack">
+      ${renderInterpretationCard(primary, { emphasis: "primary" })}
+      ${secondary.length
+        ? renderCollapsibleAnnotationSection(
+          "Additional interpretations",
+          secondary.map((item) => renderInterpretationCard(item)).join(""),
+          {
+            summaryText: `${secondary.length} hidden`,
+          },
+        )
+        : ""}
+    </div>
+  `;
+}
+
+
+function renderCollapsibleAnnotationSection(title, body, { summaryText = "", open = false, className = "" } = {}) {
+  const summaryCopy = summaryText ? `<span>${escapeHtml(summaryText)}</span>` : "";
+  return `
+    <details class="annotation-collapse${className ? ` ${className}` : ""}"${open ? " open" : ""}>
+      <summary>
+        <strong>${escapeHtml(title)}</strong>
+        ${summaryCopy}
+      </summary>
+      <div class="annotation-collapse-body">
+        ${body}
+      </div>
+    </details>
+  `;
+}
+
+
 function renderAnnotationStructured(record) {
   const structured = record?.structured || {};
   const summary = structured.summary || {};
-  const qualityScore = Number(record?.quality_score ?? summary.quality_score ?? 0);
-  const qualityBand = record?.quality_band || summary.quality_band || "";
-  const programMode = record?.program_mode || summary.program_mode || "mixed";
-  const confidenceLevel = record?.confidence_level || summary.confidence_level || "Low";
-  const qualityRationale = summary.quality_rationale || "";
   const validation = structured.validation_notes || {};
+  const implications = structured.cell_type_state_implications || [];
+  const hasValidationNotes = Boolean(
+    validation.supported_points?.length
+      || validation.overreach_risks?.length
+      || validation.ambiguity_notes?.length
+      || validation.review_recommendation,
+  );
+  const potentialApplications = structured.potential_applications || [];
 
   return `
     <div class="annotation-summary-card">
       <div>
         <p class="panel-kicker compact-kicker">Final verdict</p>
-        <h4 class="annotation-verdict-title">${escapeHtml(summary.verdict_title || "Program interpretation")}</h4>
+        <div class="annotation-verdict-row">
+          <h4 class="annotation-verdict-title">${escapeHtml(summary.verdict_title || "Program interpretation")}</h4>
+          ${renderAnnotationTitleChips(record, summary)}
+        </div>
         <p class="annotation-verdict-copy">${escapeHtml(summary.verdict || "No final verdict text is available.")}</p>
         ${summary.dominant_implication ? `<p class="annotation-verdict-note">${escapeHtml(summary.dominant_implication)}</p>` : ""}
-        ${qualityRationale ? `<p class="annotation-verdict-note">${escapeHtml(qualityRationale)}</p>` : ""}
-      </div>
-      <div class="annotation-quality-grid">
-        <div class="annotation-quality-item">
-          <span>Confidence</span>
-          <strong>${escapeHtml(confidenceLevel)}</strong>
-        </div>
-        <div class="annotation-quality-item">
-          <span>Mode</span>
-          <strong>${escapeHtml(programMode)}</strong>
-        </div>
-        <div class="annotation-quality-item">
-          <span>Quality score</span>
-          <strong>${escapeHtml(formatInteger(qualityScore))}</strong>
-        </div>
-        <div class="annotation-quality-item">
-          <span>Band</span>
-          <strong>${escapeHtml(qualityBand || "NA")}</strong>
-        </div>
       </div>
     </div>
-    ${renderAnnotationStageStrip(record?.pipeline_trace)}
     <div class="annotation-section-grid">
       <section class="annotation-section-card">
         <div class="annotation-section-head">
           <h4>Possible interpretations</h4>
-          <span class="chart-caption">Conservative alternatives retained by the pipeline</span>
         </div>
         ${renderInterpretationCards(structured.possible_interpretations || [])}
       </section>
       <section class="annotation-section-card">
         <div class="annotation-section-head">
           <h4>Evidence groups</h4>
-          <span class="chart-caption">Identity, process, state, developmental, and generic evidence</span>
         </div>
         ${renderEvidenceGroups(structured.evidence_groups || [])}
       </section>
-      <section class="annotation-section-card">
-        <div class="annotation-section-head">
-          <h4>Cell type / state implications</h4>
-          <span class="chart-caption">Implications kept separate from the final verdict</span>
-        </div>
-        ${renderAnnotationList(
-          structured.cell_type_state_implications || [],
-          "No extra cell type or state implication was retained beyond the broader verdict.",
-        )}
-      </section>
-      <section class="annotation-section-card">
-        <div class="annotation-section-head">
-          <h4>Validation notes</h4>
-          <span class="chart-caption">What survived review and what still needs caution</span>
-        </div>
-        <div class="annotation-validation-grid">
-          <div class="annotation-subsection">
-            <span class="annotation-subtitle">Supported points</span>
-            ${renderAnnotationList(validation.supported_points || [], "No supported points were summarized.")}
-          </div>
-          <div class="annotation-subsection">
-            <span class="annotation-subtitle">Overreach risks</span>
-            ${renderAnnotationList(validation.overreach_risks || [], "No major overreach risk was flagged.")}
-          </div>
-          <div class="annotation-subsection">
-            <span class="annotation-subtitle">Ambiguity notes</span>
-            ${renderAnnotationList(validation.ambiguity_notes || [], "No extra ambiguity note was retained.")}
-          </div>
-          <div class="annotation-subsection">
-            <span class="annotation-subtitle">Review recommendation</span>
-            <p class="annotation-review-copy">${escapeHtml(validation.review_recommendation || "No extra review recommendation was provided.")}</p>
-          </div>
-        </div>
-      </section>
-      <section class="annotation-section-card">
-        <div class="annotation-section-head">
-          <h4>Potential applications</h4>
-          <span class="chart-caption">How this program may be used after interpretation</span>
-        </div>
-        ${renderAnnotationList(
-          structured.potential_applications || [],
-          "No explicit application note was retained.",
-        )}
-      </section>
+      ${implications.length
+        ? renderCollapsibleAnnotationSection(
+          "Cell type / state implications",
+          renderAnnotationList(
+            implications,
+            "No extra cell type or state implication was retained beyond the broader verdict.",
+          ),
+          {
+            summaryText: `${implications.length} item${implications.length > 1 ? "s" : ""}`,
+          },
+        )
+        : ""}
+      ${hasValidationNotes
+        ? renderCollapsibleAnnotationSection(
+          "Validation notes",
+          `
+            <div class="annotation-validation-grid">
+              <div class="annotation-subsection">
+                <span class="annotation-subtitle">Supported points</span>
+                ${renderAnnotationList(validation.supported_points || [], "No supported points were summarized.")}
+              </div>
+              <div class="annotation-subsection">
+                <span class="annotation-subtitle">Overreach risks</span>
+                ${renderAnnotationList(validation.overreach_risks || [], "No major overreach risk was flagged.")}
+              </div>
+              <div class="annotation-subsection">
+                <span class="annotation-subtitle">Ambiguity notes</span>
+                ${renderAnnotationList(validation.ambiguity_notes || [], "No extra ambiguity note was retained.")}
+              </div>
+              ${validation.review_recommendation
+                ? `
+                  <div class="annotation-subsection">
+                    <span class="annotation-subtitle">Review recommendation</span>
+                    <p class="annotation-review-copy">${escapeHtml(validation.review_recommendation)}</p>
+                  </div>
+                `
+                : ""}
+            </div>
+          `,
+          {
+            summaryText: "Open to inspect review notes",
+          },
+        )
+        : ""}
+      ${potentialApplications.length
+        ? `
+          <section class="annotation-section-card">
+            <div class="annotation-section-head">
+              <h4>Potential applications</h4>
+            </div>
+            ${renderAnnotationList(potentialApplications, "No explicit application note was retained.")}
+          </section>
+        `
+        : ""}
     </div>
-    <details class="annotation-raw-card">
-      <summary>Raw markdown view</summary>
-      ${renderAnnotationMarkdown(record.markdown || "")}
-    </details>
+    ${renderCollapsibleAnnotationSection(
+      "Raw markdown",
+      renderAnnotationMarkdown(record.markdown || ""),
+      {
+        summaryText: "Original text export",
+        className: "annotation-raw-card",
+      },
+    )}
   `;
 }
 
@@ -1710,10 +1773,8 @@ function renderAnnotationRecordShell({
   const metaMarkup = record
     ? `
       <div class="annotation-meta">
-        <span class="tag">${escapeHtml(record.provider_label || record.provider || "Provider")}</span>
-        <span class="tag">${escapeHtml(record.model || "Model")}</span>
-        ${record.confidence_level ? `<span class="tag">Confidence ${escapeHtml(record.confidence_level)}</span>` : ""}
-        ${record.quality_score ? `<span class="tag">Quality ${escapeHtml(formatInteger(record.quality_score))}</span>` : ""}
+        ${record.provider_label || record.provider ? `<span class="annotation-source-chip is-provider">${escapeHtml(record.provider_label || record.provider || "Provider")}</span>` : ""}
+        ${record.model ? `<span class="annotation-source-chip is-model">${escapeHtml(record.model)}</span>` : ""}
       </div>
     `
     : "";
@@ -1789,6 +1850,7 @@ function renderStoredAnnotation(program) {
       record: null,
       emptyCopy: "Stored structured interpretations will appear here once a program is selected and records exist in the browser database.",
     });
+    bindTooltipTargets(elements.storedAnnotation);
     return;
   }
 
@@ -1801,8 +1863,9 @@ function renderStoredAnnotation(program) {
       title: "No stored interpretation yet",
       badge: "",
       record: null,
-      emptyCopy: `No stored interpretation is currently available for ${program.display_program_id}. Use the live workspace on the right to generate one.`,
+      emptyCopy: `No stored interpretation is currently available for ${program.display_program_id}. Use the live workspace below to generate one.`,
     });
+    bindTooltipTargets(elements.storedAnnotation);
     return;
   }
 
@@ -1814,6 +1877,7 @@ function renderStoredAnnotation(program) {
     record: stored,
     emptyCopy: "",
   });
+  bindTooltipTargets(elements.storedAnnotation);
 }
 
 
@@ -1829,6 +1893,7 @@ function renderLiveAnnotation(program) {
           ? "status-success"
           : "status-idle"
   }`;
+  updateAnnotationOutputDisclosure(program);
 
   if (!program) {
     elements.liveAnnotation.classList.add("empty-state");
@@ -1838,6 +1903,7 @@ function renderLiveAnnotation(program) {
         <p>Select a program to open the annotation workspace.</p>
       </div>
     `;
+    bindTooltipTargets(elements.liveAnnotation);
     return;
   }
 
@@ -1850,6 +1916,7 @@ function renderLiveAnnotation(program) {
       record: state.annotation.record,
       emptyCopy: "",
     });
+    bindTooltipTargets(elements.liveAnnotation);
     return;
   }
 
@@ -1858,15 +1925,53 @@ function renderLiveAnnotation(program) {
     ? `
       <div class="annotation-console-state">
         <h4>Running interpretation pipeline</h4>
-        <p>Submitting ${escapeHtml(program.display_program_id)} to ${escapeHtml(state.annotation.provider)}. The local service will run evidence reading, hypothesis generation, validation, optional refinement, and final reporting.</p>
+        <p>Submitting ${escapeHtml(program.display_program_id)} to ${escapeHtml(state.annotation.provider)}.</p>
       </div>
     `
     : `
       <div class="annotation-console-state">
         <h4>Ready for live interpretation</h4>
-        <p>Run the selected provider and model to create a fresh structured interpretation for ${escapeHtml(program.display_program_id)}.</p>
+        <p>Choose a provider and model, then run a fresh interpretation for ${escapeHtml(program.display_program_id)}.</p>
       </div>
     `;
+  bindTooltipTargets(elements.liveAnnotation);
+}
+
+
+function updateAnnotationOutputDisclosure(program) {
+  if (!elements.annotationOutputDetails || !elements.annotationOutputSummary) return;
+
+  if (!program) {
+    elements.annotationOutputDetails.open = false;
+    elements.annotationOutputSummary.textContent = "Run an online interpretation to open";
+    return;
+  }
+
+  const sameProgram = state.annotation.requestedProgramId === program.program_id;
+  const hasLiveResult = state.annotation.record?.program_id === program.program_id;
+
+  if (state.annotation.isLoading && sameProgram) {
+    elements.annotationOutputDetails.open = true;
+    elements.annotationOutputSummary.textContent = "Running now";
+    return;
+  }
+
+  if (hasLiveResult) {
+    elements.annotationOutputDetails.open = true;
+    elements.annotationOutputSummary.textContent = state.annotation.record.generated_at
+      ? `Updated ${state.annotation.record.generated_at}`
+      : "Latest live result";
+    return;
+  }
+
+  if (state.annotation.error && sameProgram) {
+    elements.annotationOutputDetails.open = true;
+    elements.annotationOutputSummary.textContent = "Request failed";
+    return;
+  }
+
+  elements.annotationOutputDetails.open = false;
+  elements.annotationOutputSummary.textContent = "Run an online interpretation to open";
 }
 
 
@@ -1883,7 +1988,7 @@ function updateAnnotateButtonState() {
   elements.annotateButton.disabled = !state.selectedProgramId || state.annotation.isLoading;
   elements.annotateButton.textContent = state.annotation.isLoading
     ? "Running..."
-    : "Run live interpretation";
+    : "Run interpretation";
 }
 
 
@@ -1892,7 +1997,8 @@ async function requestLiveAnnotation() {
   if (!program || state.annotation.isLoading) return;
 
   state.annotation.isLoading = true;
-  state.annotation.statusText = `Submitting ${program.display_program_id} to ${state.annotation.provider}.`;
+  state.annotation.requestedProgramId = program.program_id;
+  state.annotation.statusText = `Submitting ${program.display_program_id}.`;
   state.annotation.error = "";
   state.annotation.record = null;
   renderLiveAnnotation(program);
@@ -1919,8 +2025,8 @@ async function requestLiveAnnotation() {
 
     state.annotation.record = payload.record;
     state.annotation.statusText = payload.saved
-      ? `Live interpretation completed and saved for ${program.display_program_id}.`
-      : `Live interpretation completed for ${program.display_program_id}.`;
+      ? `Completed and saved for ${program.display_program_id}.`
+      : `Completed for ${program.display_program_id}.`;
 
     if (payload.saved) {
       const hadStoredAnnotation = Boolean(data.annotations[program.program_id]);

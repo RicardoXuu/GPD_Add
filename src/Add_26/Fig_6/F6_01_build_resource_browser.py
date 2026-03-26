@@ -593,8 +593,6 @@ def build_payload(
             "model": record.get("model", ""),
             "generated_at": record.get("generated_at", ""),
             "confidence_level": record.get("confidence_level", ""),
-            "quality_score": int(record.get("quality_score", 0) or 0),
-            "quality_band": record.get("quality_band", ""),
             "program_mode": record.get("program_mode", ""),
             "pipeline_trace": record.get("pipeline_trace", {}),
             "structured": record.get("structured", {}),

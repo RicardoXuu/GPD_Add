@@ -205,11 +205,26 @@ def load_annotation_store() -> dict[str, Any]:
             "generated_at": "",
             "records": [],
         }
-    return json.loads(PROGRAM_ANNOTATIONS_PATH.read_text(encoding="utf-8"))
+    loaded = json.loads(PROGRAM_ANNOTATIONS_PATH.read_text(encoding="utf-8"))
+    normalized_records = [
+        normalize_annotation_record(item)
+        for item in loaded.get("records", [])
+        if isinstance(item, dict)
+    ]
+    loaded["records"] = normalized_records
+    loaded["schema_version"] = ANNOTATION_SCHEMA_VERSION
+    return loaded
 
 
 def write_annotation_store(store: dict[str, Any]) -> None:
     ensure_annotation_dirs()
+    records = [
+        normalize_annotation_record(item)
+        for item in store.get("records", [])
+        if isinstance(item, dict)
+    ]
+    store["records"] = records
+    store["schema_version"] = ANNOTATION_SCHEMA_VERSION
     PROGRAM_ANNOTATIONS_PATH.write_text(
         json.dumps(store, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
@@ -217,13 +232,43 @@ def write_annotation_store(store: dict[str, Any]) -> None:
 
 
 def upsert_annotation_record(store: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
-    records = [item for item in store.get("records", []) if item.get("program_id") != record.get("program_id")]
-    records.append(record)
+    normalized_record = normalize_annotation_record(record)
+    records = [item for item in store.get("records", []) if item.get("program_id") != normalized_record.get("program_id")]
+    records.append(normalized_record)
     records.sort(key=lambda item: item.get("program_id", ""))
     store["schema_version"] = ANNOTATION_SCHEMA_VERSION
     store["generated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
     store["records"] = records
     return store
+
+
+def normalize_annotation_record(record: dict[str, Any]) -> dict[str, Any]:
+    normalized = json.loads(json.dumps(record, ensure_ascii=False))
+
+    normalized.pop("quality_score", None)
+    normalized.pop("quality_band", None)
+
+    structured = normalized.get("structured", {})
+    if isinstance(structured, dict):
+        summary = structured.get("summary", {})
+        if isinstance(summary, dict):
+            summary.pop("quality_rationale", None)
+            summary.pop("quality_score", None)
+            summary.pop("quality_band", None)
+        structured.pop("quality_scoring", None)
+
+    stage_outputs = normalized.get("stage_outputs", {})
+    if isinstance(stage_outputs, dict):
+        report_stage = stage_outputs.get("report", {})
+        if isinstance(report_stage, dict):
+            report_summary = report_stage.get("summary", {})
+            if isinstance(report_summary, dict):
+                report_summary.pop("quality_rationale", None)
+                report_summary.pop("quality_score", None)
+                report_summary.pop("quality_band", None)
+            report_stage.pop("quality_scoring", None)
+
+    return normalized
 
 
 def parse_module_genes(value: object, limit: int = PROMPT_MODULE_TOP_GENE_LIMIT) -> list[str]:
@@ -502,8 +547,7 @@ def build_report_stage_prompt(
         '    "verdict": "...",\n'
         '    "program_mode": "...",\n'
         '    "confidence_level": "...",\n'
-        '    "dominant_implication": "...",\n'
-        '    "quality_rationale": "..."\n'
+        '    "dominant_implication": "..."\n'
         "  },\n"
         '  "possible_interpretations": [\n'
         "    {\n"
@@ -527,15 +571,7 @@ def build_report_stage_prompt(
         '    "ambiguity_notes": ["...", "..."],\n'
         '    "review_recommendation": "..."\n'
         "  },\n"
-        '  "potential_applications": ["...", "..."],\n'
-        '  "quality_scoring": {\n'
-        '    "evidence_coherence": 0,\n'
-        '    "specificity": 0,\n'
-        '    "cross_context_consistency": 0,\n'
-        '    "identity_process_separation": 0,\n'
-        '    "ambiguity_handling": 0,\n'
-        '    "unsupported_claim_penalty": 0\n'
-        "  }\n"
+        '  "potential_applications": ["...", "..."]\n'
         "}\n\n"
         f"Program context JSON:\n{json.dumps(payload, ensure_ascii=False, indent=2)}\n\n"
         f"Evidence stage JSON:\n{json.dumps(evidence, ensure_ascii=False, indent=2)}\n\n"
@@ -909,7 +945,6 @@ def sanitize_report_stage(
     summary_raw = raw_stage.get("summary", {}) if isinstance(raw_stage.get("summary", {}), dict) else {}
     evidence_groups_raw = raw_stage.get("evidence_groups", [])
     validation_raw = raw_stage.get("validation_notes", {}) if isinstance(raw_stage.get("validation_notes", {}), dict) else {}
-    quality_raw = raw_stage.get("quality_scoring", {}) if isinstance(raw_stage.get("quality_scoring", {}), dict) else {}
 
     evidence_groups: list[dict[str, Any]] = []
     if isinstance(evidence_groups_raw, list):
@@ -936,31 +971,6 @@ def sanitize_report_stage(
                 }
             )
 
-    evidence_coherence = clamp_int(quality_raw.get("evidence_coherence", 0), 0, 25)
-    specificity = clamp_int(quality_raw.get("specificity", 0), 0, 20)
-    cross_context_consistency = clamp_int(quality_raw.get("cross_context_consistency", 0), 0, 20)
-    identity_process_separation = clamp_int(quality_raw.get("identity_process_separation", 0), 0, 15)
-    ambiguity_handling = clamp_int(quality_raw.get("ambiguity_handling", 0), 0, 10)
-    unsupported_claim_penalty = clamp_int(quality_raw.get("unsupported_claim_penalty", 0), 0, 10)
-    quality_score = max(
-        0,
-        min(
-            100,
-            evidence_coherence
-            + specificity
-            + cross_context_consistency
-            + identity_process_separation
-            + ambiguity_handling
-            - unsupported_claim_penalty,
-        ),
-    )
-    if quality_score >= 80:
-        quality_band = "stable"
-    elif quality_score >= 65:
-        quality_band = "review recommended"
-    else:
-        quality_band = "low confidence"
-
     supported_points = sanitize_string_list(
         validation_raw.get("supported_points", validation_stage.get("supported_points", [])),
         limit=6,
@@ -981,9 +991,6 @@ def sanitize_report_stage(
             "program_mode": normalize_program_mode(summary_raw.get("program_mode", "")),
             "confidence_level": normalize_confidence(summary_raw.get("confidence_level", "")),
             "dominant_implication": clean_text(summary_raw.get("dominant_implication", "")),
-            "quality_rationale": clean_text(summary_raw.get("quality_rationale", "")),
-            "quality_score": quality_score,
-            "quality_band": quality_band,
         },
         "possible_interpretations": sanitize_interpretation_items(
             raw_stage.get("possible_interpretations", []),
@@ -1004,14 +1011,6 @@ def sanitize_report_stage(
             raw_stage.get("potential_applications", []),
             limit=6,
         ),
-        "quality_scoring": {
-            "evidence_coherence": evidence_coherence,
-            "specificity": specificity,
-            "cross_context_consistency": cross_context_consistency,
-            "identity_process_separation": identity_process_separation,
-            "ambiguity_handling": ambiguity_handling,
-            "unsupported_claim_penalty": unsupported_claim_penalty,
-        },
     }
 
 
@@ -1189,8 +1188,6 @@ def annotate_program(
         evidence_stage=evidence_stage,
         validation_stage=validation_stage,
     )
-    structured["summary"]["quality_score"] = int(structured["summary"]["quality_score"])
-
     if not structured["possible_interpretations"]:
         structured["possible_interpretations"] = final_hypotheses.get("possible_interpretations", [])
     if not structured["cell_type_state_implications"]:
@@ -1222,8 +1219,6 @@ def annotate_program(
         "model": model,
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "confidence_level": structured["summary"]["confidence_level"],
-        "quality_score": structured["summary"]["quality_score"],
-        "quality_band": structured["summary"]["quality_band"],
         "program_mode": structured["summary"]["program_mode"],
         "prompt_context": {
             "annotation": context["annotation"],
