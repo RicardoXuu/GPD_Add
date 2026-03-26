@@ -122,23 +122,23 @@
 
         <div class="annotation-grid">
           <article id="stored-annotation" class="detail-card annotation-card empty-state">
-            Stored annotations will appear here once they are generated or imported into the browser database.
+            Stored program interpretations will appear here once they are generated or imported into the browser database.
           </article>
 
           <article class="detail-card annotation-card">
             <div class="annotation-head">
               <div>
                 <p class="panel-kicker compact-kicker">Live interpretation</p>
-                <h3>Annotation studio</h3>
+                <h3>Program annotation workspace</h3>
               </div>
-              <span class="chart-caption">Provider-backed explanation workspace</span>
+              <span class="chart-caption">Multi-stage program interpretation</span>
             </div>
 
             <div id="annotation-context" class="annotation-context"></div>
 
             <div class="annotation-workbench-grid">
               <div class="annotation-control-panel">
-                <p class="panel-kicker compact-kicker">Configuration</p>
+                <p class="panel-kicker compact-kicker">Live request</p>
                 <div class="annotation-form-grid">
                   <label class="select-block">
                     <span>Provider</span>
@@ -160,12 +160,12 @@
                 </label>
 
                 <div class="annotation-actions">
-                  <button id="annotate-button" class="action-button" type="button">Generate live annotation</button>
+                  <button id="annotate-button" class="action-button" type="button">Run live interpretation</button>
                   <span id="annotation-status" class="annotation-status">Requires the local annotation service for live requests.</span>
                 </div>
 
                 <p class="annotation-helper-copy">
-                  The browser sends only the selected program profile and your current provider choice to the local annotation service.
+                  The browser sends the selected program evidence, representative module context, and your provider choice to the local annotation service.
                 </p>
               </div>
 
@@ -173,13 +173,13 @@
                 <div class="annotation-console-head">
                   <div>
                     <p class="panel-kicker compact-kicker">Output</p>
-                    <h4>Model response</h4>
+                    <h4>Structured interpretation</h4>
                   </div>
-                  <span class="chart-caption">Markdown-style interpretation</span>
+                  <span class="chart-caption">Final verdict, evidence, validation, and raw markdown</span>
                 </div>
 
                 <div id="live-annotation" class="annotation-output empty-state">
-                  Live model output will appear here after you request an interpretation for the selected program.
+                  Live structured interpretation will appear here after you request an interpretation for the selected program.
                 </div>
               </div>
             </div>

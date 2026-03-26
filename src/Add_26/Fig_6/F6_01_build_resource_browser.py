@@ -593,6 +593,11 @@ def build_payload(
             "model": record.get("model", ""),
             "generated_at": record.get("generated_at", ""),
             "confidence_level": record.get("confidence_level", ""),
+            "quality_score": int(record.get("quality_score", 0) or 0),
+            "quality_band": record.get("quality_band", ""),
+            "program_mode": record.get("program_mode", ""),
+            "pipeline_trace": record.get("pipeline_trace", {}),
+            "structured": record.get("structured", {}),
             "markdown": record.get("markdown", ""),
         }
 
@@ -610,6 +615,7 @@ def build_payload(
         "live_api_path": "/api/annotate",
         "default_provider": "openai",
         "providers": PROVIDER_CATALOG,
+        "pipeline_version": ANNOTATION_SCHEMA_VERSION,
         "annotation_batch_target_count": int(annotation_targets["program_id"].nunique()),
     }
 
@@ -688,7 +694,7 @@ def write_summary_report(
         "- The browser now uses the dedicated `data/Add_26/Fig_6/browser_db/` directory rather than mixing generated browser tables into the figure root.",
         "- Program search is designed around canonical four-digit IDs such as `M0001`.",
         "- Program-level visualization data now includes weighted top genes and module tissue distributions for browser-side SVG rendering.",
-        "- Stored annotations are optional overlays; the batch plan and provider catalog are prepared even if no API-generated annotations exist yet.",
+        "- Stored annotations are optional overlays; live interpretation now returns both structured JSON and markdown generated from the same multi-stage pipeline.",
     ])
 
     (PATHS["report_dir"] / "fig6_data_summary.md").write_text(
@@ -725,6 +731,7 @@ def copy_ui_assets() -> None:
         "## Live annotation backend",
         "",
         "- `server/F6_03_annotation_service.py` exposes `/api/annotate` for user-supplied API keys.",
+        "- Responses include a structured interpretation object and a synchronized markdown rendering.",
         "- Stored annotation records live under `data/Add_26/Fig_6/browser_db/annotations/`.",
     ]
     (PATHS["bundle_dir"] / "README.md").write_text("\n".join(readme_lines) + "\n", encoding="utf-8")
@@ -735,6 +742,7 @@ def copy_ui_assets() -> None:
                 "",
                 "- Open `index.html` directly in a browser for the static preview.",
                 "- Live API-based annotations require the local backend in `src/Add_26/Fig_6/F6_03_annotation_service.py`.",
+                "- Stored and live interpretations expose structured verdict, evidence, validation, and raw markdown sections.",
                 "- Generated browser data is staged under `data/Add_26/Fig_6/browser_db/`.",
             ]
         )

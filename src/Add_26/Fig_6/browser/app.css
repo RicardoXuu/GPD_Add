@@ -1121,6 +1121,34 @@ button {
   margin-bottom: 16px;
 }
 
+.annotation-context-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 10px;
+}
+
+.annotation-context-stat {
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  background: rgba(250, 247, 241, 0.86);
+}
+
+.annotation-context-stat span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.annotation-context-stat strong {
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+
 .annotation-context-head,
 .annotation-console-head,
 .module-detail-head {
@@ -1173,6 +1201,241 @@ button {
 .annotation-output {
   min-height: 320px;
   margin-top: 14px;
+}
+
+.annotation-summary-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.8fr);
+  gap: 14px;
+  padding: 15px 16px;
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(248, 243, 234, 0.92));
+}
+
+.annotation-verdict-title {
+  margin: 0 0 8px;
+  font-family: var(--title-font);
+  font-size: 1.18rem;
+  line-height: 1.18;
+}
+
+.annotation-verdict-copy,
+.annotation-verdict-note,
+.annotation-empty-copy,
+.annotation-evidence-copy,
+.annotation-interpretation-copy,
+.annotation-review-copy {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.annotation-verdict-copy {
+  margin: 0;
+}
+
+.annotation-verdict-note {
+  margin: 8px 0 0;
+  font-size: 0.88rem;
+}
+
+.annotation-quality-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.annotation-quality-item {
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.annotation-quality-item span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.annotation-quality-item strong {
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+
+.annotation-stage-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.annotation-stage-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  font-size: 0.8rem;
+}
+
+.annotation-stage-pill.is-complete {
+  background: rgba(23, 106, 99, 0.09);
+  color: var(--teal-strong);
+}
+
+.annotation-stage-pill.is-muted {
+  background: rgba(24, 35, 33, 0.04);
+  color: var(--muted);
+}
+
+.annotation-section-grid {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.annotation-section-card {
+  padding: 15px 16px;
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.annotation-section-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.annotation-section-head h4,
+.annotation-evidence-head h5,
+.annotation-interpretation-head h5 {
+  margin: 0;
+  font-family: var(--title-font);
+  font-size: 1rem;
+}
+
+.annotation-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  color: var(--muted);
+}
+
+.annotation-list li + li {
+  margin-top: 6px;
+}
+
+.annotation-gene-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.annotation-gene-chip {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  background: rgba(251, 248, 243, 0.96);
+}
+
+.annotation-gene-chip strong {
+  color: var(--ink);
+  font-size: 0.84rem;
+}
+
+.annotation-gene-chip span {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.annotation-interpretation-stack,
+.annotation-evidence-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.annotation-interpretation-card,
+.annotation-evidence-card {
+  padding: 13px 14px;
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  border-radius: 14px;
+  background: rgba(250, 247, 241, 0.84);
+}
+
+.annotation-interpretation-head,
+.annotation-evidence-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.annotation-rank-label {
+  display: inline-flex;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.annotation-mini-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.annotation-interpretation-copy,
+.annotation-evidence-copy {
+  margin: 0 0 10px;
+}
+
+.annotation-subsection + .annotation-subsection {
+  margin-top: 10px;
+}
+
+.annotation-subtitle {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.annotation-validation-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.annotation-review-copy {
+  margin: 0;
+}
+
+.annotation-raw-card {
+  margin-top: 16px;
+  padding: 0 15px 15px;
+  border: 1px solid rgba(24, 35, 33, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.74);
+}
+
+.annotation-raw-card summary {
+  padding: 13px 0;
+  cursor: pointer;
+  color: var(--muted-strong);
+  font-weight: 600;
 }
 
 .annotation-helper-copy {
@@ -1455,6 +1718,9 @@ button {
   .annotation-grid,
   .detail-insight-grid,
   .program-detail-grid,
+  .annotation-summary-card,
+  .annotation-context-grid,
+  .annotation-quality-grid,
   .gene-list-columns,
   .gene-list-row {
     grid-template-columns: 1fr;
@@ -1477,7 +1743,9 @@ button {
   .program-detail-grid,
   .module-detail-grid,
   .annotation-form-grid,
-  .chart-summary-grid {
+  .chart-summary-grid,
+  .annotation-context-grid,
+  .annotation-quality-grid {
     grid-template-columns: 1fr;
   }
 
@@ -1487,7 +1755,10 @@ button {
   }
 
   .annotation-context-head,
-  .module-detail-head {
+  .module-detail-head,
+  .annotation-section-head,
+  .annotation-interpretation-head,
+  .annotation-evidence-head {
     flex-direction: column;
   }
 

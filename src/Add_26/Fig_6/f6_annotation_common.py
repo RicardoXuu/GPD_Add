@@ -21,13 +21,55 @@ CATALOG_DIR = BROWSER_DB_DIR / "catalog"
 ANNOTATION_DIR = BROWSER_DB_DIR / "annotations"
 PROGRAM_CATALOG_PATH = CATALOG_DIR / "program_catalog.tsv"
 PROGRAM_GENE_WEIGHTS_PATH = CATALOG_DIR / "program_gene_weights.tsv"
+MODULE_CATALOG_PATH = CATALOG_DIR / "module_catalog.tsv"
 PROGRAM_ANNOTATIONS_PATH = ANNOTATION_DIR / "program_annotations.json"
 PROVIDER_CATALOG_PATH = ANNOTATION_DIR / "provider_catalog.json"
 
-ANNOTATION_SCHEMA_VERSION = "2026-03-23"
+ANNOTATION_SCHEMA_VERSION = "2026-03-26"
+ANNOTATION_PIPELINE_VERSION = "2026-03-26"
 DEFAULT_TIMEOUT_SECONDS = 240
-DEFAULT_TEMPERATURE = 0.2
-DEFAULT_MAX_OUTPUT_TOKENS = 1800
+DEFAULT_TEMPERATURE = 0.1
+DEFAULT_MAX_OUTPUT_TOKENS = 2400
+
+PROMPT_GENE_LIMIT = 50
+PROMPT_HUB_GENE_LIMIT = 15
+PROMPT_MODULE_LIMIT = 12
+PROMPT_MODULE_TOP_GENE_LIMIT = 6
+
+PROGRAM_MODES = {
+    "identity": "identity",
+    "cell identity": "identity",
+    "lineage": "identity",
+    "state": "state",
+    "cell state": "state",
+    "subtype": "state",
+    "subtype/state": "state",
+    "activity": "activity",
+    "process": "activity",
+    "pathway": "activity",
+    "developmental": "developmental",
+    "development": "developmental",
+    "morphogenesis": "developmental",
+    "disease-response": "disease-response",
+    "disease response": "disease-response",
+    "stress": "disease-response",
+    "stress-response": "disease-response",
+    "mixed": "mixed",
+}
+EVIDENCE_GROUP_ORDER = [
+    ("identity_markers", "Identity markers"),
+    ("process_markers", "Process / pathway markers"),
+    ("state_markers", "State / stress markers"),
+    ("developmental_markers", "Developmental markers"),
+    ("generic_or_housekeeping", "Generic / housekeeping genes"),
+]
+PIPELINE_STAGE_ORDER = [
+    "evidence",
+    "hypotheses",
+    "validation",
+    "refinement",
+    "report",
+]
 
 
 PROVIDER_CATALOG: dict[str, dict[str, Any]] = {
@@ -84,6 +126,7 @@ PROVIDER_CATALOG: dict[str, dict[str, Any]] = {
         "api_key_env": "OPENROUTER_API_KEY",
         "default_model": "anthropic/claude-sonnet-4.6",
         "models": [
+            {"id": "minimax/minimax-m2.7", "label": "MiniMax M2.7", "note": "Agentic productivity model on OpenRouter."},
             {"id": "anthropic/claude-sonnet-4.6", "label": "Claude Sonnet 4.6", "note": "High-usage frontier coding model on OpenRouter."},
             {"id": "anthropic/claude-opus-4.6", "label": "Claude Opus 4.6", "note": "Highest-capability Claude choice on OpenRouter."},
             {"id": "openai/gpt-5.1", "label": "GPT-5.1", "note": "Current OpenAI frontier option on OpenRouter."},
@@ -134,10 +177,24 @@ def load_program_gene_weights() -> pd.DataFrame:
     weights["program_id"] = weights["program_id"].astype(str)
     weights["symbol"] = weights["symbol"].map(clean_text)
     for column in ("rank", "sample_num", "degree"):
-        weights[column] = pd.to_numeric(weights[column], errors="coerce").fillna(0)
+        weights[column] = pd.to_numeric(weights[column], errors="coerce").fillna(0).astype(int)
     for column in ("sample_weight_norm", "degree_weight_norm", "combined_weight"):
-        weights[column] = pd.to_numeric(weights[column], errors="coerce").fillna(0.0)
+        if column in weights.columns:
+            weights[column] = pd.to_numeric(weights[column], errors="coerce").fillna(0.0)
     return weights
+
+
+def load_module_catalog() -> pd.DataFrame:
+    if not MODULE_CATALOG_PATH.exists():
+        raise FileNotFoundError(
+            f"Missing {MODULE_CATALOG_PATH}. Re-run F6_01_build_resource_browser.py first."
+        )
+    modules = pd.read_csv(MODULE_CATALOG_PATH, sep="\t", dtype=str)
+    for column in ("module_size",):
+        if column in modules.columns:
+            modules[column] = pd.to_numeric(modules[column], errors="coerce").fillna(0).astype(int)
+    modules["top_genes"] = modules.get("top_genes_str", "").map(parse_module_genes)
+    return modules
 
 
 def load_annotation_store() -> dict[str, Any]:
@@ -169,10 +226,71 @@ def upsert_annotation_record(store: dict[str, Any], record: dict[str, Any]) -> d
     return store
 
 
-def build_program_context(program_id: str, top_gene_limit: int = 40) -> dict[str, Any]:
+def parse_module_genes(value: object, limit: int = PROMPT_MODULE_TOP_GENE_LIMIT) -> list[str]:
+    genes: list[str] = []
+    for token in str(value or "").split(","):
+        gene = clean_text(token)
+        if not gene or gene in genes:
+            continue
+        genes.append(gene)
+        if len(genes) >= limit:
+            break
+    return genes
+
+
+def parse_tissue_distribution(value: object) -> list[dict[str, int]]:
+    tissues: list[dict[str, int]] = []
+    for name, count in re.findall(r"([^()]+)\((\d+)\)", clean_text(value)):
+        tissue = clean_text(name)
+        if not tissue:
+            continue
+        tissues.append({"tissue": tissue, "count": int(count)})
+    return tissues
+
+
+def build_module_contexts(modules: pd.DataFrame, limit: int = PROMPT_MODULE_LIMIT) -> list[dict[str, Any]]:
+    if modules.empty:
+        return []
+
+    ranked = modules.sort_values(
+        ["module_size", "tissue", "disease", "module_id"],
+        ascending=[False, True, True, True],
+    )
+    selected: list[dict[str, Any]] = []
+    seen_tissues: set[str] = set()
+
+    for row in ranked.itertuples(index=False):
+        tissue = clean_text(getattr(row, "tissue", "")) or "Unknown"
+        if tissue in seen_tissues and len(selected) >= max(4, limit // 2):
+            continue
+        seen_tissues.add(tissue)
+        selected.append(
+            {
+                "module_id": str(row.module_id),
+                "dataset_key": clean_text(getattr(row, "dataset_key", "")),
+                "tissue": tissue,
+                "disease": clean_text(getattr(row, "disease", "")) or "normal",
+                "module_size": int(getattr(row, "module_size", 0)),
+                "top_genes": list(getattr(row, "top_genes", [])[:PROMPT_MODULE_TOP_GENE_LIMIT]),
+            }
+        )
+        if len(selected) >= limit:
+            return selected
+
+    return selected[:limit]
+
+
+def build_program_context(
+    program_id: str,
+    *,
+    gene_limit: int = PROMPT_GENE_LIMIT,
+    hub_limit: int = PROMPT_HUB_GENE_LIMIT,
+    module_limit: int = PROMPT_MODULE_LIMIT,
+) -> dict[str, Any]:
     canonical_id = canonical_program_id(program_id)
     catalog = load_program_catalog()
     weights = load_program_gene_weights()
+    modules = load_module_catalog()
 
     program_row = catalog.loc[catalog["program_id"] == canonical_id, :]
     if program_row.empty:
@@ -182,26 +300,40 @@ def build_program_context(program_id: str, top_gene_limit: int = 40) -> dict[str
     gene_rows = (
         weights.loc[weights["program_id"] == canonical_id, :]
         .sort_values(["rank", "sample_num", "degree", "symbol"], ascending=[True, False, False, True])
-        .head(top_gene_limit)
+        .copy()
     )
-    gene_records = [
+    if gene_rows.empty:
+        raise KeyError(f"Program {canonical_id} has no gene entries in {PROGRAM_GENE_WEIGHTS_PATH}")
+
+    prompt_gene_rows = gene_rows.head(gene_limit)
+    prompt_gene_records = [
         {
             "symbol": str(item.symbol),
             "rank": int(item.rank),
             "sample_num": int(item.sample_num),
             "degree": int(item.degree),
-            "sample_weight_norm": round(float(item.sample_weight_norm), 4),
-            "degree_weight_norm": round(float(item.degree_weight_norm), 4),
-            "combined_weight": round(float(item.combined_weight), 4),
         }
-        for item in gene_rows.itertuples(index=False)
+        for item in prompt_gene_rows.itertuples(index=False)
     ]
 
-    tissues = []
-    for token in clean_text(row.get("tissue_distribution_str", "")).split(";"):
-        token = clean_text(token)
-        if token:
-            tissues.append(token)
+    included_symbols = {record["symbol"] for record in prompt_gene_records}
+    hub_gene_rows = (
+        gene_rows.sort_values(["degree", "sample_num", "rank", "symbol"], ascending=[False, False, True, True])
+        .loc[~gene_rows["symbol"].isin(included_symbols), :]
+        .head(hub_limit)
+    )
+    hub_gene_records = [
+        {
+            "symbol": str(item.symbol),
+            "rank": int(item.rank),
+            "sample_num": int(item.sample_num),
+            "degree": int(item.degree),
+        }
+        for item in hub_gene_rows.itertuples(index=False)
+    ]
+
+    tissue_distribution = parse_tissue_distribution(row.get("tissue_distribution_str", ""))
+    program_modules = modules.loc[modules["program_id"] == canonical_id, :].copy()
 
     return {
         "program_id": canonical_id,
@@ -212,71 +344,204 @@ def build_program_context(program_id: str, top_gene_limit: int = 40) -> dict[str
         "module_count": int(row.get("module_count", 0)),
         "network_count": int(row.get("network_count", 0)),
         "program_size": int(row.get("program_size", 0)),
-        "genes": gene_records,
-        "tissue_distribution": tissues,
+        "genes": prompt_gene_records,
+        "hub_genes": hub_gene_records,
+        "tissue_distribution": tissue_distribution,
+        "module_contexts": build_module_contexts(program_modules, module_limit),
     }
 
 
-def build_prompt(context: dict[str, Any]) -> tuple[str, str]:
-    gene_lines = []
-    for gene in context["genes"]:
-        gene_lines.append(
-            "- {symbol}: normalized_frequency={sample_weight_norm:.3f}, "
-            "normalized_degree={degree_weight_norm:.3f}, combined_weight={combined_weight:.3f}, "
-            "sample_num={sample_num}, degree={degree}, rank={rank}".format(**gene)
-        )
+def build_gene_reference_map(context: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    gene_map: dict[str, dict[str, Any]] = {}
+    for gene in [*context.get("genes", []), *context.get("hub_genes", [])]:
+        symbol = clean_text(gene.get("symbol", ""))
+        if symbol:
+            gene_map[symbol.upper()] = {
+                "symbol": symbol,
+                "rank": int(gene.get("rank", 0)),
+                "sample_num": int(gene.get("sample_num", 0)),
+                "degree": int(gene.get("degree", 0)),
+            }
+    return gene_map
 
-    tissue_text = ", ".join(context["tissue_distribution"][:10]) or "No tissue distribution summary available."
 
-    system_prompt = (
-        "You are an expert computational biologist and single-cell transcriptomics annotator. "
-        "Interpret human gene programs conservatively, distinguish pathway evidence from cell-state evidence, "
-        "and do not overclaim beyond the provided weighted gene set and tissue context."
+def context_for_prompt(context: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "program_id": context["program_id"],
+        "existing_annotation": context["annotation"] or None,
+        "existing_category": context["category"] or None,
+        "broad_cell_group": context["cell_type_group"] or None,
+        "note": context["note"] or None,
+        "module_count": context["module_count"],
+        "network_count": context["network_count"],
+        "program_size": context["program_size"],
+        "top_genes_by_frequency": context["genes"],
+        "additional_hub_genes_by_degree": context["hub_genes"],
+        "tissue_distribution": context["tissue_distribution"],
+        "representative_module_contexts": context["module_contexts"],
+    }
+
+
+def build_base_system_prompt() -> str:
+    return (
+        "You are an expert computational biologist interpreting human gene programs from "
+        "aggregated single-cell resources. A gene program may represent cell identity, subtype/state, "
+        "shared biological activity, developmental biology, disease or stress response, or mixed biology. "
+        "Work conservatively. Separate identity evidence from process or state evidence. "
+        "Every claim must be grounded only in the supplied genes, raw frequency, raw degree, rank, "
+        "module provenance, tissue distribution, and weak priors. Return valid JSON only with no markdown fences."
     )
 
-    user_prompt = f"""
-For the following human gene program, each gene is provided with a normalized occurrence frequency and a normalized connectivity score derived from the human GPD resource.
 
-Interpretation rules:
-1. Prioritize higher normalized occurrence frequency when deciding the dominant biology.
-2. Use normalized connectivity and rank as secondary support.
-3. Consider multiple plausible pathways or cell types, then contrast them before the final conclusion.
-4. Treat the existing annotation, category, and tissue distribution as weak priors rather than unquestionable truth.
-5. The output must mention genes with weights, and gene references should be written in bold using this style: **GENE (freq=0.95, degree=0.82)**.
-6. Focus on human biology, not mouse biology.
-7. If evidence is mixed, say so explicitly.
+def build_evidence_stage_prompt(context: dict[str, Any]) -> str:
+    payload = context_for_prompt(context)
+    return (
+        "Task: read the program evidence before proposing any final interpretation.\n\n"
+        "Rules:\n"
+        "1. Use only the supplied human program evidence.\n"
+        "2. Existing annotation, category, and cell group are weak priors only.\n"
+        "3. Separate genes into identity markers, process/pathway markers, state/stress markers, "
+        "developmental markers, and generic or housekeeping genes.\n"
+        "4. Do not force every program into a concrete cell subtype.\n"
+        "5. Return strict JSON with the exact top-level keys listed below.\n\n"
+        "Return JSON schema:\n"
+        "{\n"
+        '  "program_mode_candidates": [{"mode": "...", "confidence": "...", "reason": "..."}],\n'
+        '  "identity_markers": [{"symbol": "...", "rank": 0, "frequency": 0, "degree": 0, "reason": "..."}],\n'
+        '  "process_markers": [{"symbol": "...", "rank": 0, "frequency": 0, "degree": 0, "reason": "..."}],\n'
+        '  "state_markers": [{"symbol": "...", "rank": 0, "frequency": 0, "degree": 0, "reason": "..."}],\n'
+        '  "developmental_markers": [{"symbol": "...", "rank": 0, "frequency": 0, "degree": 0, "reason": "..."}],\n'
+        '  "generic_or_housekeeping": [{"symbol": "...", "rank": 0, "frequency": 0, "degree": 0, "reason": "..."}],\n'
+        '  "context_summary": "...",\n'
+        '  "ambiguity_notes": ["...", "..."]\n'
+        "}\n\n"
+        f"Program evidence JSON:\n{json.dumps(payload, ensure_ascii=False, indent=2)}"
+    )
 
-Output format:
-Program - {context["program_id"]}
-Possible pathways or cell types with genes and evidences
-    1. ...
-    2. ...
-    3. ...
 
-Cell type implications and contrast
-    1. ...
-    2. ...
-    3. ...
+def build_hypothesis_stage_prompt(context: dict[str, Any], evidence: dict[str, Any], revision_focus: list[str] | None = None) -> str:
+    payload = context_for_prompt(context)
+    revision_text = (
+        f"\nAdditional revision focus from validator:\n{json.dumps(revision_focus, ensure_ascii=False, indent=2)}\n"
+        if revision_focus
+        else ""
+    )
+    return (
+        "Task: propose the strongest program-level biological interpretations.\n\n"
+        "Rules:\n"
+        "1. Generate exactly 3 candidate interpretations.\n"
+        "2. Each candidate must identify whether the program is mainly identity, state, activity, developmental, disease-response, or mixed.\n"
+        "3. Each candidate must include supporting genes and counter-evidence.\n"
+        "4. If the evidence is shared or generic, say so explicitly.\n"
+        "5. Return strict JSON only.\n\n"
+        "Return JSON schema:\n"
+        "{\n"
+        '  "possible_interpretations": [\n'
+        "    {\n"
+        '      "rank": 1,\n'
+        '      "title": "...",\n'
+        '      "program_mode": "...",\n'
+        '      "confidence": "...",\n'
+        '      "summary": "...",\n'
+        '      "supporting_genes": [{"symbol": "...", "rank": 0, "frequency": 0, "degree": 0}],\n'
+        '      "supporting_evidence": ["...", "..."],\n'
+        '      "counter_evidence": ["...", "..."],\n'
+        '      "cell_type_or_state_implications": ["...", "..."],\n'
+        '      "potential_uses": ["...", "..."]\n'
+        "    }\n"
+        "  ],\n"
+        '  "provisional_best_interpretation": "..."\n'
+        "}\n\n"
+        f"Program context JSON:\n{json.dumps(payload, ensure_ascii=False, indent=2)}\n\n"
+        f"Evidence stage JSON:\n{json.dumps(evidence, ensure_ascii=False, indent=2)}"
+        f"{revision_text}"
+    )
 
-Final Verdict
-    Confidence level: Low / Medium / High
-    ...
 
-Program metadata:
-- Program: {context["program_id"]}
-- Existing annotation: {context["annotation"] or "None"}
-- Existing category: {context["category"] or "None"}
-- Broad cell group: {context["cell_type_group"] or "None"}
-- Modules linked: {context["module_count"]}
-- Networks linked: {context["network_count"]}
-- Program size: {context["program_size"]}
-- Tissue distribution: {tissue_text}
+def build_validation_stage_prompt(context: dict[str, Any], evidence: dict[str, Any], hypotheses: dict[str, Any]) -> str:
+    payload = context_for_prompt(context)
+    return (
+        "Task: validate the candidate interpretations conservatively.\n\n"
+        "Rules:\n"
+        "1. Flag claims that are unsupported, overly specific, or that confuse identity with shared biological activity.\n"
+        "2. If the evidence does not justify a precise cell subtype, say so.\n"
+        "3. Return strict JSON only.\n\n"
+        "Return JSON schema:\n"
+        "{\n"
+        '  "supported_points": ["...", "..."],\n'
+        '  "overreach_risks": ["...", "..."],\n'
+        '  "missing_evidence": ["...", "..."],\n'
+        '  "ambiguity_notes": ["...", "..."],\n'
+        '  "revision_needed": true,\n'
+        '  "revision_focus": ["...", "..."]\n'
+        "}\n\n"
+        f"Program context JSON:\n{json.dumps(payload, ensure_ascii=False, indent=2)}\n\n"
+        f"Evidence stage JSON:\n{json.dumps(evidence, ensure_ascii=False, indent=2)}\n\n"
+        f"Hypothesis stage JSON:\n{json.dumps(hypotheses, ensure_ascii=False, indent=2)}"
+    )
 
-Weighted genes:
-{os.linesep.join(gene_lines)}
-""".strip()
 
-    return system_prompt, user_prompt
+def build_report_stage_prompt(
+    context: dict[str, Any],
+    evidence: dict[str, Any],
+    hypotheses: dict[str, Any],
+    validation: dict[str, Any],
+) -> str:
+    payload = context_for_prompt(context)
+    return (
+        "Task: assemble the final program interpretation as structured output.\n\n"
+        "Rules:\n"
+        "1. Keep the final verdict conservative and aligned with the supplied evidence.\n"
+        "2. Distinguish cell identity implications from broader activity, state, developmental, or disease-response signals.\n"
+        "3. The final verdict may be broader than a cell type if the evidence is broad.\n"
+        "4. Return strict JSON only.\n\n"
+        "Return JSON schema:\n"
+        "{\n"
+        '  "summary": {\n'
+        '    "verdict_title": "...",\n'
+        '    "verdict": "...",\n'
+        '    "program_mode": "...",\n'
+        '    "confidence_level": "...",\n'
+        '    "dominant_implication": "...",\n'
+        '    "quality_rationale": "..."\n'
+        "  },\n"
+        '  "possible_interpretations": [\n'
+        "    {\n"
+        '      "rank": 1,\n'
+        '      "title": "...",\n'
+        '      "program_mode": "...",\n'
+        '      "confidence": "...",\n'
+        '      "summary": "...",\n'
+        '      "supporting_genes": [{"symbol": "...", "rank": 0, "frequency": 0, "degree": 0}],\n'
+        '      "supporting_evidence": ["...", "..."],\n'
+        '      "counter_evidence": ["...", "..."]\n'
+        "    }\n"
+        "  ],\n"
+        '  "cell_type_state_implications": ["...", "..."],\n'
+        '  "evidence_groups": [\n'
+        '    {"label": "...", "summary": "...", "genes": [{"symbol": "...", "rank": 0, "frequency": 0, "degree": 0}]}\n'
+        "  ],\n"
+        '  "validation_notes": {\n'
+        '    "supported_points": ["...", "..."],\n'
+        '    "overreach_risks": ["...", "..."],\n'
+        '    "ambiguity_notes": ["...", "..."],\n'
+        '    "review_recommendation": "..."\n'
+        "  },\n"
+        '  "potential_applications": ["...", "..."],\n'
+        '  "quality_scoring": {\n'
+        '    "evidence_coherence": 0,\n'
+        '    "specificity": 0,\n'
+        '    "cross_context_consistency": 0,\n'
+        '    "identity_process_separation": 0,\n'
+        '    "ambiguity_handling": 0,\n'
+        '    "unsupported_claim_penalty": 0\n'
+        "  }\n"
+        "}\n\n"
+        f"Program context JSON:\n{json.dumps(payload, ensure_ascii=False, indent=2)}\n\n"
+        f"Evidence stage JSON:\n{json.dumps(evidence, ensure_ascii=False, indent=2)}\n\n"
+        f"Validated hypotheses JSON:\n{json.dumps(hypotheses, ensure_ascii=False, indent=2)}\n\n"
+        f"Validation stage JSON:\n{json.dumps(validation, ensure_ascii=False, indent=2)}"
+    )
 
 
 def _openai_compatible_payload(model: str, system_prompt: str, user_prompt: str) -> dict[str, Any]:
@@ -339,6 +604,9 @@ def call_provider(
     user_prompt: str,
     *,
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
+    max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
+    response_format: dict[str, Any] | None = None,
+    plugins: list[dict[str, Any]] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     if provider not in PROVIDER_CATALOG:
         raise KeyError(f"Unsupported provider: {provider}")
@@ -351,11 +619,12 @@ def call_provider(
     if protocol == "openai_responses":
         payload = {
             "model": model,
+            "temperature": DEFAULT_TEMPERATURE,
             "input": [
                 {"role": "system", "content": [{"type": "input_text", "text": system_prompt}]},
                 {"role": "user", "content": [{"type": "input_text", "text": user_prompt}]},
             ],
-            "max_output_tokens": DEFAULT_MAX_OUTPUT_TOKENS,
+            "max_output_tokens": max_output_tokens,
             "text": {"format": {"type": "text"}},
         }
         headers = {
@@ -365,7 +634,11 @@ def call_provider(
         extractor = _extract_openai_responses_text
     elif protocol == "openai_chat_completions":
         payload = _openai_compatible_payload(model, system_prompt, user_prompt)
-        payload["max_tokens"] = DEFAULT_MAX_OUTPUT_TOKENS
+        payload["max_tokens"] = max_output_tokens
+        if response_format:
+            payload["response_format"] = response_format
+        if plugins:
+            payload["plugins"] = plugins
         headers = {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
@@ -378,7 +651,8 @@ def call_provider(
         payload = {
             "model": model,
             "system": system_prompt,
-            "max_tokens": DEFAULT_MAX_OUTPUT_TOKENS,
+            "max_tokens": max_output_tokens,
+            "temperature": DEFAULT_TEMPERATURE,
             "messages": [{"role": "user", "content": user_prompt}],
         }
         headers = {
@@ -409,6 +683,435 @@ def call_provider(
     return extractor(response_json), response_json
 
 
+def parse_json_response(response_text: str) -> dict[str, Any]:
+    text = str(response_text or "").strip()
+    if not text:
+        raise RuntimeError("Provider returned empty text for a JSON stage.")
+
+    text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s*```$", "", text)
+
+    try:
+        parsed = json.loads(text)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+
+    start = text.find("{")
+    end = text.rfind("}")
+    if start >= 0 and end > start:
+        candidate = text[start:end + 1]
+        try:
+            parsed = json.loads(candidate)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError as error:
+            raise RuntimeError(f"Could not parse JSON stage output: {error}: {text[:400]}") from error
+
+    raise RuntimeError(f"Could not locate a valid JSON object in stage output: {text[:400]}")
+
+
+def json_stage_request_options(provider: str) -> dict[str, Any]:
+    if provider != "openrouter":
+        return {}
+    return {
+        "response_format": {"type": "json_object"},
+        "plugins": [{"id": "response-healing"}],
+    }
+
+
+def build_json_repair_system_prompt() -> str:
+    return (
+        "You repair malformed JSON produced by another model. "
+        "Return valid JSON only. Do not wrap the result in markdown fences. "
+        "Preserve the original meaning and keys as much as possible. "
+        "If a field is obviously truncated or incomplete, keep the parsable part and close the structure safely."
+    )
+
+
+def build_json_repair_prompt(stage_name: str, raw_response_text: str, parse_error: str) -> str:
+    return (
+        f"Repair the following malformed JSON for the `{stage_name}` stage.\n\n"
+        "Requirements:\n"
+        "1. Return one valid JSON object only.\n"
+        "2. Preserve existing keys and values whenever possible.\n"
+        "3. If any field is cut off, keep the parsable part and finish the object cleanly.\n"
+        "4. Do not add markdown fences or commentary.\n\n"
+        f"Parse error:\n{parse_error}\n\n"
+        f"Malformed JSON:\n{raw_response_text}"
+    )
+
+
+def normalize_program_mode(value: object) -> str:
+    text = clean_text(value).lower()
+    if not text:
+        return "mixed"
+    return PROGRAM_MODES.get(text, "mixed")
+
+
+def normalize_confidence(value: object) -> str:
+    text = clean_text(value).lower()
+    if text.startswith("h"):
+        return "High"
+    if text.startswith("m"):
+        return "Medium"
+    return "Low"
+
+
+def clamp_int(value: object, minimum: int, maximum: int) -> int:
+    try:
+        numeric = int(float(value))
+    except (TypeError, ValueError):
+        numeric = minimum
+    return max(minimum, min(maximum, numeric))
+
+
+def sanitize_string_list(value: object, *, limit: int = 6) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    output: list[str] = []
+    for item in value:
+        text = clean_text(item)
+        if text and text not in output:
+            output.append(text)
+        if len(output) >= limit:
+            break
+    return output
+
+
+def sanitize_gene_items(
+    value: object,
+    gene_map: dict[str, dict[str, Any]],
+    *,
+    limit: int = 8,
+    with_reason: bool = False,
+) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+    output: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in value:
+        if isinstance(item, dict):
+            symbol = clean_text(item.get("symbol", ""))
+            reason = clean_text(item.get("reason", ""))
+        else:
+            symbol = clean_text(item)
+            reason = ""
+        if not symbol:
+            continue
+        gene_ref = gene_map.get(symbol.upper())
+        if not gene_ref:
+            continue
+        canonical_symbol = gene_ref["symbol"]
+        if canonical_symbol in seen:
+            continue
+        record = {
+            "symbol": canonical_symbol,
+            "rank": int(gene_ref["rank"]),
+            "frequency": int(gene_ref["sample_num"]),
+            "degree": int(gene_ref["degree"]),
+        }
+        if with_reason and reason:
+            record["reason"] = reason
+        output.append(record)
+        seen.add(canonical_symbol)
+        if len(output) >= limit:
+            break
+    return output
+
+
+def sanitize_mode_candidates(value: object) -> list[dict[str, str]]:
+    if not isinstance(value, list):
+        return []
+    output: list[dict[str, str]] = []
+    for item in value[:4]:
+        if not isinstance(item, dict):
+            continue
+        reason = clean_text(item.get("reason", ""))
+        output.append(
+            {
+                "mode": normalize_program_mode(item.get("mode", "")),
+                "confidence": normalize_confidence(item.get("confidence", "")),
+                "reason": reason,
+            }
+        )
+    return output
+
+
+def sanitize_evidence_stage(raw_stage: dict[str, Any], gene_map: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "program_mode_candidates": sanitize_mode_candidates(raw_stage.get("program_mode_candidates", [])),
+        "identity_markers": sanitize_gene_items(raw_stage.get("identity_markers", []), gene_map, with_reason=True),
+        "process_markers": sanitize_gene_items(raw_stage.get("process_markers", []), gene_map, with_reason=True),
+        "state_markers": sanitize_gene_items(raw_stage.get("state_markers", []), gene_map, with_reason=True),
+        "developmental_markers": sanitize_gene_items(raw_stage.get("developmental_markers", []), gene_map, with_reason=True),
+        "generic_or_housekeeping": sanitize_gene_items(raw_stage.get("generic_or_housekeeping", []), gene_map, with_reason=True),
+        "context_summary": clean_text(raw_stage.get("context_summary", "")),
+        "ambiguity_notes": sanitize_string_list(raw_stage.get("ambiguity_notes", []), limit=6),
+    }
+
+
+def sanitize_interpretation_items(value: object, gene_map: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+    output: list[dict[str, Any]] = []
+    for index, item in enumerate(value[:3], start=1):
+        if not isinstance(item, dict):
+            continue
+        output.append(
+            {
+                "rank": clamp_int(item.get("rank", index), 1, 3),
+                "title": clean_text(item.get("title", "")) or f"Interpretation {index}",
+                "program_mode": normalize_program_mode(item.get("program_mode", "")),
+                "confidence": normalize_confidence(item.get("confidence", "")),
+                "summary": clean_text(item.get("summary", "")),
+                "supporting_genes": sanitize_gene_items(item.get("supporting_genes", []), gene_map),
+                "supporting_evidence": sanitize_string_list(item.get("supporting_evidence", []), limit=5),
+                "counter_evidence": sanitize_string_list(item.get("counter_evidence", []), limit=4),
+                "cell_type_or_state_implications": sanitize_string_list(
+                    item.get("cell_type_or_state_implications", []),
+                    limit=4,
+                ),
+                "potential_uses": sanitize_string_list(item.get("potential_uses", []), limit=4),
+            }
+        )
+    return sorted(output, key=lambda item: item["rank"])
+
+
+def sanitize_hypothesis_stage(raw_stage: dict[str, Any], gene_map: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    possible = sanitize_interpretation_items(raw_stage.get("possible_interpretations", []), gene_map)
+    provisional = clean_text(raw_stage.get("provisional_best_interpretation", ""))
+    return {
+        "possible_interpretations": possible,
+        "provisional_best_interpretation": provisional or (possible[0]["title"] if possible else ""),
+    }
+
+
+def sanitize_validation_stage(raw_stage: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "supported_points": sanitize_string_list(raw_stage.get("supported_points", []), limit=6),
+        "overreach_risks": sanitize_string_list(raw_stage.get("overreach_risks", []), limit=6),
+        "missing_evidence": sanitize_string_list(raw_stage.get("missing_evidence", []), limit=5),
+        "ambiguity_notes": sanitize_string_list(raw_stage.get("ambiguity_notes", []), limit=6),
+        "revision_needed": bool(raw_stage.get("revision_needed", False)),
+        "revision_focus": sanitize_string_list(raw_stage.get("revision_focus", []), limit=5),
+    }
+
+
+def sanitize_report_stage(
+    raw_stage: dict[str, Any],
+    gene_map: dict[str, dict[str, Any]],
+    *,
+    evidence_stage: dict[str, Any],
+    validation_stage: dict[str, Any],
+) -> dict[str, Any]:
+    summary_raw = raw_stage.get("summary", {}) if isinstance(raw_stage.get("summary", {}), dict) else {}
+    evidence_groups_raw = raw_stage.get("evidence_groups", [])
+    validation_raw = raw_stage.get("validation_notes", {}) if isinstance(raw_stage.get("validation_notes", {}), dict) else {}
+    quality_raw = raw_stage.get("quality_scoring", {}) if isinstance(raw_stage.get("quality_scoring", {}), dict) else {}
+
+    evidence_groups: list[dict[str, Any]] = []
+    if isinstance(evidence_groups_raw, list):
+        for item in evidence_groups_raw[:5]:
+            if not isinstance(item, dict):
+                continue
+            evidence_groups.append(
+                {
+                    "label": clean_text(item.get("label", "")) or "Evidence group",
+                    "summary": clean_text(item.get("summary", "")),
+                    "genes": sanitize_gene_items(item.get("genes", []), gene_map),
+                }
+            )
+    if not evidence_groups:
+        for key, label in EVIDENCE_GROUP_ORDER:
+            genes = evidence_stage.get(key, [])
+            if not genes:
+                continue
+            evidence_groups.append(
+                {
+                    "label": label,
+                    "summary": "",
+                    "genes": sanitize_gene_items(genes, gene_map),
+                }
+            )
+
+    evidence_coherence = clamp_int(quality_raw.get("evidence_coherence", 0), 0, 25)
+    specificity = clamp_int(quality_raw.get("specificity", 0), 0, 20)
+    cross_context_consistency = clamp_int(quality_raw.get("cross_context_consistency", 0), 0, 20)
+    identity_process_separation = clamp_int(quality_raw.get("identity_process_separation", 0), 0, 15)
+    ambiguity_handling = clamp_int(quality_raw.get("ambiguity_handling", 0), 0, 10)
+    unsupported_claim_penalty = clamp_int(quality_raw.get("unsupported_claim_penalty", 0), 0, 10)
+    quality_score = max(
+        0,
+        min(
+            100,
+            evidence_coherence
+            + specificity
+            + cross_context_consistency
+            + identity_process_separation
+            + ambiguity_handling
+            - unsupported_claim_penalty,
+        ),
+    )
+    if quality_score >= 80:
+        quality_band = "stable"
+    elif quality_score >= 65:
+        quality_band = "review recommended"
+    else:
+        quality_band = "low confidence"
+
+    supported_points = sanitize_string_list(
+        validation_raw.get("supported_points", validation_stage.get("supported_points", [])),
+        limit=6,
+    )
+    overreach_risks = sanitize_string_list(
+        validation_raw.get("overreach_risks", validation_stage.get("overreach_risks", [])),
+        limit=6,
+    )
+    ambiguity_notes = sanitize_string_list(
+        validation_raw.get("ambiguity_notes", validation_stage.get("ambiguity_notes", [])),
+        limit=6,
+    )
+
+    return {
+        "summary": {
+            "verdict_title": clean_text(summary_raw.get("verdict_title", "")) or "Program interpretation",
+            "verdict": clean_text(summary_raw.get("verdict", "")),
+            "program_mode": normalize_program_mode(summary_raw.get("program_mode", "")),
+            "confidence_level": normalize_confidence(summary_raw.get("confidence_level", "")),
+            "dominant_implication": clean_text(summary_raw.get("dominant_implication", "")),
+            "quality_rationale": clean_text(summary_raw.get("quality_rationale", "")),
+            "quality_score": quality_score,
+            "quality_band": quality_band,
+        },
+        "possible_interpretations": sanitize_interpretation_items(
+            raw_stage.get("possible_interpretations", []),
+            gene_map,
+        ),
+        "cell_type_state_implications": sanitize_string_list(
+            raw_stage.get("cell_type_state_implications", []),
+            limit=6,
+        ),
+        "evidence_groups": evidence_groups,
+        "validation_notes": {
+            "supported_points": supported_points,
+            "overreach_risks": overreach_risks,
+            "ambiguity_notes": ambiguity_notes,
+            "review_recommendation": clean_text(validation_raw.get("review_recommendation", "")),
+        },
+        "potential_applications": sanitize_string_list(
+            raw_stage.get("potential_applications", []),
+            limit=6,
+        ),
+        "quality_scoring": {
+            "evidence_coherence": evidence_coherence,
+            "specificity": specificity,
+            "cross_context_consistency": cross_context_consistency,
+            "identity_process_separation": identity_process_separation,
+            "ambiguity_handling": ambiguity_handling,
+            "unsupported_claim_penalty": unsupported_claim_penalty,
+        },
+    }
+
+
+def build_gene_markdown(gene: dict[str, Any]) -> str:
+    return (
+        f"**{gene['symbol']} "
+        f"(frequency={int(gene['frequency'])}, degree={int(gene['degree'])}, rank={int(gene['rank'])})**"
+    )
+
+
+def build_annotation_markdown(program_id: str, structured: dict[str, Any]) -> str:
+    lines = [
+        f"Program - {program_id}",
+        "Possible biological functions, cell types, or states with genes and evidences",
+    ]
+
+    for index, item in enumerate(structured.get("possible_interpretations", []), start=1):
+        gene_text = ", ".join(build_gene_markdown(gene) for gene in item.get("supporting_genes", [])[:5])
+        summary = clean_text(item.get("summary", ""))
+        support_bits = sanitize_string_list(item.get("supporting_evidence", []), limit=2)
+        counter_bits = sanitize_string_list(item.get("counter_evidence", []), limit=1)
+        parts = [summary] if summary else []
+        if gene_text:
+            parts.append(f"Key genes: {gene_text}.")
+        if support_bits:
+            parts.append(f"Evidence: {' '.join(support_bits)}")
+        if counter_bits:
+            parts.append(f"Contrast: {' '.join(counter_bits)}")
+        lines.append(f"    {index}. {' '.join(part for part in parts if part).strip()}")
+
+    lines.append("")
+    lines.append("Cell type / state implications and contrast")
+    implications = structured.get("cell_type_state_implications", [])
+    if implications:
+        for index, text in enumerate(implications, start=1):
+            lines.append(f"    {index}. {clean_text(text)}")
+    else:
+        lines.append("    1. No stronger cell type or state implication was supported beyond the broader program verdict.")
+
+    summary = structured.get("summary", {})
+    lines.extend(
+        [
+            "",
+            "Final Verdict",
+            f"    Confidence level: {summary.get('confidence_level', 'Low')}",
+            f"    Program mode: {summary.get('program_mode', 'mixed')}",
+            f"    {clean_text(summary.get('verdict', ''))}",
+        ]
+    )
+
+    applications = structured.get("potential_applications", [])
+    if applications:
+        lines.extend(["", "Potential applications"])
+        for index, text in enumerate(applications, start=1):
+            lines.append(f"    {index}. {clean_text(text)}")
+
+    return "\n".join(line for line in lines if line is not None).strip()
+
+
+def run_json_stage(
+    stage_name: str,
+    *,
+    provider: str,
+    model: str,
+    api_key: str,
+    system_prompt: str,
+    user_prompt: str,
+    max_output_tokens: int,
+) -> tuple[dict[str, Any], str]:
+    request_options = json_stage_request_options(provider)
+    response_text, _ = call_provider(
+        provider=provider,
+        model=model,
+        api_key=api_key,
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        max_output_tokens=max_output_tokens,
+        **request_options,
+    )
+    try:
+        return parse_json_response(response_text), response_text
+    except RuntimeError as parse_error:
+        repair_text, _ = call_provider(
+            provider=provider,
+            model=model,
+            api_key=api_key,
+            system_prompt=build_json_repair_system_prompt(),
+            user_prompt=build_json_repair_prompt(stage_name, response_text, str(parse_error)),
+            max_output_tokens=max(1400, min(max_output_tokens + 600, 3200)),
+            **request_options,
+        )
+        try:
+            return parse_json_response(repair_text), repair_text
+        except RuntimeError as repair_error:
+            raise RuntimeError(
+                f"Stage `{stage_name}` returned malformed JSON and the automatic repair retry also failed. "
+                f"Original parse error: {parse_error}. Repair parse error: {repair_error}."
+            ) from repair_error
+
+
 def annotate_program(
     program_id: str,
     provider: str,
@@ -416,20 +1119,101 @@ def annotate_program(
     api_key: str,
 ) -> dict[str, Any]:
     context = build_program_context(program_id)
-    system_prompt, user_prompt = build_prompt(context)
-    response_text, raw_response = call_provider(
+    gene_map = build_gene_reference_map(context)
+    system_prompt = build_base_system_prompt()
+
+    evidence_raw, _ = run_json_stage(
+        "evidence",
         provider=provider,
         model=model,
         api_key=api_key,
         system_prompt=system_prompt,
-        user_prompt=user_prompt,
+        user_prompt=build_evidence_stage_prompt(context),
+        max_output_tokens=2200,
     )
+    evidence_stage = sanitize_evidence_stage(evidence_raw, gene_map)
 
-    confidence_match = re.search(
-        r"Confidence level:\s*(Low|Medium|High)",
-        response_text,
-        flags=re.IGNORECASE,
+    hypotheses_raw, _ = run_json_stage(
+        "hypotheses",
+        provider=provider,
+        model=model,
+        api_key=api_key,
+        system_prompt=system_prompt,
+        user_prompt=build_hypothesis_stage_prompt(context, evidence_stage),
+        max_output_tokens=2400,
     )
+    hypothesis_stage = sanitize_hypothesis_stage(hypotheses_raw, gene_map)
+
+    validation_raw, _ = run_json_stage(
+        "validation",
+        provider=provider,
+        model=model,
+        api_key=api_key,
+        system_prompt=system_prompt,
+        user_prompt=build_validation_stage_prompt(context, evidence_stage, hypothesis_stage),
+        max_output_tokens=1800,
+    )
+    validation_stage = sanitize_validation_stage(validation_raw)
+
+    refinement_stage = None
+    if validation_stage["revision_needed"]:
+        refinement_raw, _ = run_json_stage(
+            "refinement",
+            provider=provider,
+            model=model,
+            api_key=api_key,
+            system_prompt=system_prompt,
+            user_prompt=build_hypothesis_stage_prompt(
+                context,
+                evidence_stage,
+                revision_focus=validation_stage["revision_focus"],
+            ),
+            max_output_tokens=2400,
+        )
+        refinement_stage = sanitize_hypothesis_stage(refinement_raw, gene_map)
+
+    final_hypotheses = refinement_stage or hypothesis_stage
+
+    report_raw, _ = run_json_stage(
+        "report",
+        provider=provider,
+        model=model,
+        api_key=api_key,
+        system_prompt=system_prompt,
+        user_prompt=build_report_stage_prompt(context, evidence_stage, final_hypotheses, validation_stage),
+        max_output_tokens=2600,
+    )
+    structured = sanitize_report_stage(
+        report_raw,
+        gene_map,
+        evidence_stage=evidence_stage,
+        validation_stage=validation_stage,
+    )
+    structured["summary"]["quality_score"] = int(structured["summary"]["quality_score"])
+
+    if not structured["possible_interpretations"]:
+        structured["possible_interpretations"] = final_hypotheses.get("possible_interpretations", [])
+    if not structured["cell_type_state_implications"]:
+        first_interpretation = structured["possible_interpretations"][0] if structured["possible_interpretations"] else None
+        if first_interpretation:
+            structured["cell_type_state_implications"] = first_interpretation.get(
+                "cell_type_or_state_implications",
+                [],
+            )
+
+    markdown = build_annotation_markdown(context["program_id"], structured)
+
+    pipeline_trace = {
+        "schema_version": ANNOTATION_PIPELINE_VERSION,
+        "validator_requested_revision": bool(validation_stage["revision_needed"]),
+        "stages": [
+            {"name": "evidence", "status": "completed"},
+            {"name": "hypotheses", "status": "completed"},
+            {"name": "validation", "status": "completed"},
+            {"name": "refinement", "status": "completed" if refinement_stage else "skipped"},
+            {"name": "report", "status": "completed"},
+        ],
+    }
 
     return {
         "program_id": context["program_id"],
@@ -437,7 +1221,10 @@ def annotate_program(
         "provider_label": PROVIDER_CATALOG[provider]["label"],
         "model": model,
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "confidence_level": confidence_match.group(1).title() if confidence_match else "",
+        "confidence_level": structured["summary"]["confidence_level"],
+        "quality_score": structured["summary"]["quality_score"],
+        "quality_band": structured["summary"]["quality_band"],
+        "program_mode": structured["summary"]["program_mode"],
         "prompt_context": {
             "annotation": context["annotation"],
             "category": context["category"],
@@ -447,9 +1234,19 @@ def annotate_program(
             "program_size": context["program_size"],
             "tissue_distribution": context["tissue_distribution"],
             "genes": context["genes"],
+            "hub_genes": context["hub_genes"],
+            "module_contexts": context["module_contexts"],
         },
-        "markdown": response_text,
-        "raw_response": raw_response,
+        "pipeline_trace": pipeline_trace,
+        "stage_outputs": {
+            "evidence": evidence_stage,
+            "hypotheses": hypothesis_stage,
+            "validation": validation_stage,
+            "refinement": refinement_stage,
+            "report": structured,
+        },
+        "structured": structured,
+        "markdown": markdown,
     }
 
 
