@@ -1,9 +1,55 @@
+# OS / Python noise
+.DS_Store
+**/.DS_Store
+**/__pycache__/
+**/*.py[cod]
+
+# Local archives and deploy bundles
+archive/
+dist/
+
+# Website runtime and regenerated data
+data/cache/*
+!data/cache/.gitkeep
+
+data/exports/*
+!data/exports/.gitkeep
+
 data/uploads/*
 !data/uploads/.gitkeep
-!data/uploads/analysis/
-!data/uploads/analysis/.gitkeep
 
-data/reference/expression/raw/*.gz
-data/reference/expression/processed/
+data/derived/*
+!data/derived/.gitkeep
 
-dist/
+data/reference/browser/*
+!data/reference/browser/.gitkeep
+
+data/reference/disease/*
+!data/reference/disease/.gitkeep
+
+data/reference/expression/*
+!data/reference/expression/.gitkeep
+!data/reference/expression/raw/
+!data/reference/expression/processed/
+data/reference/expression/raw/*
+!data/reference/expression/raw/.gitkeep
+data/reference/expression/processed/*
+!data/reference/expression/processed/.gitkeep
+
+data/reference/gwas/*
+!data/reference/gwas/.gitkeep
+
+site/assets/data/*
+!site/assets/data/.gitkeep
+!site/assets/data/browser/
+!site/assets/data/disease/
+!site/assets/data/expression/
+site/assets/data/browser/*
+!site/assets/data/browser/.gitkeep
+!site/assets/data/browser/program_details/
+site/assets/data/browser/program_details/*
+!site/assets/data/browser/program_details/.gitkeep
+site/assets/data/disease/*
+!site/assets/data/disease/.gitkeep
+site/assets/data/expression/*
+!site/assets/data/expression/.gitkeep

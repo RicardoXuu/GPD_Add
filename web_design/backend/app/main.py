@@ -28,6 +28,11 @@ def healthcheck() -> dict:
     return {"status": "ready", "message": "Backend scaffold is reachable."}
 
 
+@app.get("/api/health")
+def api_healthcheck() -> dict:
+    return {"status": "ready", "message": "Backend scaffold is reachable."}
+
+
 @app.get("/api/site/manifest")
 def site_manifest() -> dict:
     return {

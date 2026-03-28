@@ -8,6 +8,8 @@
 
 - `archive/fig6_browser_freeze_20260326/`
   - 冻结保存 2026-03-26 之前的 Fig6 浏览器源码、浏览器数据库和离线交付包。
+- `env/`
+  - 网站专用 Conda 环境配置。`gpd_web` 负责 FastAPI、AnnData、expression 计算和前端本地检查，不再依赖 `m6a_c`。
 - `site/`
   - 新网站前端，包含四个页面：首页、展示页、表达页、疾病页。
 - `backend/`
@@ -28,9 +30,24 @@
 ## 打包原则
 
 - 网站交付默认打包 `site/`、`backend/`、`docs/`、`data/`、`README.md`、`AGENT.md` 和 `MEMORY.md`。
-- 浏览页、疾病页和 expression sample 现在都已导出到 `site/assets/data/`，因此静态前端本身不再依赖仓库外部相对路径才能读到真实站点数据。
-- 当前 bundled expression sample 使用 `GSM7048570_pbmc_seq.h5ad`。原始文件保存在 `data/reference/expression/raw/`，标准化后的 demo 文件保存在 `data/reference/expression/processed/`，并通过 `scripts/prepare_labeled_pbmc_expression_demo.py` 生成站点可直接读取的 inspect 与 score 结果。
+- 当前仓库只追踪网站代码、文档、脚本和轻量结构文件；`archive/`、运行缓存、上传文件、导出包、站点静态数据资产和大体积参考数据改为本地保留，不再进入 Git。
+- 浏览页、疾病页和 expression sample 的站点资产需要通过 `scripts/` 下的导出脚本在本地重新生成，再放入 `site/assets/data/` 供静态页面读取。
+- 当前 bundled expression sample 使用 `GSM7048570_pbmc_seq.h5ad`。原始文件和标准化 demo 文件都保存在本地 `data/reference/expression/` 下，并通过 `scripts/prepare_labeled_pbmc_expression_demo.py` 与 `scripts/export_expression_demo.py` 生成站点可直接读取的 inspect 与 score 结果。
 - 旧版 Fig6 浏览器快照只作为归档层，默认不进入正式线上包。
+
+## 环境与重建
+
+- 先安装网站专用环境：
+  - `bash web_design/env/install_gpd_web.sh`
+- 激活：
+  - `conda activate gpd_web`
+- 需要恢复本地站点数据时，依次运行：
+  - `python web_design/scripts/export_browser_reference.py`
+  - `python web_design/scripts/export_disease_reference.py`
+  - `python web_design/scripts/prepare_labeled_pbmc_expression_demo.py`
+  - `python web_design/scripts/export_expression_demo.py`
+- 启动后端：
+  - `uvicorn web_design.backend.app.main:app --reload --host 127.0.0.1 --port 8000`
 
 ## 相关入口
 

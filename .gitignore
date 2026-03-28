@@ -24,6 +24,8 @@ venv/
 .conda/
 env/
 envs/
+!web_design/env/
+!web_design/env/**
 
 # Logs / temp / cache
 *.log
@@ -41,6 +43,10 @@ data/
 results/
 reports/
 figures/
+!web_design/data/
+!web_design/data/**
+!web_design/site/assets/data/
+!web_design/site/assets/data/**
 
 # Reference PDFs kept local
 docs/articles/*.pdf

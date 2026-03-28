@@ -20,7 +20,7 @@
 
 - 左侧上传与数据检查面板
 - 中央二维表达图画布
-- 右侧 program 选择与 summary 面板
+- 下方 summary、annotation group、matched genes 面板
 
 ## 计算逻辑约束
 
@@ -37,9 +37,10 @@
 
 ## 当前阶段
 
-- 前端已经接入 `Inspect file` 与 `Run program score` 两步交互。
+- 前端保留 `Inspect file` 与 `Recompute score` 控件，但默认 bundled demo 不再依赖少数静态 program 结果；一旦默认 demo 或用户上传数据集处于激活状态，切换 program 会自动触发一次新的后端 score 计算。
 - 后端核心函数已可对单个 `h5ad` 完成检测和 program scoring，并且在 `adata.raw` 存在时优先用 raw counts 作为 program score 的基因宇宙。
 - 当前静态站点附带的 bundled sample 已切换为 `GSM7048570_pbmc_seq.h5ad`。
 - 该 demo 数据自带 `X_umap`、raw counts 和来源文件中的 `celltype` 标签；当前站点将 `celltype` 复制到 `obs["annotation"]` 以驱动表达页的 group summary 和统一前端合同。
 - 该文件的 `raw` 对象在当前 AnnData 解析环境下存在行数不一致问题，因此站点会自动回退到 `adata.X` 进行 bundled demo scoring，而不是继续强行使用损坏的 `raw.X`。
+- 表达页默认 demo 现在会通过默认 upload id `demo_pbmc_labeled_gsm7048570` 直接调用 `/api/expression/score`。只有在后端不可达时，页面才会回退到旧的静态 bundled 结果。
 - 完整 FastAPI 服务仍需在目标环境安装缺失依赖后再启动。

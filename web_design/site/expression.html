@@ -91,16 +91,16 @@
             <label class="upload-zone expression-upload-zone" for="expression-file-input">
               <input id="expression-file-input" type="file" accept=".h5ad">
               <strong>Replace the bundled demo</strong>
-              <span>Inspect first, then recompute the selected program score.</span>
+              <span>Inspect first. The selected program will then recompute automatically.</span>
             </label>
 
             <div class="action-row">
               <button id="expression-inspect-button" class="primary-button action-slim" type="button">Inspect file</button>
-              <button id="expression-score-button" class="secondary-button action-slim" type="button" disabled>Run score</button>
+              <button id="expression-score-button" class="secondary-button action-slim" type="button" disabled>Recompute score</button>
             </div>
 
             <div id="expression-upload-status" class="detail-note compact-note">
-              Select one <code>.h5ad</code> file, inspect it, and then compute one program score.
+              Keep the bundled PBMC demo or inspect one <code>.h5ad</code>. Program switches recompute the score automatically once a dataset is active.
             </div>
 
             <div id="expression-cross-links" class="cross-link-strip"></div>

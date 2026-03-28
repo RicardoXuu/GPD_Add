@@ -31,6 +31,13 @@ const GPD_DISEASE_DATA_REQUIREMENTS = [
   }
 ];
 
+function getApiHealthUrl() {
+  if (GPD_SITE_CONFIG.apiBase === "/api") {
+    return "/api/health";
+  }
+  return `${GPD_SITE_CONFIG.apiBase}/health`;
+}
+
 const GPD_BROWSER_STATE = {
   manifest: null,
   manifestPromise: null,
@@ -683,11 +690,18 @@ function renderExpressionGeneMatch(scorePayload) {
 
 async function checkExpressionApiAvailable() {
   try {
-    await fetchJson(`${GPD_SITE_CONFIG.apiBase}/health`);
+    await fetchJson(getApiHealthUrl());
     return true;
   } catch (error) {
     return false;
   }
+}
+
+function getBundledExpressionUpload(uploadId) {
+  if (!GPD_EXPRESSION_DEMO?.uploads || !uploadId) {
+    return null;
+  }
+  return GPD_EXPRESSION_DEMO.uploads[uploadId] || null;
 }
 
 function getBundledExpressionDemo(programId) {
@@ -791,6 +805,34 @@ function renderExpressionIdlePanels(program = null) {
   );
 }
 
+function renderExpressionScoreFailure(program, message) {
+  document.getElementById("expression-plot").innerHTML = `
+    <div class="plot-placeholder">
+      <strong>${program.program_id} could not be projected</strong>
+      <span>${message}</span>
+    </div>
+  `;
+  document.getElementById("expression-summary").innerHTML = `
+    <div class="info-line placeholder-line">
+      <strong>No score output</strong>
+      <span>The backend did not return a valid score payload for this program.</span>
+    </div>
+  `;
+  document.getElementById("expression-group-summary").innerHTML = `
+    <div class="info-line placeholder-line">
+      <strong>No group summary</strong>
+      <span>Annotation-level program scores could not be computed for this request.</span>
+    </div>
+  `;
+  document.getElementById("expression-gene-match").innerHTML = `
+    <div class="info-line placeholder-line">
+      <strong>No matched genes</strong>
+      <span>Program genes did not produce a valid score payload for the current dataset.</span>
+    </div>
+  `;
+  renderExpressionPlotMeta(null, program);
+}
+
 async function renderExpressionPage() {
   const manifest = await loadBrowserManifest();
   const params = getParams();
@@ -800,6 +842,7 @@ async function renderExpressionPage() {
   let apiAvailable = false;
   let currentDatasetSummary = null;
   let currentScorePayload = null;
+  const defaultBundledUploadId = GPD_EXPRESSION_DEMO?.default_upload_id || null;
 
   const programSelect = document.getElementById("expression-program-select");
   const coordinateSelect = document.getElementById("expression-coordinate-select");
@@ -836,10 +879,83 @@ async function renderExpressionPage() {
     updateUrl("expression", program.program_id);
   }
 
-  function renderDefaultExpressionState(program) {
+  async function runProgramScore({ auto = false } = {}) {
+    if (!currentUploadId) {
+      runStatus.textContent = "Inspect the h5ad file first to obtain an upload ID.";
+      return false;
+    }
+    scoreButton.disabled = true;
+    runStatus.textContent = auto
+      ? `Computing ${currentProgram.program_id} score automatically...`
+      : `Computing ${currentProgram.program_id} score...`;
+    try {
+      const coordinatePreference = coordinateSelect.value === "auto" ? null : coordinateSelect.value;
+      const response = await fetchJson(`${GPD_SITE_CONFIG.apiBase}/expression/score`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          upload_id: currentUploadId,
+          program_id: currentProgram.program_id,
+          coordinate_preference: coordinatePreference
+        })
+      });
+      const payload = response.payload;
+      currentDatasetSummary = payload.dataset_summary;
+      currentScorePayload = payload;
+      renderExpressionHeroState(currentProgram, currentDatasetSummary, currentScorePayload);
+      renderExpressionDemoNote(
+        currentDatasetSummary.annotation_note
+          || `Projection computed for ${currentProgram.program_id} on ${currentDatasetSummary.filename}.`,
+        currentFile ? "live" : "info"
+      );
+      renderExpressionPlotMeta(payload, currentProgram);
+      document.getElementById("expression-plot").innerHTML = buildScoreSvg(payload.plot_payload, currentProgram.program_id);
+      renderExpressionDatasetInfo(payload.dataset_summary);
+      renderExpressionScoreSummary(payload);
+      renderExpressionGroupSummary(payload);
+      renderExpressionGeneMatch(payload);
+      uploadStatus.innerHTML = currentFile
+        ? `Live dataset <code>${currentDatasetSummary.filename}</code> is active. Program changes now recompute automatically.`
+        : `Bundled demo dataset <code>${currentDatasetSummary.filename}</code> is active. Program changes now recompute automatically.`;
+      runStatus.textContent = `${currentProgram.program_id} score computed on ${payload.dataset_summary.selected_coordinate}. ${payload.plot_payload.downsampled ? "Plot points were downsampled for UI rendering." : "All returned points are displayed."}`;
+      return true;
+    } catch (error) {
+      currentScorePayload = null;
+      renderExpressionScoreFailure(currentProgram, error.message);
+      runStatus.textContent = `Program score failed: ${error.message}`;
+      return false;
+    } finally {
+      scoreButton.disabled = !apiAvailable || !currentUploadId;
+    }
+  }
+
+  async function renderDefaultExpressionState(program) {
+    const defaultUpload = getBundledExpressionUpload(defaultBundledUploadId);
+    if (apiAvailable && defaultBundledUploadId && defaultUpload?.inspect) {
+      currentUploadId = defaultBundledUploadId;
+      currentDatasetSummary = defaultUpload.inspect;
+      currentScorePayload = null;
+      renderExpressionHeroState(program, currentDatasetSummary, null);
+      renderExpressionDemoNote(
+        defaultUpload.inspect.annotation_note
+          || `Bundled demo dataset ${defaultUpload.inspect.filename} is attached and ready for automatic scoring.`,
+        "info"
+      );
+      renderExpressionDatasetInfo(defaultUpload.inspect);
+      renderExpressionPlotMeta(null, program);
+      renderExpressionGroupSummary({ annotation_score_summary: [] });
+      renderExpressionGeneMatch({ gene_match: { matched_genes: [] } });
+      uploadStatus.innerHTML = `Bundled demo dataset <code>${textOrFallback(defaultUpload.inspect.filename)}</code> is attached. Switching programs will trigger a fresh backend score.`;
+      await runProgramScore({ auto: true });
+      return;
+    }
+
     const renderedDemo = renderBundledExpressionDemo(program);
     if (renderedDemo) {
       const demo = getBundledExpressionDemo(program.program_id);
+      currentUploadId = demo?.upload_id || null;
       currentDatasetSummary = demo?.payload?.dataset_summary || null;
       currentScorePayload = demo?.payload || null;
       if (!apiAvailable) {
@@ -848,6 +964,8 @@ async function renderExpressionPage() {
       }
       return;
     }
+
+    currentUploadId = null;
     currentDatasetSummary = null;
     currentScorePayload = null;
     renderExpressionIdlePanels(program);
@@ -885,8 +1003,9 @@ async function renderExpressionPage() {
       renderExpressionDatasetInfo(response.payload);
       renderExpressionGroupSummary({ annotation_score_summary: [] });
       renderExpressionGeneMatch({ gene_match: { matched_genes: [] } });
-      uploadStatus.textContent = `Inspection complete for ${response.payload.filename}. Upload ID: ${response.payload.upload_id}`;
-      runStatus.textContent = "Inspection is ready. Choose a program and run program score.";
+      uploadStatus.textContent = `Inspection complete for ${response.payload.filename}. Program changes now recompute automatically on this upload.`;
+      runStatus.textContent = "Inspection is ready. Running the selected program score automatically...";
+      await runProgramScore({ auto: true });
     } catch (error) {
       scoreButton.disabled = true;
       uploadStatus.textContent = `Inspection failed: ${error.message}`;
@@ -895,51 +1014,9 @@ async function renderExpressionPage() {
     }
   }
 
-  async function runProgramScore() {
-    if (!currentUploadId) {
-      runStatus.textContent = "Inspect the h5ad file first to obtain an upload ID.";
-      return;
-    }
-    scoreButton.disabled = true;
-    runStatus.textContent = `Computing ${currentProgram.program_id} score...`;
-    try {
-      const coordinatePreference = coordinateSelect.value === "auto" ? null : coordinateSelect.value;
-      const response = await fetchJson(`${GPD_SITE_CONFIG.apiBase}/expression/score`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          upload_id: currentUploadId,
-          program_id: currentProgram.program_id,
-          coordinate_preference: coordinatePreference
-        })
-      });
-      const payload = response.payload;
-      currentDatasetSummary = payload.dataset_summary;
-      currentScorePayload = payload;
-      renderExpressionHeroState(currentProgram, currentDatasetSummary, currentScorePayload);
-      renderExpressionDemoNote(
-        currentDatasetSummary.annotation_note
-          || `Live projection computed for ${currentProgram.program_id} on ${currentDatasetSummary.filename}.`,
-        "live"
-      );
-      renderExpressionPlotMeta(payload, currentProgram);
-      document.getElementById("expression-plot").innerHTML = buildScoreSvg(payload.plot_payload, currentProgram.program_id);
-      renderExpressionScoreSummary(payload);
-      renderExpressionGroupSummary(payload);
-      renderExpressionGeneMatch(payload);
-      runStatus.textContent = `${currentProgram.program_id} score computed on ${payload.dataset_summary.selected_coordinate}. ${payload.plot_payload.downsampled ? "Plot points were downsampled for UI rendering." : "All returned points are displayed."}`;
-    } catch (error) {
-      runStatus.textContent = `Program score failed: ${error.message}`;
-    } finally {
-      scoreButton.disabled = false;
-    }
-  }
-
   fileInput.addEventListener("change", (event) => {
     currentFile = event.target.files?.[0] || null;
-    currentUploadId = null;
+    currentUploadId = currentFile ? null : defaultBundledUploadId;
     currentDatasetSummary = null;
     currentScorePayload = null;
     inspectButton.disabled = !apiAvailable;
@@ -962,21 +1039,22 @@ async function renderExpressionPage() {
   });
 
   inspectButton.addEventListener("click", inspectCurrentFile);
-  scoreButton.addEventListener("click", runProgramScore);
-  programSelect.addEventListener("change", (event) => {
+  scoreButton.addEventListener("click", () => runProgramScore({ auto: false }));
+  programSelect.addEventListener("change", async (event) => {
     const selected = findProgramSummary(manifest.programs, event.target.value);
     renderProgramMeta(selected);
     if (currentUploadId) {
-      runStatus.textContent = `Program changed to ${selected.program_id}. Run program score again to update the plot.`;
+      runStatus.textContent = `Program changed to ${selected.program_id}. Recomputing projection automatically...`;
+      await runProgramScore({ auto: true });
     } else if (!currentFile) {
-      renderDefaultExpressionState(selected);
+      await renderDefaultExpressionState(selected);
     }
   });
 
   apiAvailable = await checkExpressionApiAvailable();
   inspectButton.disabled = !apiAvailable;
   renderProgramMeta(currentProgram);
-  renderDefaultExpressionState(currentProgram);
+  await renderDefaultExpressionState(currentProgram);
 }
 
 async function renderGwasPage() {
