@@ -9,6 +9,7 @@ Keep it short, rule-based, and stable. Do not turn it into a task log, meeting n
 - Keep the repository Add_26-first: new figure-redesign work should attach to `src/Add_26/Fig_*`, while `src/Fig_*`, `src/old/`, and `src/demo/` remain reference layers.
 - Treat Add_26 outputs as four-way separated contracts: figures in `figures/Add_26/`, reports in `reports/Add_26/`, final result tables in `results/Add_26/`, and reusable intermediate data in `data/Add_26/`.
 - Treat the project as a data-analysis and visualization revision repository, not as a software-product or algorithm-development repository.
+- Treat `web_design/` as a self-contained website subproject for the new multi-page resource site; keep its docs, site assets, backend stubs, data roots, scripts, and archives inside `web_design/`.
 - Prefer script-first, readable, linear workflows over heavy abstraction or framework-style wrapping.
 - Keep R as the default language; use Python only when existing AnnData, Scanpy, spatial, or server-side workflows make it the clearer choice.
 - Design new scripts so they remain Linux-safe where practical and do not depend on macOS-only absolute paths.
@@ -18,6 +19,7 @@ Keep it short, rule-based, and stable. Do not turn it into a task log, meeting n
 - Never overwrite raw inputs; any derived or temporary tables belong in Add_26 output directories with explicit new filenames.
 - Treat figure iteration as an evidence-driven review loop: inspect current outputs, summarize visible failures, then change code. Do not use random style churn as a substitute for design reasoning.
 - Keep durable review knowledge in formal contract files, not in private chat archives. If an exploratory discussion changes how figures should be reviewed, validated, or delivered, distill that rule into the repository docs before treating the discussion file as disposable.
+- When the active task is website-facing, read the root contracts first and then defer to `web_design/AGENT.md`, `web_design/MEMORY.md`, and `web_design/docs/` as the local contract layer.
 
 ## Documentation Style
 

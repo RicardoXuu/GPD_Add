@@ -1,0 +1,9 @@
+data/uploads/*
+!data/uploads/.gitkeep
+!data/uploads/analysis/
+!data/uploads/analysis/.gitkeep
+
+data/reference/expression/raw/*.gz
+data/reference/expression/processed/
+
+dist/

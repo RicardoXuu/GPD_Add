@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Program Disease Viewer</title>
+  <link rel="stylesheet" href="assets/css/site.css">
+  <script defer src="assets/data/browser/browser_manifest.js"></script>
+  <script defer src="assets/data/disease/disease_reference.js"></script>
+  <script defer src="assets/js/site.js"></script>
+</head>
+<body data-page="gwas">
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">GPD</span>
+        <span class="brand-copy">
+          <strong>Gene Program Dictionary</strong>
+          <small>Human cells and tissues</small>
+        </span>
+      </a>
+      <nav class="top-nav" aria-label="Primary">
+        <a data-nav="home" href="index.html">Home</a>
+        <a data-nav="browser" href="browser.html">Display</a>
+        <a data-nav="expression" href="expression.html">Expression</a>
+        <a data-nav="gwas" href="gwas.html">Disease</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="page-hero">
+        <div class="hero-copy-tight">
+          <p class="eyebrow">Disease page</p>
+          <h1>Program disease association</h1>
+          <p class="lead">
+            Browse Fig5-derived program-trait associations in a simplified program-first browse and detail layout.
+          </p>
+          <div class="cta-row compact-cta">
+            <a class="mini-link" href="browser.html?program=M0001">Back to display</a>
+            <a class="mini-link" href="expression.html?program=M0001">Go to expression</a>
+          </div>
+        </div>
+        <div id="gwas-context-ribbon" class="context-ribbon"></div>
+      </section>
+
+      <section class="workspace-grid gwas-grid">
+        <article class="surface-card">
+          <div class="section-head compact-head">
+            <div>
+              <p class="eyebrow">Selection</p>
+              <h2>Program</h2>
+            </div>
+          </div>
+
+          <div class="form-stack">
+            <label class="field-label" for="gwas-program-select">Program</label>
+            <select id="gwas-program-select" class="select-field"></select>
+
+            <label class="field-label" for="gwas-system-select">System</label>
+            <select id="gwas-system-select" class="select-field">
+              <option value="all">All systems</option>
+            </select>
+          </div>
+
+          <div id="gwas-cross-links" class="cross-link-strip"></div>
+        </article>
+
+        <article class="surface-card">
+          <div class="section-head compact-head">
+            <div>
+              <p class="eyebrow">Trait list</p>
+              <h2 id="gwas-program-title">Trait associations</h2>
+            </div>
+          </div>
+          <div id="gwas-trait-list" class="trait-list"></div>
+        </article>
+
+        <article class="surface-card">
+          <div class="section-head compact-head">
+            <div>
+              <p class="eyebrow">Selected trait</p>
+              <h2>Association detail</h2>
+            </div>
+          </div>
+          <div id="gwas-detail" class="detail-note"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

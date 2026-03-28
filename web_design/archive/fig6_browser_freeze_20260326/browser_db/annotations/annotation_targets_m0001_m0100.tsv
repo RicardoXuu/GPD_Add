@@ -1,0 +1,101 @@
+program_id	display_program_id	status	annotation	category	cell_type_group
+M0001	M0001	annotated	Translation	Shared	Shared / state
+M0002	M0002	pending	IEG (immediate early genes, FOS-JUNB)	Shared	Shared / state
+M0003	M0003	pending	Cell cycle - G2M	Shared	Shared / state
+M0004	M0004	pending	Cell cycle - S phase	Shared	Shared / state
+M0005	M0005	pending	Type I interferon response	Shared	Shared / state
+M0006	M0006	pending	Cytotoxic (NK cell / CD8-EM)	T/NK	T / NK
+M0007	M0007	pending	Cytoskeleton	Shared	Other / unannotated
+M0008	M0008	pending	Endoplasmic reticulum	Shared	Other / unannotated
+M0009	M0009	pending	M2 macrophage	macrophage	Myeloid / microglia
+M0010	M0010	pending	Protein folding	Shared	Other / unannotated
+M0011	M0011	annotated	B cell	B	B / plasma
+M0012	M0012	pending	RNA processing (MALAT1)	Shared	Other / unannotated
+M0013	M0013	pending	CD14+ monocyte (classical monocyte)	monocyte	Myeloid / microglia
+M0014	M0014	pending	Cholesterol biosynthesis	Shared	Other / unannotated
+M0015	M0015	pending	Plasmablast / plasma cell	B	B / plasma
+M0016	M0016	pending	Cell cycle - late S phase (chromatin genes)	Shared	Shared / state
+M0017	M0017	pending	Cytoskeleton	Shared	Other / unannotated
+M0018	M0018	pending	Smooth muscle cell	mural	Stromal
+M0019	M0019	pending	pDC	dc	Myeloid / microglia
+M0020	M0020	pending	-	other	Other / unannotated
+M0021	M0021	pending	cDC2	dc	Myeloid / microglia
+M0022	M0022	pending	MHC II	Shared	Other / unannotated
+M0023	M0023	pending	MHC I	Shared	Other / unannotated
+M0024	M0024	pending	Mitochodrion	Shared	Other / unannotated
+M0025	M0025	pending	Mitochodrion	Shared	Other / unannotated
+M0026	M0026	pending	T cell	T/NK	T / NK
+M0027	M0027	pending	Inflammatory response (NFKB)	Shared	Other / unannotated
+M0028	M0028	pending	Glycolysis	Shared	Other / unannotated
+M0029	M0029	pending	Mast cell	myeloid	T / NK
+M0030	M0030	pending	Platelet	platelet	Erythroid / megakaryocyte
+M0031	M0031	pending	EC Lymphatic	endothelial	Endothelial
+M0032	M0032	pending	CD14-CD16+ monocyte (non-classical monocyte)	monocyte	Myeloid / microglia
+M0033	M0033	pending	Myofibroblast	fibroblast	Stromal
+M0034	M0034	pending	Treg	T/NK	T / NK
+M0035	M0035	pending	B cell	B	B / plasma
+M0036	M0036	pending	Inflammatory response (NFKB)	Shared	Other / unannotated
+M0037	M0037	pending	CD8 T_EM	T/NK	T / NK
+M0038	M0038	pending	Fibroblast	fibroblast	Stromal
+M0039	M0039	pending	cDC1	dc	Myeloid / microglia
+M0040	M0040	pending	DNA damage reponse	Shared	Other / unannotated
+M0041	M0041	pending	CD8 T_RM	T/NK	T / NK
+M0042	M0042	pending	NK cell	T/NK	T / NK
+M0043	M0043	pending	Microglia	macrophage	Myeloid / microglia
+M0044	M0044	pending	Pericytes	mural	Stromal
+M0045	M0045	pending	Type II interferon responses	Shared	Shared / state
+M0046	M0046	pending	CD56dim NK cell / T_EMRA	T/NK	T / NK
+M0047	M0047	pending	Erythrocyte	hematopoietic	Erythroid / megakaryocyte
+M0048	M0048	pending	Intermediate monocyte	monocyte	Myeloid / microglia
+M0049	M0049	pending	TREM2 macrophage	macrophage	Myeloid / microglia
+M0050	M0050	pending	small nuclear RNAs	Shared	Other / unannotated
+M0051	M0051	pending	Cerebral endothelium	endothelial	Endothelial
+M0052	M0052	pending	Y-linked genes	Shared	T / NK
+M0053	M0053	pending	tRNA aminoacylation	Shared	Other / unannotated
+M0054	M0054	pending	IEG2 (NR4A)	Shared	Shared / state
+M0055	M0055	pending	Oligodendrocyte (6f7fd0f)	oligodendrocyte	Glia
+M0056	M0056	pending	Ciliated cell	ciliated	Other / unannotated
+M0057	M0057	pending	CD8 T_naive (cd2f23c)	T/NK	T / NK
+M0058	M0058	pending	VLMC (c2876b1)	mural	Stromal
+M0059	M0059	pending	Astrocyte (c2876b1)	astrocyte	Glia
+M0060	M0060	pending	OPC (6f7fd0f)	oligodendrocyte	Glia
+M0061	M0061	pending	CD4 T (cd2f23c)	T/NK	T / NK
+M0062	M0062	pending	Neuronal (d4e69e01)	neuron	Neuron
+M0063	M0063	pending	CD4 naïve T/ CD8 naïve T (cd2f23c)	T/NK	T / NK
+M0064	M0064	pending	EC venous	endothelial	Endothelial
+M0065	M0065	pending	Endothelial cell	endothelial	Endothelial
+M0066	M0066	pending	Mitochodrion (pan neuron)	Shared	Neuron
+M0067	M0067	pending	Astro_3/Astro_4 (6f7fd0f)	astrocyte	Glia
+M0068	M0068	pending	adventitial fibroblast (9f22262)	fibroblast	Stromal
+M0069	M0069	pending	Ciliated cell	ciliated	Other / unannotated
+M0070	M0070	pending	PV3 (0ba636a)	mural	Stromal
+M0071	M0071	pending	EC5_art	endothelial	Endothelial
+M0072	M0072	pending	Nucleosome	Shared	Other / unannotated
+M0073	M0073	pending	memory B cell	B	B / plasma
+M0074	M0074	pending	FMB/DB2 (d6505c8)	neuron-eye	Neuron
+M0075	M0075	pending	Oligo1/Oligo2 (6f7fd0f)	oligodendrocyte	Glia
+M0076	M0076	pending	MAIT	T/NK	T / NK
+M0077	M0077	pending	Oligodendrocyte (56c4912)	oligodendrocyte	Glia
+M0078	M0078	pending	Epithelial (0ba636a)	epithelial	Epithelial
+M0079	M0079	pending	mRegDC	dc	Myeloid / microglia
+M0080	M0080	pending	Rod (d6505c8)	neuron-eye	Neuron
+M0081	M0081	pending	Igλ plasma cell	B	B / plasma
+M0082	M0082	pending	VLMC (c2876b1)	mural	Stromal
+M0083	M0083	pending	Vip (c2876b1)	neuron	Neuron
+M0084	M0084	pending	CD56bright NK cell	T/NK	T / NK
+M0085	M0085	pending	RNA processing	Shared	Other / unannotated
+M0086	M0086	pending	DB4a (d6505c8)	neuron-eye	Neuron
+M0087	M0087	pending	IMB (d6505c8)	neuron-eye	Neuron
+M0088	M0088	pending	Inflammatory response (IFNG-CCL4)	Shared	Shared / state
+M0089	M0089	pending	ML_Cone/S_Cone (d6505c8)	neuron-eye	Neuron
+M0090	M0090	pending	RNA splicing	Shared	Other / unannotated
+M0091	M0091	pending	H1/H2 (d6505c8)	neuron-eye	Neuron
+M0092	M0092	pending	Lamp5/Lamp5 Lhx6 (c2876b1)	neuron	Neuron
+M0093	M0093	pending	Oligodendrocyte	oligodendrocyte	Glia
+M0094	M0094	pending	DB2/DB3b (d6505c8)	neuron-eye	Neuron
+M0095	M0095	pending	Fibroblast	fibroblast	Stromal
+M0096	M0096	pending	PSGs	other	Other / unannotated
+M0097	M0097	pending	All/All* (d6505c8)	neuron-eye	Neuron
+M0098	M0098	pending	Mitochondria	Shared	Other / unannotated
+M0099	M0099	pending	MG (d6505c8)	glial	Glia
+M0100	M0100	pending	Bipolar (partial) (d6505c8)	neuron-eye	Neuron

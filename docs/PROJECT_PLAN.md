@@ -84,6 +84,18 @@
 - 共享但重复出现的轻量辅助函数，可谨慎放入 `src/Add_26` 下的局部 helper 脚本，但要避免形成过度封装的框架。
 - 输出图放在 `figures/`，图源数据或统计表放在 `results/`，说明性文档放在 `docs/` 或 `reports/`。
 
+### 5.1 Website Expansion Boundary
+
+- 基于 Fig 6 原型扩展出来的多页面网站，不再继续堆叠在 `src/Add_26/Fig_6/browser` 内实现。
+- 新的网站工程统一落在仓库根目录 `web_design/`，并维持独立的：
+  - 前端 `site/`
+  - 后端 `backend/`
+  - 文档 `docs/`
+  - 数据 `data/`
+  - 归档 `archive/`
+  - 打包脚本 `scripts/`
+- `src/Add_26/Fig_6` 保留为 Fig 6 论文资源浏览器与其数据构建链，不作为多页面网站的唯一主入口。
+
 ## 6. Detailed Design Docs
 
 为降低后续 AI 对话的启动成本，当前项目新增一层设计规格文档：
@@ -227,6 +239,17 @@
   - 必要时的交互或高清补充版本
 - 以 `Fig 6` 为资源交付入口，补齐可直接打开的 program / module 浏览原型与示例查询界面。
 - 让 `docs/designs/Fig_*.md` 与实际产出路径保持一致，供后续新 AI 会话快速接管。
+
+### Phase 5: Website Expansion
+
+- 以当前 Fig 6 浏览器为冻结基线，在 `web_design/` 中重构多页面网站。
+- 首批页面固定为：
+  - 首页
+  - GPD 浏览与展示页
+  - 上传表达矩阵并查看 program expression 页
+  - GWAS program-trait 浏览页
+- 页面之间必须共享导航、术语和跨页面 deep link。
+- 上传表达矩阵的计算后端优先采用 Python，并显式管理上传、缓存、派生结果和导出目录。
 
 ## 10. Done Definition
 

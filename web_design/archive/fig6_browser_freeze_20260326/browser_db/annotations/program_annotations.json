@@ -1,0 +1,3063 @@
+{
+  "schema_version": "2026-03-26",
+  "generated_at": "2026-03-26 21:07",
+  "records": [
+    {
+      "program_id": "M0001",
+      "provider": "openrouter",
+      "provider_label": "OpenRouter",
+      "model": "minimax/minimax-m2.7",
+      "generated_at": "2026-03-26 20:49",
+      "confidence_level": "High",
+      "program_mode": "mixed",
+      "prompt_context": {
+        "annotation": "Translation",
+        "category": "Shared",
+        "cell_type_group": "Shared / state",
+        "module_count": 1974,
+        "network_count": 1663,
+        "program_size": 417,
+        "tissue_distribution": [
+          {
+            "tissue": "blood",
+            "count": 577
+          },
+          {
+            "tissue": "; brain",
+            "count": 313
+          },
+          {
+            "tissue": "; lung",
+            "count": 152
+          },
+          {
+            "tissue": "; eye",
+            "count": 117
+          },
+          {
+            "tissue": "; breast",
+            "count": 105
+          },
+          {
+            "tissue": "; reproduction",
+            "count": 89
+          },
+          {
+            "tissue": "; gut",
+            "count": 85
+          },
+          {
+            "tissue": "; mix",
+            "count": 61
+          },
+          {
+            "tissue": "; kidney",
+            "count": 55
+          },
+          {
+            "tissue": "; thymus",
+            "count": 47
+          }
+        ],
+        "genes": [
+          {
+            "symbol": "RPL11",
+            "rank": 1,
+            "sample_num": 1613,
+            "degree": 73621
+          },
+          {
+            "symbol": "RPL32",
+            "rank": 2,
+            "sample_num": 1598,
+            "degree": 80958
+          },
+          {
+            "symbol": "RPS23",
+            "rank": 3,
+            "sample_num": 1594,
+            "degree": 76405
+          },
+          {
+            "symbol": "RPLP1",
+            "rank": 4,
+            "sample_num": 1591,
+            "degree": 68178
+          },
+          {
+            "symbol": "RPS14",
+            "rank": 5,
+            "sample_num": 1588,
+            "degree": 73138
+          },
+          {
+            "symbol": "RPL19",
+            "rank": 6,
+            "sample_num": 1583,
+            "degree": 73480
+          },
+          {
+            "symbol": "RPS12",
+            "rank": 7,
+            "sample_num": 1581,
+            "degree": 78871
+          },
+          {
+            "symbol": "RPS27A",
+            "rank": 8,
+            "sample_num": 1578,
+            "degree": 72940
+          },
+          {
+            "symbol": "RPS6",
+            "rank": 9,
+            "sample_num": 1576,
+            "degree": 70838
+          },
+          {
+            "symbol": "RPS3",
+            "rank": 10,
+            "sample_num": 1576,
+            "degree": 68228
+          },
+          {
+            "symbol": "RPS8",
+            "rank": 11,
+            "sample_num": 1575,
+            "degree": 72693
+          },
+          {
+            "symbol": "RPL35A",
+            "rank": 12,
+            "sample_num": 1566,
+            "degree": 64261
+          },
+          {
+            "symbol": "RPS4X",
+            "rank": 13,
+            "sample_num": 1564,
+            "degree": 68430
+          },
+          {
+            "symbol": "RPL8",
+            "rank": 14,
+            "sample_num": 1563,
+            "degree": 56285
+          },
+          {
+            "symbol": "RPL13",
+            "rank": 15,
+            "sample_num": 1562,
+            "degree": 78067
+          },
+          {
+            "symbol": "RPS24",
+            "rank": 16,
+            "sample_num": 1551,
+            "degree": 60048
+          },
+          {
+            "symbol": "RPS15",
+            "rank": 17,
+            "sample_num": 1546,
+            "degree": 62467
+          },
+          {
+            "symbol": "RPL30",
+            "rank": 18,
+            "sample_num": 1545,
+            "degree": 67527
+          },
+          {
+            "symbol": "RPL34",
+            "rank": 19,
+            "sample_num": 1540,
+            "degree": 68237
+          },
+          {
+            "symbol": "RPS13",
+            "rank": 20,
+            "sample_num": 1534,
+            "degree": 62725
+          },
+          {
+            "symbol": "RPL10",
+            "rank": 21,
+            "sample_num": 1532,
+            "degree": 72585
+          },
+          {
+            "symbol": "RPL28",
+            "rank": 22,
+            "sample_num": 1532,
+            "degree": 60151
+          },
+          {
+            "symbol": "RPL14",
+            "rank": 23,
+            "sample_num": 1524,
+            "degree": 56982
+          },
+          {
+            "symbol": "RPL37A",
+            "rank": 24,
+            "sample_num": 1523,
+            "degree": 59280
+          },
+          {
+            "symbol": "RPL18",
+            "rank": 25,
+            "sample_num": 1520,
+            "degree": 58777
+          },
+          {
+            "symbol": "RPS7",
+            "rank": 26,
+            "sample_num": 1513,
+            "degree": 57097
+          },
+          {
+            "symbol": "RPL29",
+            "rank": 27,
+            "sample_num": 1505,
+            "degree": 58926
+          },
+          {
+            "symbol": "RPLP2",
+            "rank": 28,
+            "sample_num": 1504,
+            "degree": 55646
+          },
+          {
+            "symbol": "RPL23A",
+            "rank": 29,
+            "sample_num": 1502,
+            "degree": 58733
+          },
+          {
+            "symbol": "RPL36",
+            "rank": 30,
+            "sample_num": 1492,
+            "degree": 52072
+          },
+          {
+            "symbol": "RPL3",
+            "rank": 31,
+            "sample_num": 1488,
+            "degree": 63486
+          },
+          {
+            "symbol": "FAU",
+            "rank": 32,
+            "sample_num": 1488,
+            "degree": 46873
+          },
+          {
+            "symbol": "RPS16",
+            "rank": 33,
+            "sample_num": 1486,
+            "degree": 55105
+          },
+          {
+            "symbol": "RPL35",
+            "rank": 34,
+            "sample_num": 1486,
+            "degree": 45807
+          },
+          {
+            "symbol": "RPS27",
+            "rank": 35,
+            "sample_num": 1484,
+            "degree": 65518
+          },
+          {
+            "symbol": "RPL37",
+            "rank": 36,
+            "sample_num": 1483,
+            "degree": 59680
+          },
+          {
+            "symbol": "RPS15A",
+            "rank": 37,
+            "sample_num": 1481,
+            "degree": 64140
+          },
+          {
+            "symbol": "RPL10A",
+            "rank": 38,
+            "sample_num": 1477,
+            "degree": 55195
+          },
+          {
+            "symbol": "RPS5",
+            "rank": 39,
+            "sample_num": 1472,
+            "degree": 51542
+          },
+          {
+            "symbol": "TPT1",
+            "rank": 40,
+            "sample_num": 1465,
+            "degree": 53924
+          },
+          {
+            "symbol": "RPS3A",
+            "rank": 41,
+            "sample_num": 1459,
+            "degree": 66976
+          },
+          {
+            "symbol": "RPL18A",
+            "rank": 42,
+            "sample_num": 1454,
+            "degree": 64135
+          },
+          {
+            "symbol": "RPL6",
+            "rank": 43,
+            "sample_num": 1454,
+            "degree": 53405
+          },
+          {
+            "symbol": "RPL24",
+            "rank": 44,
+            "sample_num": 1453,
+            "degree": 50588
+          },
+          {
+            "symbol": "RPL7A",
+            "rank": 45,
+            "sample_num": 1451,
+            "degree": 59573
+          },
+          {
+            "symbol": "RPL13A",
+            "rank": 46,
+            "sample_num": 1450,
+            "degree": 59327
+          },
+          {
+            "symbol": "RPS9",
+            "rank": 47,
+            "sample_num": 1450,
+            "degree": 49287
+          },
+          {
+            "symbol": "RPL21",
+            "rank": 48,
+            "sample_num": 1447,
+            "degree": 54433
+          },
+          {
+            "symbol": "RPL12",
+            "rank": 49,
+            "sample_num": 1446,
+            "degree": 58536
+          },
+          {
+            "symbol": "RPL15",
+            "rank": 50,
+            "sample_num": 1446,
+            "degree": 51329
+          }
+        ],
+        "hub_genes": [
+          {
+            "symbol": "RPS18",
+            "rank": 52,
+            "sample_num": 1439,
+            "degree": 70293
+          },
+          {
+            "symbol": "RPL26",
+            "rank": 57,
+            "sample_num": 1415,
+            "degree": 63255
+          },
+          {
+            "symbol": "EEF1A1",
+            "rank": 68,
+            "sample_num": 1325,
+            "degree": 63200
+          },
+          {
+            "symbol": "RPL41",
+            "rank": 60,
+            "sample_num": 1397,
+            "degree": 59109
+          },
+          {
+            "symbol": "RPL9",
+            "rank": 59,
+            "sample_num": 1410,
+            "degree": 57175
+          },
+          {
+            "symbol": "RPS25",
+            "rank": 53,
+            "sample_num": 1438,
+            "degree": 55778
+          },
+          {
+            "symbol": "RPS19",
+            "rank": 65,
+            "sample_num": 1353,
+            "degree": 55057
+          },
+          {
+            "symbol": "RPS28",
+            "rank": 54,
+            "sample_num": 1433,
+            "degree": 54425
+          },
+          {
+            "symbol": "RPS2",
+            "rank": 73,
+            "sample_num": 1292,
+            "degree": 52259
+          },
+          {
+            "symbol": "RPL5",
+            "rank": 61,
+            "sample_num": 1395,
+            "degree": 51875
+          },
+          {
+            "symbol": "RPL39",
+            "rank": 64,
+            "sample_num": 1354,
+            "degree": 49761
+          },
+          {
+            "symbol": "RPL27A",
+            "rank": 51,
+            "sample_num": 1443,
+            "degree": 46865
+          },
+          {
+            "symbol": "RPS21",
+            "rank": 62,
+            "sample_num": 1376,
+            "degree": 46554
+          },
+          {
+            "symbol": "RPL7",
+            "rank": 63,
+            "sample_num": 1375,
+            "degree": 45623
+          },
+          {
+            "symbol": "RPL38",
+            "rank": 55,
+            "sample_num": 1430,
+            "degree": 42982
+          }
+        ],
+        "module_contexts": [
+          {
+            "module_id": "N0298_M1",
+            "dataset_key": "N0298",
+            "tissue": "brain",
+            "disease": "normal",
+            "module_size": 476,
+            "top_genes": [
+              "FTH1",
+              "GAPDH",
+              "PTGDS",
+              "FTL",
+              "CRYAB",
+              "DBNDD2"
+            ]
+          },
+          {
+            "module_id": "N1141_M4",
+            "dataset_key": "N1141",
+            "tissue": "heart",
+            "disease": "atrial fibrillation",
+            "module_size": 422,
+            "top_genes": [
+              "MB",
+              "CRYAB",
+              "RPL37A",
+              "RPLP1",
+              "UQCRB",
+              "GAPDH"
+            ]
+          },
+          {
+            "module_id": "N1530_M1",
+            "dataset_key": "N1530",
+            "tissue": "brain",
+            "disease": "opiate dependence",
+            "module_size": 414,
+            "top_genes": [
+              "PLP1",
+              "FTH1",
+              "CNP",
+              "FTL",
+              "PTMA",
+              "DBNDD2"
+            ]
+          },
+          {
+            "module_id": "N0249_M3",
+            "dataset_key": "N0249",
+            "tissue": "brain",
+            "disease": "normal",
+            "module_size": 380,
+            "top_genes": [
+              "FTH1",
+              "DBNDD2",
+              "PTGDS",
+              "FTL",
+              "GAPDH",
+              "PTMA"
+            ]
+          },
+          {
+            "module_id": "N1774_M5",
+            "dataset_key": "N1774",
+            "tissue": "reproduction",
+            "disease": "normal",
+            "module_size": 353,
+            "top_genes": [
+              "S100A6",
+              "TAGLN",
+              "FTH1",
+              "LGALS1",
+              "TMSB4X",
+              "TPT1"
+            ]
+          },
+          {
+            "module_id": "N0971_M1",
+            "dataset_key": "N0971",
+            "tissue": "lung",
+            "disease": "pulmonary fibrosis",
+            "module_size": 334,
+            "top_genes": [
+              "EEF1A1",
+              "RPL18A",
+              "RPL26",
+              "RPS14",
+              "RPS23",
+              "RPL32"
+            ]
+          },
+          {
+            "module_id": "N0687_M5",
+            "dataset_key": "N0687",
+            "tissue": "eye",
+            "disease": "normal",
+            "module_size": 280,
+            "top_genes": [
+              "EEF1A1",
+              "MT-ND2",
+              "RPL3",
+              "NRL",
+              "PDE6H",
+              "FTH1"
+            ]
+          },
+          {
+            "module_id": "N0965_M4",
+            "dataset_key": "N0965",
+            "tissue": "adipose",
+            "disease": "normal",
+            "module_size": 209,
+            "top_genes": [
+              "LGALS1",
+              "RPS14",
+              "RPS4X",
+              "RPS18",
+              "RPS15",
+              "RPL19"
+            ]
+          },
+          {
+            "module_id": "N0889_M6",
+            "dataset_key": "N0889",
+            "tissue": "gut",
+            "disease": "normal",
+            "module_size": 198,
+            "top_genes": [
+              "EEF1A1",
+              "RPSA",
+              "RACK1",
+              "RPL5",
+              "EIF3E",
+              "ACTG1"
+            ]
+          },
+          {
+            "module_id": "N1436_M6",
+            "dataset_key": "N1436",
+            "tissue": "yolk sac",
+            "disease": "normal",
+            "module_size": 194,
+            "top_genes": [
+              "RPS10",
+              "RPS17",
+              "NDUFB8",
+              "ATP5ME",
+              "RPS29",
+              "PSMA2"
+            ]
+          },
+          {
+            "module_id": "N0856_M1",
+            "dataset_key": "N0856",
+            "tissue": "pancreas",
+            "disease": "normal",
+            "module_size": 193,
+            "top_genes": [
+              "RPS28",
+              "RPL9",
+              "RPL13A",
+              "RPL41",
+              "RPS15A",
+              "RPL34"
+            ]
+          },
+          {
+            "module_id": "N0020_M5",
+            "dataset_key": "N0020",
+            "tissue": "blood",
+            "disease": "COVID-19",
+            "module_size": 191,
+            "top_genes": [
+              "RPS2",
+              "RPS29",
+              "RPL37",
+              "RPS27",
+              "RPS21",
+              "PNRC1"
+            ]
+          }
+        ]
+      },
+      "pipeline_trace": {
+        "schema_version": "2026-03-26",
+        "validator_requested_revision": true,
+        "stages": [
+          {
+            "name": "evidence",
+            "status": "completed"
+          },
+          {
+            "name": "hypotheses",
+            "status": "completed"
+          },
+          {
+            "name": "validation",
+            "status": "completed"
+          },
+          {
+            "name": "refinement",
+            "status": "completed"
+          },
+          {
+            "name": "report",
+            "status": "completed"
+          }
+        ]
+      },
+      "stage_outputs": {
+        "evidence": {
+          "program_mode_candidates": [
+            {
+              "mode": "mixed",
+              "confidence": "High",
+              "reason": "Top 50 genes are exclusively ribosomal proteins (RPL, RPS families) and translation elongation factors. Frequencies >85% across 1663 networks indicate near-universal expression. This is the strongest possible evidence for a core cellular process rather than cell identity."
+            },
+            {
+              "mode": "mixed",
+              "confidence": "Low",
+              "reason": "Ribosomal programs can correlate with proliferation, but this program lacks cell cycle genes (MKI67, TOP2A, CDK markers) that would support an active proliferation interpretation. High expression is more parsimoniously explained as baseline translational machinery."
+            }
+          ],
+          "identity_markers": [],
+          "process_markers": [
+            {
+              "symbol": "RPL11",
+              "rank": 1,
+              "frequency": 1613,
+              "degree": 73621,
+              "reason": "Ribosomal large subunit protein - part of core translational machinery, universal across eukaryotes."
+            },
+            {
+              "symbol": "RPL32",
+              "rank": 2,
+              "frequency": 1598,
+              "degree": 80958,
+              "reason": "Ribosomal large subunit protein, high connectivity indicates central role in translation network."
+            },
+            {
+              "symbol": "RPS23",
+              "rank": 3,
+              "frequency": 1594,
+              "degree": 76405,
+              "reason": "Ribosomal small subunit protein, conserved translational component."
+            },
+            {
+              "symbol": "RPLP1",
+              "rank": 4,
+              "frequency": 1591,
+              "degree": 68178,
+              "reason": "Ribosomal protein P1, component of the ribosomal stalk essential for translation."
+            },
+            {
+              "symbol": "RPS14",
+              "rank": 5,
+              "frequency": 1588,
+              "degree": 73138,
+              "reason": "Ribosomal small subunit protein, consistent high-frequency expression across tissues."
+            },
+            {
+              "symbol": "EEF1A1",
+              "rank": 68,
+              "frequency": 1325,
+              "degree": 63200,
+              "reason": "Elongation factor 1-alpha - central to protein synthesis; high degree indicates hub role in translation network."
+            }
+          ],
+          "state_markers": [],
+          "developmental_markers": [],
+          "generic_or_housekeeping": [
+            {
+              "symbol": "FAU",
+              "rank": 32,
+              "frequency": 1488,
+              "degree": 46873,
+              "reason": "Fusion of ribosomal protein S6 and ubiquitin; used as housekeeping gene in many studies."
+            },
+            {
+              "symbol": "TPT1",
+              "rank": 40,
+              "frequency": 1465,
+              "degree": 53924,
+              "reason": "Translationally controlled tumor protein; often used as housekeeping control, involved in calcium binding and ribosome stabilization."
+            }
+          ],
+          "context_summary": "M0001 represents a core ribosomal/translation program with 417 genes dominated by ribosomal proteins (RPL and RPS families) and translation elongation machinery. The program appears in 1663 networks across diverse tissues (blood, brain, lung, eye, breast, gut, kidney, thymus, reproductive tissue) and conditions (normal, COVID-19, atrial fibrillation, pulmonary fibrosis, opiate dependence). With 1974 modules containing this program and top gene frequencies exceeding 85%, this is unambiguously a housekeeping program supporting baseline cellular protein synthesis. Representative modules show consistent co-enrichment with GAPDH and other metabolic/housekeeping genes. The existing 'Translation' annotation is strongly supported by the gene content. The 'Shared / state' categorization is appropriate; this is neither a cell identity marker nor a specific stress response, but rather foundational cellular infrastructure shared across all metabolically active cells.",
+          "ambiguity_notes": [
+            "Ribosomal biogenesis can be upregulated in rapidly proliferating cells, but this program lacks explicit cell cycle markers (MKI67, TOP2A, CENPF) that would indicate proliferation state versus baseline housekeeping.",
+            "The high frequency (85-97%) could theoretically indicate either universal baseline expression or coordinated transcriptional activation; however, the absence of stress markers (HSPA1A, DDIT3, FOS) and the presence of diverse tissue contexts support the housekeeping interpretation.",
+            "Some ribosomal proteins (RPL38, RPS19) have documented tissue-specific roles in development, but their co-expression with dozens of other ribosomal genes in this program suggests they are functioning as generic translational components rather than fulfilling tissue-specific developmental roles."
+          ]
+        },
+        "hypotheses": {
+          "possible_interpretations": [
+            {
+              "rank": 1,
+              "title": "Core Translational Machinery (Housekeeping)",
+              "program_mode": "mixed",
+              "confidence": "High",
+              "summary": "M0001 represents a near-universal ribosomal protein synthesis program constituting essential housekeeping cellular infrastructure. With 417 genes dominated by RPL and RPS families plus elongation factors, appearing in 1974 modules across 1663 networks with >85% gene frequency, this program reflects baseline protein synthesis capacity shared across all metabolically active cells rather than cell identity, proliferation state, or specific stress response.",
+              "supporting_genes": [
+                {
+                  "symbol": "RPL11",
+                  "rank": 1,
+                  "frequency": 1613,
+                  "degree": 73621
+                },
+                {
+                  "symbol": "RPL32",
+                  "rank": 2,
+                  "frequency": 1598,
+                  "degree": 80958
+                },
+                {
+                  "symbol": "RPS23",
+                  "rank": 3,
+                  "frequency": 1594,
+                  "degree": 76405
+                },
+                {
+                  "symbol": "RPLP1",
+                  "rank": 4,
+                  "frequency": 1591,
+                  "degree": 68178
+                },
+                {
+                  "symbol": "RPS14",
+                  "rank": 5,
+                  "frequency": 1588,
+                  "degree": 73138
+                },
+                {
+                  "symbol": "EEF1A1",
+                  "rank": 68,
+                  "frequency": 1325,
+                  "degree": 63200
+                },
+                {
+                  "symbol": "FAU",
+                  "rank": 32,
+                  "frequency": 1488,
+                  "degree": 46873
+                },
+                {
+                  "symbol": "TPT1",
+                  "rank": 40,
+                  "frequency": 1465,
+                  "degree": 53924
+                }
+              ],
+              "supporting_evidence": [
+                "Top 50 genes exclusively ribosomal proteins (RPL/RPS families) and translation elongation factors",
+                "Gene frequencies exceeding 85% (1613/1663 networks for RPL11) indicate near-universal expression",
+                "Program present in 1974 modules across diverse tissues (blood 577, brain 313, lung 152, eye 117, breast 105, gut 85, kidney 55, thymus 47) and conditions (normal, COVID-19, atrial fibrillation, pulmonary fibrosis, opiate dependence)",
+                "Hub genes (RPL32 degree 80958, RPS12 degree 78871, RPL13 degree 78067) indicate central network connectivity",
+                "Elongation factor EEF1A1 (rank 68, degree 63200) confirms translational activity focus"
+              ],
+              "counter_evidence": [
+                "Cannot distinguish baseline translation from upregulated translation without additional markers",
+                "Ribosomal biogenesis upregulation is common in proliferation but cell cycle genes (MKI67, TOP2A, CDK1) are absent",
+                "Some ribosomal proteins have documented tissue-specific developmental roles (RPL38, RPS19) but co-expression with dozens of generic ribosomal genes indicates universal translational function rather than specialized roles",
+                "High degree may partially reflect shared co-expression patterns rather than direct physical interactions in translation machinery"
+              ],
+              "cell_type_or_state_implications": [
+                "Applicable to all nucleated eukaryotic cells with protein synthesis capacity",
+                "Not indicative of specific cell identity or subtype",
+                "Cannot distinguish quiescent from actively translating cells without cell cycle or stress marker integration"
+              ],
+              "potential_uses": [
+                "Reference baseline for normalizing expression programs across tissues",
+                "Quality control marker for sample integrity in single-cell experiments",
+                "Background subtraction reference for identifying cell-type-specific programs",
+                "Indicator of metabolic/cellular fitness when suppressed"
+              ]
+            },
+            {
+              "rank": 2,
+              "title": "Active Protein Synthesis State (Heightened Translational Activity)",
+              "program_mode": "state",
+              "confidence": "Low",
+              "summary": "M0001 could theoretically represent a heightened translational state associated with high metabolic activity or cellular stress responses requiring increased protein production. However, the absence of distinguishing markers makes the baseline housekeeping interpretation more parsimonious.",
+              "supporting_genes": [
+                {
+                  "symbol": "RPL32",
+                  "rank": 2,
+                  "frequency": 1598,
+                  "degree": 80958
+                },
+                {
+                  "symbol": "EEF1A1",
+                  "rank": 68,
+                  "frequency": 1325,
+                  "degree": 63200
+                },
+                {
+                  "symbol": "TPT1",
+                  "rank": 40,
+                  "frequency": 1465,
+                  "degree": 53924
+                }
+              ],
+              "supporting_evidence": [
+                "Ribosomal protein expression increases proportionally with translational demand",
+                "TPT1 (translationally controlled tumor protein) is associated with active translation states",
+                "High degree values indicate coordinated network activation rather than random housekeeping expression",
+                "Appears in disease contexts (COVID-19, pulmonary fibrosis, atrial fibrillation) where translational reprogramming occurs",
+                "Some modules show context-specific enrichment patterns suggesting differential activation"
+              ],
+              "counter_evidence": [
+                "Lacks cell cycle genes (MKI67, TOP2A, CENPF, CDK1) that would indicate active proliferation requiring increased translation",
+                "Absence of mTOR pathway markers or eIF4E/eIF4G components specific to translational activation",
+                "No stress markers (HSPA1A, DDIT3, FOS, JUN) indicating translation upregulation as stress response",
+                "No eIF or initiation factor genes that would indicate regulated translational activation"
+              ],
+              "cell_type_or_state_implications": [
+                "Could indicate cells with elevated metabolic/translational activity if validated with additional markers",
+                "Cannot be distinguished from housekeeping baseline with current gene set alone",
+                "Context-specific modules may indicate differential activation across conditions"
+              ],
+              "potential_uses": [
+                "Starting point for integrating translational activity markers to distinguish baseline from activated states",
+                "Combined with cell cycle markers could indicate proliferative state requiring protein synthesis",
+                "Could serve as reference for comparing translational changes under experimental manipulations"
+              ]
+            },
+            {
+              "rank": 3,
+              "title": "Generic Ribosomal Biogenesis Program (Mixed/Context-Dependent)",
+              "program_mode": "mixed",
+              "confidence": "Low",
+              "summary": "M0001 represents the generic ribosomal biogenesis program that serves as a foundational cellular module. While technically accurate to call this 'mixed' due to ribosomal proteins' dual roles in both baseline translation and context-dependent translation regulation, the overwhelming evidence supports a specific shared activity interpretation rather than true biological ambiguity.",
+              "supporting_genes": [
+                {
+                  "symbol": "RPS23",
+                  "rank": 3,
+                  "frequency": 1594,
+                  "degree": 76405
+                },
+                {
+                  "symbol": "RPLP1",
+                  "rank": 4,
+                  "frequency": 1591,
+                  "degree": 68178
+                },
+                {
+                  "symbol": "RPL19",
+                  "rank": 6,
+                  "frequency": 1583,
+                  "degree": 73480
+                },
+                {
+                  "symbol": "RPS12",
+                  "rank": 7,
+                  "frequency": 1581,
+                  "degree": 78871
+                }
+              ],
+              "supporting_evidence": [
+                "Ribosomal proteins have documented extraribosomal functions in some contexts",
+                "RPS19 mutations cause Diamond-Blackfan anemia, demonstrating tissue-specific ribosomal protein roles",
+                "RPL38 knockout affects embryonic development in tissue-specific patterns in mice",
+                "Generic categorization captures potential context-dependent nuances",
+                "Modules from different tissues (brain, lung, eye, blood) show slight variation in co-expressed genes, suggesting tissue-specific modulation"
+              ],
+              "counter_evidence": [
+                "Co-expression with dozens of canonical ribosomal genes in this program indicates primary ribosomal, not extraribosomal, function",
+                "Tissue-specific ribosomal protein roles are rare exceptions, not the rule for this program",
+                "The extreme consistency across 1663 networks suggests universal, not context-specific, function",
+                "Ambiguity note 'conserved translational component' directly contradicts mixed interpretation"
+              ],
+              "cell_type_or_state_implications": [
+                "Cannot be used to identify specific cell types or subtypes",
+                "May reflect general cellular 'health' or metabolic status when compared across conditions",
+                "Not suitable for distinguishing cell states without additional markers"
+              ],
+              "potential_uses": [
+                "Generic categorization not recommended; core translational machinery interpretation is more informative",
+                "Could serve as baseline for detecting condition-specific deviations in translational programs",
+                "May be useful as reference when analyzing ribosomal protein-related diseases (e.g., ribosomopathies)"
+              ]
+            }
+          ],
+          "provisional_best_interpretation": "Core Translational Machinery (Housekeeping) - M0001 unambiguously represents the fundamental ribosomal protein synthesis program essential for baseline cellular protein production. The near-universal gene frequency (>85% across 1663 networks), exclusive ribosomal/translation gene content (RPL/RPS families, EEF1A1), and presence across 1974 modules in diverse tissues (blood, brain, lung, eye, breast, gut, kidney, thymus, reproductive) and conditions (normal and disease) constitute overwhelming evidence that this program reflects shared cellular infrastructure rather than cell identity, specific state, or regulated activity. The existing 'Translation' annotation is strongly validated and should be retained. Categorization as 'shared_activity' is more precise than 'shared/state' because this represents a constitutive process rather than a dynamic cellular state. While ribosomal biogenesis can be upregulated in proliferating or stressed cells, the absence of cell cycle markers (MKI67, TOP2A, CDK1) and stress markers (HSPA1A, DDIT3) in this program, combined with the pervasiveness across diverse conditions, supports the interpretation that this reflects baseline translation capacity. This program is most appropriately used as a reference baseline for normalizing expression data and identifying cell-type-specific programs by subtraction."
+        },
+        "validation": {
+          "supported_points": [
+            "The gene composition is unambiguously ribosomal/translation machinery: top 50 genes are exclusively RPL, RPS families, and EEF1A1",
+            "Gene frequencies (85-97%) across 1663 networks demonstrate near-universal expression across diverse biological contexts",
+            "Presence in 1974 modules across blood, brain, lung, eye, breast, gut, kidney, thymus, and reproductive tissue confirms broad tissue distribution",
+            "Presence in both normal and disease conditions (COVID-19, pulmonary fibrosis, atrial fibrillation, opiate dependence) indicates this is not disease-specific",
+            "High hub gene degrees (RPL32: 80958, RPS12: 78871, RPL13: 78067) confirm central role in the co-expression network",
+            "The existing 'Translation' annotation is strongly validated by gene content alone"
+          ],
+          "overreach_risks": [
+            "Labeling as 'housekeeping' is slightly more specific than the evidence warrants; the data supports 'shared biological activity' but 'housekeeping' implies established functional categorization in the literature not directly proven here",
+            "The interpretation states this 'is neither...a dynamic cellular state' - but the absence of regulatory markers (cell cycle genes, stress markers) only shows it's not a specific regulated STATE, not that it cannot vary in intensity across conditions",
+            "The claim 'cannot distinguish quiescent from actively translating cells' is correct, but the subsequent conclusion that this represents baseline rather than upregulated translation goes beyond the available evidence",
+            "The counter_evidence for rank 3 correctly notes that 'conserved translational component directly contradicts mixed interpretation' - this is good restraint, but the same logic should apply to the baseline vs activated state distinction",
+            "Recommending 'shared_activity' as more precise than 'shared/state' introduces a distinction not explicitly supported by the gene evidence alone"
+          ],
+          "missing_evidence": [
+            "No cell cycle markers to distinguish baseline from proliferation-associated translation",
+            "No stress response markers (HSPA1A, DDIT3, FOS, JUN) to distinguish baseline from stress-induced translation",
+            "No mTOR pathway or eIF initiation factor genes to indicate regulated translational activation",
+            "No quantitative expression level information that would indicate high vs baseline translation activity",
+            "No comparison to known housekeeping gene sets from independent validation studies"
+          ],
+          "ambiguity_notes": [
+            "The 'mixed' mode classification is appropriate: this represents shared biological activity that could exist at varying intensity levels without additional markers to distinguish them",
+            "The distinction between baseline (constitutive) and upregulated translation cannot be resolved from this gene set alone - both interpretations remain biologically plausible",
+            "While the program lacks explicit cell cycle or stress markers, this absence cannot definitively rule out that cells expressing this program at high levels are in an activated translational state",
+            "The 'shared/state' category correctly reflects uncertainty: this is shared infrastructure that could represent either baseline or context-dependent elevated activity",
+            "Ribosomal biogenesis can be contextually regulated (development, stress, proliferation) but this program as captured cannot resolve which mode predominates in any given context"
+          ],
+          "revision_needed": true,
+          "revision_focus": [
+            "Retain 'Translation' as annotation - this is strongly supported",
+            "Retain 'Shared' category - no identity markers are present",
+            "Change interpretation title from 'Core Translational Machinery (Housekeeping)' to 'Core Translational Machinery (Shared Biological Activity)' or 'Ribosomal Protein Synthesis Program' to avoid the more specific 'housekeeping' claim",
+            "Remove the assertion that this 'is not a dynamic cellular state' - rephrase to 'cannot be resolved as a specific regulated cellular state from available markers'",
+            "Acknowledge explicitly that baseline vs elevated translation interpretation is underdetermined by the evidence and represents a conservative limit rather than a proven conclusion"
+          ]
+        },
+        "refinement": {
+          "possible_interpretations": [
+            {
+              "rank": 1,
+              "title": "Core Translational Machinery (Shared Biological Activity)",
+              "program_mode": "activity",
+              "confidence": "High",
+              "summary": "M0001 represents an evolutionarily conserved ribosomal/translation program comprising 417 genes dominated by ribosomal proteins (RPL, RPS families) and translation elongation machinery (EEF1A1). With top gene frequencies exceeding 85% across 1663 networks and representation in 1974 modules spanning 10 tissue types and both normal and disease states, this program reflects foundational cellular infrastructure for protein synthesis. The existing 'Translation' annotation is strongly supported. This cannot be resolved as a specific regulated cellular state from available markers; the evidence is most consistent with shared biological activity supporting basic cellular function.",
+              "supporting_genes": [
+                {
+                  "symbol": "RPL11",
+                  "rank": 1,
+                  "frequency": 1613,
+                  "degree": 73621
+                },
+                {
+                  "symbol": "RPL32",
+                  "rank": 2,
+                  "frequency": 1598,
+                  "degree": 80958
+                },
+                {
+                  "symbol": "RPS23",
+                  "rank": 3,
+                  "frequency": 1594,
+                  "degree": 76405
+                },
+                {
+                  "symbol": "RPLP1",
+                  "rank": 4,
+                  "frequency": 1591,
+                  "degree": 68178
+                },
+                {
+                  "symbol": "RPS14",
+                  "rank": 5,
+                  "frequency": 1588,
+                  "degree": 73138
+                },
+                {
+                  "symbol": "EEF1A1",
+                  "rank": 68,
+                  "frequency": 1325,
+                  "degree": 63200
+                }
+              ],
+              "supporting_evidence": [
+                "Top 50 genes are exclusively ribosomal proteins (RPL, RPS families) and translation elongation factors",
+                "Gene frequencies >85% across networks indicate near-universal expression",
+                "Appears in diverse tissues (blood:577, brain:313, lung:152, eye:117, breast:105, gut:85, kidney:55, thymus:47)",
+                "Present in both normal and disease conditions (COVID-19, atrial fibrillation, pulmonary fibrosis, opiate dependence)",
+                "Representative modules consistently show co-enrichment with translation-related genes"
+              ],
+              "counter_evidence": [
+                "High frequency could theoretically indicate coordinated transcriptional activation rather than baseline expression",
+                "Baseline versus elevated translation cannot be distinguished from this evidence",
+                "Some ribosomal proteins have tissue-specific developmental roles (RPL38, RPS19) but co-expression with dozens of other ribosomal genes suggests generic translational function"
+              ],
+              "cell_type_or_state_implications": [
+                "All metabolically active cells with functional protein synthesis machinery",
+                "Cannot assign to specific cell identity or regulated state",
+                "Shared infrastructure rather than identity marker"
+              ],
+              "potential_uses": [
+                "Reference baseline for normal cellular translation activity",
+                "Quality control for RNA-seq data (housekeeping gene validation)",
+                "Cannot be used as disease or cell-type specific marker"
+              ]
+            },
+            {
+              "rank": 2,
+              "title": "Ribosomal Protein Synthesis Program",
+              "program_mode": "activity",
+              "confidence": "Medium",
+              "summary": "M0001 represents the cellular apparatus dedicated to ribosomal protein synthesis, including both cytosolic ribosomal components (RPS, RPL families) and translational elongation factors. The program lacks cell cycle markers (MKI67, TOP2A, CDK1) that would indicate active proliferation, and lacks stress markers (HSPA1A, DDIT3, FOS) that would indicate perturbed states. This pattern is most consistent with baseline ribosomal biogenesis supporting cellular protein synthesis capacity rather than a specific functional state.",
+              "supporting_genes": [
+                {
+                  "symbol": "RPS6",
+                  "rank": 9,
+                  "frequency": 1576,
+                  "degree": 70838
+                },
+                {
+                  "symbol": "RPL13",
+                  "rank": 15,
+                  "frequency": 1562,
+                  "degree": 78067
+                },
+                {
+                  "symbol": "RPL18",
+                  "rank": 25,
+                  "frequency": 1520,
+                  "degree": 58777
+                },
+                {
+                  "symbol": "RPS3A",
+                  "rank": 41,
+                  "frequency": 1459,
+                  "degree": 66976
+                },
+                {
+                  "symbol": "RPL7A",
+                  "rank": 45,
+                  "frequency": 1451,
+                  "degree": 59573
+                }
+              ],
+              "supporting_evidence": [
+                "Complete representation of both large (RPL) and small (RPS) ribosomal subunits",
+                "Includes ribosomal stalk proteins (RPLP1, RPLP2) essential for translation elongation",
+                "EEF1A1 hub gene indicates active protein synthesis machinery",
+                "Module contexts show consistent co-expression across tissues",
+                "Program size (417 genes) suggests comprehensive coverage of ribosomal biogenesis pathway"
+              ],
+              "counter_evidence": [
+                "Program does not include ribosomal RNA components (only proteins)",
+                "Absence of transcription factors specifically regulating ribosome biogenesis (e.g., TIFIA/RRN3)",
+                "Whether this represents baseline or upregulated ribosomal biogenesis cannot be determined",
+                "RPS6 rank (9) is notable as mTOR pathway下游 effector; absence of mTOR markers limits mechanistic inference"
+              ],
+              "cell_type_or_state_implications": [
+                "Cells engaged in active protein homeostasis",
+                "Elevated translation potential but cannot confirm actual translation rate",
+                "Consistent with both proliferating and non-proliferating metabolically active cells"
+              ],
+              "potential_uses": [
+                "Marker for cellular translational capacity",
+                "Reference for ribosomal protein expression studies",
+                "Not suitable for distinguishing cell types or disease states"
+              ]
+            },
+            {
+              "rank": 3,
+              "title": "Constitutive Protein Synthesis Machinery",
+              "program_mode": "mixed",
+              "confidence": "Low",
+              "summary": "M0001 represents the minimal necessary machinery for cellular protein synthesis that is expressed across all functional cell states. The near-ubiquitous frequency (85-97%) and pan-tissue distribution are consistent with either constitutive baseline expression or a shared activation program across diverse cell types. The interpretation that this represents elevated/proliferative state (as ribosomal biogenesis is often upregulated in rapidly dividing cells) is not supported by explicit cell cycle markers, making the baseline interpretation equally parsimonious. The evidence does not permit resolution between these possibilities.",
+              "supporting_genes": [
+                {
+                  "symbol": "RPL10",
+                  "rank": 21,
+                  "frequency": 1532,
+                  "degree": 72585
+                },
+                {
+                  "symbol": "RPL28",
+                  "rank": 22,
+                  "frequency": 1532,
+                  "degree": 60151
+                },
+                {
+                  "symbol": "RPL14",
+                  "rank": 23,
+                  "frequency": 1524,
+                  "degree": 56982
+                },
+                {
+                  "symbol": "TPT1",
+                  "rank": 40,
+                  "frequency": 1465,
+                  "degree": 53924
+                },
+                {
+                  "symbol": "FAU",
+                  "rank": 32,
+                  "frequency": 1488,
+                  "degree": 46873
+                }
+              ],
+              "supporting_evidence": [
+                "TPT1 (Translationally Controlled Tumor Protein) and FAU are established housekeeping genes used in normalization studies",
+                "High degree connectivity across networks indicates central biological role",
+                "Diverse tissue representation confirms non-specialized function",
+                "Presence in COVID-19 and disease states indicates robustness across physiological perturbations",
+                "GAPDH co-enrichment in representative modules indicates association with core metabolic activity"
+              ],
+              "counter_evidence": [
+                "Housekeeping gene interpretation is inferential; absence of direct validation in this program",
+                "Cannot distinguish baseline from upregulated translation",
+                "Generic expression pattern limits interpretive specificity",
+                "TPT1 has documented roles beyond housekeeping (calcium binding, tumor progression) which introduces ambiguity"
+              ],
+              "cell_type_or_state_implications": [
+                "Fundamental to all protein-synthesizing cells",
+                "Cannot distinguish between resting and activated cellular states",
+                "Not informative for cell type classification"
+              ],
+              "potential_uses": [
+                "Internal reference for cross-study normalization",
+                "Benchmark for evaluating cell type-specific programs",
+                "Not diagnostic for any specific biological condition"
+              ]
+            }
+          ],
+          "provisional_best_interpretation": "Core Translational Machinery (Shared Biological Activity). This interpretation is most strongly supported by the exclusive presence of ribosomal proteins and translation elongation factors in the top-ranked genes, the near-ubiquitous frequency across >1600 networks and 10 tissue types, and the conserved co-expression in both normal and disease conditions. The 'Translation' annotation is validated, and the 'Shared' category is appropriate given the absence of identity markers. The baseline interpretation (versus elevated translation) represents a conservative limit of the evidence, as the data cannot resolve whether this reflects minimal constitutive expression or coordinated upregulation across cell types. This program represents foundational cellular infrastructure rather than a regulated state, identity marker, or disease response."
+        },
+        "report": {
+          "summary": {
+            "verdict_title": "Core Translational Machinery (Shared Biological Activity)",
+            "verdict": "M0001 is unambiguously a ribosomal/translation program representing foundational cellular infrastructure for protein synthesis. The top 50 genes are exclusively ribosomal proteins (RPL, RPS families) and translation elongation factors (EEF1A1) with near-ubiquitous expression (85-97% frequency) across 1663 networks spanning 10 tissue types and both normal and disease conditions. The existing 'Translation' annotation is strongly validated. The 'Shared' category is appropriate as no cell identity markers are present. This program cannot be resolved as a specific regulated cellular state; evidence most consistently supports shared biological activity (baseline protein synthesis machinery) but cannot definitively distinguish baseline from contextually elevated translation. This represents core cellular infrastructure rather than cell identity, developmental trajectory, or disease response.",
+            "program_mode": "mixed",
+            "confidence_level": "High",
+            "dominant_implication": "Core translational machinery supporting baseline protein synthesis across all metabolically active cells, not a regulated cellular state or identity marker."
+          },
+          "possible_interpretations": [
+            {
+              "rank": 1,
+              "title": "Core Translational Machinery (Shared Biological Activity)",
+              "program_mode": "activity",
+              "confidence": "High",
+              "summary": "M0001 represents an evolutionarily conserved ribosomal/translation program comprising 417 genes dominated by ribosomal proteins (RPL, RPS families) and translation elongation machinery (EEF1A1). With top gene frequencies exceeding 85% across 1663 networks and representation in 1974 modules spanning 10 tissue types and both normal and disease states, this program reflects foundational cellular infrastructure for protein synthesis. The existing 'Translation' annotation is strongly supported. This cannot be resolved as a specific regulated cellular state from available markers; the evidence is most consistent with shared biological activity supporting basic cellular function.",
+              "supporting_genes": [
+                {
+                  "symbol": "RPL11",
+                  "rank": 1,
+                  "frequency": 1613,
+                  "degree": 73621
+                },
+                {
+                  "symbol": "RPL32",
+                  "rank": 2,
+                  "frequency": 1598,
+                  "degree": 80958
+                },
+                {
+                  "symbol": "RPS23",
+                  "rank": 3,
+                  "frequency": 1594,
+                  "degree": 76405
+                },
+                {
+                  "symbol": "RPLP1",
+                  "rank": 4,
+                  "frequency": 1591,
+                  "degree": 68178
+                },
+                {
+                  "symbol": "RPS14",
+                  "rank": 5,
+                  "frequency": 1588,
+                  "degree": 73138
+                },
+                {
+                  "symbol": "EEF1A1",
+                  "rank": 68,
+                  "frequency": 1325,
+                  "degree": 63200
+                }
+              ],
+              "supporting_evidence": [
+                "Top 50 genes are exclusively ribosomal proteins (RPL, RPS families) and translation elongation factors",
+                "Gene frequencies >85% across networks indicate near-universal expression",
+                "Appears in diverse tissues (blood:577, brain:313, lung:152, eye:117, breast:105, gut:85, kidney:55, thymus:47)",
+                "Present in both normal and disease conditions (COVID-19, atrial fibrillation, pulmonary fibrosis, opiate dependence)",
+                "Representative modules consistently show co-enrichment with translation-related genes"
+              ],
+              "counter_evidence": [
+                "High frequency could theoretically indicate coordinated transcriptional activation rather than baseline expression",
+                "Baseline versus elevated translation cannot be distinguished from this evidence",
+                "The absence of cell cycle or stress markers only shows it's not a specific regulated STATE, not that it cannot vary in intensity",
+                "Cannot definitively rule out that cells expressing this program at high levels are in an activated translational state"
+              ],
+              "cell_type_or_state_implications": [
+                "All metabolically active cells with functional protein synthesis machinery",
+                "Cannot assign to specific cell identity or regulated state",
+                "Shared infrastructure rather than identity marker",
+                "Consistent with both quiescent and actively translating cells"
+              ],
+              "potential_uses": [
+                "Reference baseline for normal cellular translation activity",
+                "Quality control for RNA-seq data (housekeeping gene validation)",
+                "Cannot be used as disease or cell-type specific marker",
+                "Marker for cellular translational capacity"
+              ]
+            },
+            {
+              "rank": 2,
+              "title": "Constitutive Protein Synthesis Machinery",
+              "program_mode": "mixed",
+              "confidence": "Medium",
+              "summary": "M0001 represents the minimal necessary machinery for cellular protein synthesis that is expressed across all functional cell states. The near-ubiquitous frequency (85-97%) and pan-tissue distribution are consistent with either constitutive baseline expression or a shared activation program across diverse cell types. TPT1 (Translationally Controlled Tumor Protein) and FAU are established genes used in normalization studies, supporting the housekeeping interpretation but with caveats. The evidence does not permit resolution between baseline and upregulated translation interpretations with certainty.",
+              "supporting_genes": [
+                {
+                  "symbol": "RPL10",
+                  "rank": 21,
+                  "frequency": 1532,
+                  "degree": 72585
+                },
+                {
+                  "symbol": "RPL28",
+                  "rank": 22,
+                  "frequency": 1532,
+                  "degree": 60151
+                },
+                {
+                  "symbol": "RPL14",
+                  "rank": 23,
+                  "frequency": 1524,
+                  "degree": 56982
+                },
+                {
+                  "symbol": "TPT1",
+                  "rank": 40,
+                  "frequency": 1465,
+                  "degree": 53924
+                },
+                {
+                  "symbol": "FAU",
+                  "rank": 32,
+                  "frequency": 1488,
+                  "degree": 46873
+                }
+              ],
+              "supporting_evidence": [
+                "TPT1 (Translationally Controlled Tumor Protein) and FAU are established genes used in normalization studies",
+                "High degree connectivity across networks indicates central biological role",
+                "Diverse tissue representation confirms non-specialized function",
+                "Presence in COVID-19 and disease states indicates robustness across physiological perturbations",
+                "GAPDH co-enrichment in representative modules indicates association with core metabolic activity"
+              ],
+              "counter_evidence": [
+                "Housekeeping gene interpretation is inferential; absence of direct validation in this program",
+                "TPT1 has documented roles beyond housekeeping (calcium binding, tumor progression) which introduces ambiguity",
+                "Generic expression pattern limits interpretive specificity",
+                "Conserved translational component interpretation somewhat contradicts mixed program mode classification"
+              ],
+              "cell_type_or_state_implications": [
+                "Fundamental to all protein-synthesizing cells",
+                "Cannot distinguish between resting and activated cellular states",
+                "Not informative for cell type classification"
+              ],
+              "potential_uses": [
+                "Internal reference for cross-study normalization",
+                "Benchmark for evaluating cell type-specific programs",
+                "Not diagnostic for any specific biological condition"
+              ]
+            },
+            {
+              "rank": 3,
+              "title": "Ribosomal Protein Synthesis Program",
+              "program_mode": "activity",
+              "confidence": "Medium",
+              "summary": "M0001 represents the cellular apparatus dedicated to ribosomal protein synthesis, including both cytosolic ribosomal components (RPS, RPL families) and translational elongation factors. The program lacks cell cycle markers (MKI67, TOP2A, CDK1) that would indicate active proliferation, and lacks stress markers (HSPA1A, DDIT3, FOS) that would indicate perturbed states. This pattern is most consistent with baseline ribosomal biogenesis supporting cellular protein synthesis capacity rather than a specific functional state, though actual translation rate cannot be inferred.",
+              "supporting_genes": [
+                {
+                  "symbol": "RPS6",
+                  "rank": 9,
+                  "frequency": 1576,
+                  "degree": 70838
+                },
+                {
+                  "symbol": "RPL13",
+                  "rank": 15,
+                  "frequency": 1562,
+                  "degree": 78067
+                },
+                {
+                  "symbol": "RPL18",
+                  "rank": 25,
+                  "frequency": 1520,
+                  "degree": 58777
+                },
+                {
+                  "symbol": "RPS3A",
+                  "rank": 41,
+                  "frequency": 1459,
+                  "degree": 66976
+                },
+                {
+                  "symbol": "RPL7A",
+                  "rank": 45,
+                  "frequency": 1451,
+                  "degree": 59573
+                }
+              ],
+              "supporting_evidence": [
+                "Complete representation of both large (RPL) and small (RPS) ribosomal subunits",
+                "Includes ribosomal stalk proteins (RPLP1, RPLP2) essential for translation elongation",
+                "EEF1A1 hub gene indicates active protein synthesis machinery",
+                "Module contexts show consistent co-expression across tissues",
+                "Program size (417 genes) suggests comprehensive coverage of ribosomal biogenesis pathway"
+              ],
+              "counter_evidence": [
+                "Program does not include ribosomal RNA components (only proteins)",
+                "Absence of transcription factors specifically regulating ribosome biogenesis (e.g., TIFIA/RRN3)",
+                "Whether this represents baseline or upregulated ribosomal biogenesis cannot be determined",
+                "RPS6 rank (9) is notable as mTOR pathway downstream effector; absence of mTOR markers limits mechanistic inference"
+              ],
+              "cell_type_or_state_implications": [
+                "Cells engaged in active protein homeostasis",
+                "Elevated translation potential but cannot confirm actual translation rate",
+                "Consistent with both proliferating and non-proliferating metabolically active cells"
+              ],
+              "potential_uses": [
+                "Marker for cellular translational capacity",
+                "Reference for ribosomal protein expression studies",
+                "Not suitable for distinguishing cell types or disease states"
+              ]
+            }
+          ],
+          "cell_type_state_implications": [
+            "Cannot be assigned to a specific cell type or identity - no identity markers present",
+            "Represents shared biological activity across all metabolically active cells",
+            "Cannot resolve whether this reflects baseline constitutive expression or coordinated upregulation",
+            "Presence in diverse normal and disease conditions indicates robustness rather than pathology-specific response",
+            "The distinction between baseline (constitutive) and upregulated translation is underdetermined by the evidence",
+            "Absence of cell cycle markers (MKI67, TOP2A, CDK1) suggests this is not specifically a proliferation marker, though it cannot exclude elevated translation in proliferating cells"
+          ],
+          "evidence_groups": [
+            {
+              "label": "Ribosomal Large Subunit Proteins",
+              "summary": "Core ribosomal protein components of the 60S large subunit (RPL family), forming the bulk of translational machinery",
+              "genes": [
+                {
+                  "symbol": "RPL11",
+                  "rank": 1,
+                  "frequency": 1613,
+                  "degree": 73621
+                },
+                {
+                  "symbol": "RPL32",
+                  "rank": 2,
+                  "frequency": 1598,
+                  "degree": 80958
+                },
+                {
+                  "symbol": "RPLP1",
+                  "rank": 4,
+                  "frequency": 1591,
+                  "degree": 68178
+                }
+              ]
+            }
+          ],
+          "validation_notes": {
+            "supported_points": [
+              "The gene composition is unambiguously ribosomal/translation machinery: top 50 genes are exclusively RPL, RPS families, and EEF1A1",
+              "Gene frequencies (85-97%) across 1663 networks demonstrate near-universal expression across diverse biological contexts",
+              "Presence in 1974 modules across blood, brain, lung, eye, breast, gut, kidney, thymus, and reproductive tissue confirms broad tissue distribution",
+              "Presence in both normal and disease conditions (COVID-19, pulmonary fibrosis, atrial fibrillation, opiate dependence) indicates this is not disease-specific",
+              "High hub gene degrees (RPL32: 80958, RPS12: 78871, RPL13: 78067) confirm central role in the co-expression network",
+              "The existing 'Translation' annotation is strongly validated by gene content alone"
+            ],
+            "overreach_risks": [
+              "Labeling as 'housekeeping' is slightly more specific than the evidence warrants; the data supports 'shared biological activity' but 'housekeeping' implies established functional categorization in the literature not directly proven here",
+              "The interpretation states this 'is neither...a dynamic cellular state' - but the absence of regulatory markers (cell cycle genes, stress markers) only shows it's not a specific regulated STATE, not that it cannot vary in intensity across conditions",
+              "The claim 'cannot distinguish quiescent from actively translating cells' is correct, but the subsequent conclusion that this represents baseline rather than upregulated translation goes beyond the available evidence",
+              "The counter_evidence for rank 3 correctly notes that 'conserved translational component directly contradicts mixed interpretation' - this is good restraint, but the same logic should apply to the baseline vs activated state distinction",
+              "Recommending 'shared_activity' as more precise than 'shared/state' introduces a distinction not explicitly supported by the gene evidence alone"
+            ],
+            "ambiguity_notes": [
+              "The 'mixed' mode classification is appropriate: this represents shared biological activity that could exist at varying intensity levels without additional markers to distinguish them",
+              "The distinction between baseline (constitutive) and upregulated translation cannot be resolved from this gene set alone - both interpretations remain biologically plausible",
+              "While the program lacks explicit cell cycle or stress markers, this absence cannot definitively rule out that cells expressing this program at high levels are in an activated translational state",
+              "The 'shared/state' category correctly reflects uncertainty: this is shared infrastructure that could represent either baseline or context-dependent elevated activity",
+              "Ribosomal biogenesis can be contextually regulated (development, stress, proliferation) but this program as captured cannot resolve which mode predominates in any given context"
+            ],
+            "review_recommendation": ""
+          },
+          "potential_applications": []
+        }
+      },
+      "structured": {
+        "summary": {
+          "verdict_title": "Core Translational Machinery (Shared Biological Activity)",
+          "verdict": "M0001 is unambiguously a ribosomal/translation program representing foundational cellular infrastructure for protein synthesis. The top 50 genes are exclusively ribosomal proteins (RPL, RPS families) and translation elongation factors (EEF1A1) with near-ubiquitous expression (85-97% frequency) across 1663 networks spanning 10 tissue types and both normal and disease conditions. The existing 'Translation' annotation is strongly validated. The 'Shared' category is appropriate as no cell identity markers are present. This program cannot be resolved as a specific regulated cellular state; evidence most consistently supports shared biological activity (baseline protein synthesis machinery) but cannot definitively distinguish baseline from contextually elevated translation. This represents core cellular infrastructure rather than cell identity, developmental trajectory, or disease response.",
+          "program_mode": "mixed",
+          "confidence_level": "High",
+          "dominant_implication": "Core translational machinery supporting baseline protein synthesis across all metabolically active cells, not a regulated cellular state or identity marker."
+        },
+        "possible_interpretations": [
+          {
+            "rank": 1,
+            "title": "Core Translational Machinery (Shared Biological Activity)",
+            "program_mode": "activity",
+            "confidence": "High",
+            "summary": "M0001 represents an evolutionarily conserved ribosomal/translation program comprising 417 genes dominated by ribosomal proteins (RPL, RPS families) and translation elongation machinery (EEF1A1). With top gene frequencies exceeding 85% across 1663 networks and representation in 1974 modules spanning 10 tissue types and both normal and disease states, this program reflects foundational cellular infrastructure for protein synthesis. The existing 'Translation' annotation is strongly supported. This cannot be resolved as a specific regulated cellular state from available markers; the evidence is most consistent with shared biological activity supporting basic cellular function.",
+            "supporting_genes": [
+              {
+                "symbol": "RPL11",
+                "rank": 1,
+                "frequency": 1613,
+                "degree": 73621
+              },
+              {
+                "symbol": "RPL32",
+                "rank": 2,
+                "frequency": 1598,
+                "degree": 80958
+              },
+              {
+                "symbol": "RPS23",
+                "rank": 3,
+                "frequency": 1594,
+                "degree": 76405
+              },
+              {
+                "symbol": "RPLP1",
+                "rank": 4,
+                "frequency": 1591,
+                "degree": 68178
+              },
+              {
+                "symbol": "RPS14",
+                "rank": 5,
+                "frequency": 1588,
+                "degree": 73138
+              },
+              {
+                "symbol": "EEF1A1",
+                "rank": 68,
+                "frequency": 1325,
+                "degree": 63200
+              }
+            ],
+            "supporting_evidence": [
+              "Top 50 genes are exclusively ribosomal proteins (RPL, RPS families) and translation elongation factors",
+              "Gene frequencies >85% across networks indicate near-universal expression",
+              "Appears in diverse tissues (blood:577, brain:313, lung:152, eye:117, breast:105, gut:85, kidney:55, thymus:47)",
+              "Present in both normal and disease conditions (COVID-19, atrial fibrillation, pulmonary fibrosis, opiate dependence)",
+              "Representative modules consistently show co-enrichment with translation-related genes"
+            ],
+            "counter_evidence": [
+              "High frequency could theoretically indicate coordinated transcriptional activation rather than baseline expression",
+              "Baseline versus elevated translation cannot be distinguished from this evidence",
+              "The absence of cell cycle or stress markers only shows it's not a specific regulated STATE, not that it cannot vary in intensity",
+              "Cannot definitively rule out that cells expressing this program at high levels are in an activated translational state"
+            ],
+            "cell_type_or_state_implications": [
+              "All metabolically active cells with functional protein synthesis machinery",
+              "Cannot assign to specific cell identity or regulated state",
+              "Shared infrastructure rather than identity marker",
+              "Consistent with both quiescent and actively translating cells"
+            ],
+            "potential_uses": [
+              "Reference baseline for normal cellular translation activity",
+              "Quality control for RNA-seq data (housekeeping gene validation)",
+              "Cannot be used as disease or cell-type specific marker",
+              "Marker for cellular translational capacity"
+            ]
+          },
+          {
+            "rank": 2,
+            "title": "Constitutive Protein Synthesis Machinery",
+            "program_mode": "mixed",
+            "confidence": "Medium",
+            "summary": "M0001 represents the minimal necessary machinery for cellular protein synthesis that is expressed across all functional cell states. The near-ubiquitous frequency (85-97%) and pan-tissue distribution are consistent with either constitutive baseline expression or a shared activation program across diverse cell types. TPT1 (Translationally Controlled Tumor Protein) and FAU are established genes used in normalization studies, supporting the housekeeping interpretation but with caveats. The evidence does not permit resolution between baseline and upregulated translation interpretations with certainty.",
+            "supporting_genes": [
+              {
+                "symbol": "RPL10",
+                "rank": 21,
+                "frequency": 1532,
+                "degree": 72585
+              },
+              {
+                "symbol": "RPL28",
+                "rank": 22,
+                "frequency": 1532,
+                "degree": 60151
+              },
+              {
+                "symbol": "RPL14",
+                "rank": 23,
+                "frequency": 1524,
+                "degree": 56982
+              },
+              {
+                "symbol": "TPT1",
+                "rank": 40,
+                "frequency": 1465,
+                "degree": 53924
+              },
+              {
+                "symbol": "FAU",
+                "rank": 32,
+                "frequency": 1488,
+                "degree": 46873
+              }
+            ],
+            "supporting_evidence": [
+              "TPT1 (Translationally Controlled Tumor Protein) and FAU are established genes used in normalization studies",
+              "High degree connectivity across networks indicates central biological role",
+              "Diverse tissue representation confirms non-specialized function",
+              "Presence in COVID-19 and disease states indicates robustness across physiological perturbations",
+              "GAPDH co-enrichment in representative modules indicates association with core metabolic activity"
+            ],
+            "counter_evidence": [
+              "Housekeeping gene interpretation is inferential; absence of direct validation in this program",
+              "TPT1 has documented roles beyond housekeeping (calcium binding, tumor progression) which introduces ambiguity",
+              "Generic expression pattern limits interpretive specificity",
+              "Conserved translational component interpretation somewhat contradicts mixed program mode classification"
+            ],
+            "cell_type_or_state_implications": [
+              "Fundamental to all protein-synthesizing cells",
+              "Cannot distinguish between resting and activated cellular states",
+              "Not informative for cell type classification"
+            ],
+            "potential_uses": [
+              "Internal reference for cross-study normalization",
+              "Benchmark for evaluating cell type-specific programs",
+              "Not diagnostic for any specific biological condition"
+            ]
+          },
+          {
+            "rank": 3,
+            "title": "Ribosomal Protein Synthesis Program",
+            "program_mode": "activity",
+            "confidence": "Medium",
+            "summary": "M0001 represents the cellular apparatus dedicated to ribosomal protein synthesis, including both cytosolic ribosomal components (RPS, RPL families) and translational elongation factors. The program lacks cell cycle markers (MKI67, TOP2A, CDK1) that would indicate active proliferation, and lacks stress markers (HSPA1A, DDIT3, FOS) that would indicate perturbed states. This pattern is most consistent with baseline ribosomal biogenesis supporting cellular protein synthesis capacity rather than a specific functional state, though actual translation rate cannot be inferred.",
+            "supporting_genes": [
+              {
+                "symbol": "RPS6",
+                "rank": 9,
+                "frequency": 1576,
+                "degree": 70838
+              },
+              {
+                "symbol": "RPL13",
+                "rank": 15,
+                "frequency": 1562,
+                "degree": 78067
+              },
+              {
+                "symbol": "RPL18",
+                "rank": 25,
+                "frequency": 1520,
+                "degree": 58777
+              },
+              {
+                "symbol": "RPS3A",
+                "rank": 41,
+                "frequency": 1459,
+                "degree": 66976
+              },
+              {
+                "symbol": "RPL7A",
+                "rank": 45,
+                "frequency": 1451,
+                "degree": 59573
+              }
+            ],
+            "supporting_evidence": [
+              "Complete representation of both large (RPL) and small (RPS) ribosomal subunits",
+              "Includes ribosomal stalk proteins (RPLP1, RPLP2) essential for translation elongation",
+              "EEF1A1 hub gene indicates active protein synthesis machinery",
+              "Module contexts show consistent co-expression across tissues",
+              "Program size (417 genes) suggests comprehensive coverage of ribosomal biogenesis pathway"
+            ],
+            "counter_evidence": [
+              "Program does not include ribosomal RNA components (only proteins)",
+              "Absence of transcription factors specifically regulating ribosome biogenesis (e.g., TIFIA/RRN3)",
+              "Whether this represents baseline or upregulated ribosomal biogenesis cannot be determined",
+              "RPS6 rank (9) is notable as mTOR pathway downstream effector; absence of mTOR markers limits mechanistic inference"
+            ],
+            "cell_type_or_state_implications": [
+              "Cells engaged in active protein homeostasis",
+              "Elevated translation potential but cannot confirm actual translation rate",
+              "Consistent with both proliferating and non-proliferating metabolically active cells"
+            ],
+            "potential_uses": [
+              "Marker for cellular translational capacity",
+              "Reference for ribosomal protein expression studies",
+              "Not suitable for distinguishing cell types or disease states"
+            ]
+          }
+        ],
+        "cell_type_state_implications": [
+          "Cannot be assigned to a specific cell type or identity - no identity markers present",
+          "Represents shared biological activity across all metabolically active cells",
+          "Cannot resolve whether this reflects baseline constitutive expression or coordinated upregulation",
+          "Presence in diverse normal and disease conditions indicates robustness rather than pathology-specific response",
+          "The distinction between baseline (constitutive) and upregulated translation is underdetermined by the evidence",
+          "Absence of cell cycle markers (MKI67, TOP2A, CDK1) suggests this is not specifically a proliferation marker, though it cannot exclude elevated translation in proliferating cells"
+        ],
+        "evidence_groups": [
+          {
+            "label": "Ribosomal Large Subunit Proteins",
+            "summary": "Core ribosomal protein components of the 60S large subunit (RPL family), forming the bulk of translational machinery",
+            "genes": [
+              {
+                "symbol": "RPL11",
+                "rank": 1,
+                "frequency": 1613,
+                "degree": 73621
+              },
+              {
+                "symbol": "RPL32",
+                "rank": 2,
+                "frequency": 1598,
+                "degree": 80958
+              },
+              {
+                "symbol": "RPLP1",
+                "rank": 4,
+                "frequency": 1591,
+                "degree": 68178
+              }
+            ]
+          }
+        ],
+        "validation_notes": {
+          "supported_points": [
+            "The gene composition is unambiguously ribosomal/translation machinery: top 50 genes are exclusively RPL, RPS families, and EEF1A1",
+            "Gene frequencies (85-97%) across 1663 networks demonstrate near-universal expression across diverse biological contexts",
+            "Presence in 1974 modules across blood, brain, lung, eye, breast, gut, kidney, thymus, and reproductive tissue confirms broad tissue distribution",
+            "Presence in both normal and disease conditions (COVID-19, pulmonary fibrosis, atrial fibrillation, opiate dependence) indicates this is not disease-specific",
+            "High hub gene degrees (RPL32: 80958, RPS12: 78871, RPL13: 78067) confirm central role in the co-expression network",
+            "The existing 'Translation' annotation is strongly validated by gene content alone"
+          ],
+          "overreach_risks": [
+            "Labeling as 'housekeeping' is slightly more specific than the evidence warrants; the data supports 'shared biological activity' but 'housekeeping' implies established functional categorization in the literature not directly proven here",
+            "The interpretation states this 'is neither...a dynamic cellular state' - but the absence of regulatory markers (cell cycle genes, stress markers) only shows it's not a specific regulated STATE, not that it cannot vary in intensity across conditions",
+            "The claim 'cannot distinguish quiescent from actively translating cells' is correct, but the subsequent conclusion that this represents baseline rather than upregulated translation goes beyond the available evidence",
+            "The counter_evidence for rank 3 correctly notes that 'conserved translational component directly contradicts mixed interpretation' - this is good restraint, but the same logic should apply to the baseline vs activated state distinction",
+            "Recommending 'shared_activity' as more precise than 'shared/state' introduces a distinction not explicitly supported by the gene evidence alone"
+          ],
+          "ambiguity_notes": [
+            "The 'mixed' mode classification is appropriate: this represents shared biological activity that could exist at varying intensity levels without additional markers to distinguish them",
+            "The distinction between baseline (constitutive) and upregulated translation cannot be resolved from this gene set alone - both interpretations remain biologically plausible",
+            "While the program lacks explicit cell cycle or stress markers, this absence cannot definitively rule out that cells expressing this program at high levels are in an activated translational state",
+            "The 'shared/state' category correctly reflects uncertainty: this is shared infrastructure that could represent either baseline or context-dependent elevated activity",
+            "Ribosomal biogenesis can be contextually regulated (development, stress, proliferation) but this program as captured cannot resolve which mode predominates in any given context"
+          ],
+          "review_recommendation": ""
+        },
+        "potential_applications": []
+      },
+      "markdown": "Program - M0001\nPossible biological functions, cell types, or states with genes and evidences\n    1. M0001 represents an evolutionarily conserved ribosomal/translation program comprising 417 genes dominated by ribosomal proteins (RPL, RPS families) and translation elongation machinery (EEF1A1). With top gene frequencies exceeding 85% across 1663 networks and representation in 1974 modules spanning 10 tissue types and both normal and disease states, this program reflects foundational cellular infrastructure for protein synthesis. The existing 'Translation' annotation is strongly supported. This cannot be resolved as a specific regulated cellular state from available markers; the evidence is most consistent with shared biological activity supporting basic cellular function. Key genes: **RPL11 (frequency=1613, degree=73621, rank=1)**, **RPL32 (frequency=1598, degree=80958, rank=2)**, **RPS23 (frequency=1594, degree=76405, rank=3)**, **RPLP1 (frequency=1591, degree=68178, rank=4)**, **RPS14 (frequency=1588, degree=73138, rank=5)**. Evidence: Top 50 genes are exclusively ribosomal proteins (RPL, RPS families) and translation elongation factors Gene frequencies >85% across networks indicate near-universal expression Contrast: High frequency could theoretically indicate coordinated transcriptional activation rather than baseline expression\n    2. M0001 represents the minimal necessary machinery for cellular protein synthesis that is expressed across all functional cell states. The near-ubiquitous frequency (85-97%) and pan-tissue distribution are consistent with either constitutive baseline expression or a shared activation program across diverse cell types. TPT1 (Translationally Controlled Tumor Protein) and FAU are established genes used in normalization studies, supporting the housekeeping interpretation but with caveats. The evidence does not permit resolution between baseline and upregulated translation interpretations with certainty. Key genes: **RPL10 (frequency=1532, degree=72585, rank=21)**, **RPL28 (frequency=1532, degree=60151, rank=22)**, **RPL14 (frequency=1524, degree=56982, rank=23)**, **TPT1 (frequency=1465, degree=53924, rank=40)**, **FAU (frequency=1488, degree=46873, rank=32)**. Evidence: TPT1 (Translationally Controlled Tumor Protein) and FAU are established genes used in normalization studies High degree connectivity across networks indicates central biological role Contrast: Housekeeping gene interpretation is inferential; absence of direct validation in this program\n    3. M0001 represents the cellular apparatus dedicated to ribosomal protein synthesis, including both cytosolic ribosomal components (RPS, RPL families) and translational elongation factors. The program lacks cell cycle markers (MKI67, TOP2A, CDK1) that would indicate active proliferation, and lacks stress markers (HSPA1A, DDIT3, FOS) that would indicate perturbed states. This pattern is most consistent with baseline ribosomal biogenesis supporting cellular protein synthesis capacity rather than a specific functional state, though actual translation rate cannot be inferred. Key genes: **RPS6 (frequency=1576, degree=70838, rank=9)**, **RPL13 (frequency=1562, degree=78067, rank=15)**, **RPL18 (frequency=1520, degree=58777, rank=25)**, **RPS3A (frequency=1459, degree=66976, rank=41)**, **RPL7A (frequency=1451, degree=59573, rank=45)**. Evidence: Complete representation of both large (RPL) and small (RPS) ribosomal subunits Includes ribosomal stalk proteins (RPLP1, RPLP2) essential for translation elongation Contrast: Program does not include ribosomal RNA components (only proteins)\n\nCell type / state implications and contrast\n    1. Cannot be assigned to a specific cell type or identity - no identity markers present\n    2. Represents shared biological activity across all metabolically active cells\n    3. Cannot resolve whether this reflects baseline constitutive expression or coordinated upregulation\n    4. Presence in diverse normal and disease conditions indicates robustness rather than pathology-specific response\n    5. The distinction between baseline (constitutive) and upregulated translation is underdetermined by the evidence\n    6. Absence of cell cycle markers (MKI67, TOP2A, CDK1) suggests this is not specifically a proliferation marker, though it cannot exclude elevated translation in proliferating cells\n\nFinal Verdict\n    Confidence level: High\n    Program mode: mixed\n    M0001 is unambiguously a ribosomal/translation program representing foundational cellular infrastructure for protein synthesis. The top 50 genes are exclusively ribosomal proteins (RPL, RPS families) and translation elongation factors (EEF1A1) with near-ubiquitous expression (85-97% frequency) across 1663 networks spanning 10 tissue types and both normal and disease conditions. The existing 'Translation' annotation is strongly validated. The 'Shared' category is appropriate as no cell identity markers are present. This program cannot be resolved as a specific regulated cellular state; evidence most consistently supports shared biological activity (baseline protein synthesis machinery) but cannot definitively distinguish baseline from contextually elevated translation. This represents core cellular infrastructure rather than cell identity, developmental trajectory, or disease response."
+    },
+    {
+      "program_id": "M0011",
+      "provider": "openrouter",
+      "provider_label": "OpenRouter",
+      "model": "minimax/minimax-m2.7",
+      "generated_at": "2026-03-26 21:07",
+      "confidence_level": "High",
+      "program_mode": "identity",
+      "prompt_context": {
+        "annotation": "B cell",
+        "category": "B",
+        "cell_type_group": "B / plasma",
+        "module_count": 806,
+        "network_count": 771,
+        "program_size": 599,
+        "tissue_distribution": [
+          {
+            "tissue": "blood",
+            "count": 276
+          },
+          {
+            "tissue": "; lung",
+            "count": 113
+          },
+          {
+            "tissue": "; mix",
+            "count": 60
+          },
+          {
+            "tissue": "; breast",
+            "count": 49
+          },
+          {
+            "tissue": "; gut",
+            "count": 35
+          },
+          {
+            "tissue": "; kidney",
+            "count": 32
+          },
+          {
+            "tissue": "; thymus",
+            "count": 26
+          },
+          {
+            "tissue": "; heart",
+            "count": 25
+          },
+          {
+            "tissue": "; brain",
+            "count": 22
+          },
+          {
+            "tissue": "; liver",
+            "count": 22
+          }
+        ],
+        "genes": [
+          {
+            "symbol": "MS4A1",
+            "rank": 1,
+            "sample_num": 683,
+            "degree": 28075
+          },
+          {
+            "symbol": "BANK1",
+            "rank": 2,
+            "sample_num": 662,
+            "degree": 17709
+          },
+          {
+            "symbol": "CD79A",
+            "rank": 3,
+            "sample_num": 595,
+            "degree": 18688
+          },
+          {
+            "symbol": "RALGPS2",
+            "rank": 4,
+            "sample_num": 561,
+            "degree": 8526
+          },
+          {
+            "symbol": "CD79B",
+            "rank": 5,
+            "sample_num": 534,
+            "degree": 8916
+          },
+          {
+            "symbol": "TNFRSF13C",
+            "rank": 6,
+            "sample_num": 507,
+            "degree": 9720
+          },
+          {
+            "symbol": "CD37",
+            "rank": 7,
+            "sample_num": 488,
+            "degree": 5104
+          },
+          {
+            "symbol": "LINC00926",
+            "rank": 8,
+            "sample_num": 482,
+            "degree": 10642
+          },
+          {
+            "symbol": "BLK",
+            "rank": 9,
+            "sample_num": 448,
+            "degree": 9716
+          },
+          {
+            "symbol": "PAX5",
+            "rank": 10,
+            "sample_num": 434,
+            "degree": 8441
+          },
+          {
+            "symbol": "CD22",
+            "rank": 11,
+            "sample_num": 426,
+            "degree": 7622
+          },
+          {
+            "symbol": "CD19",
+            "rank": 12,
+            "sample_num": 410,
+            "degree": 7312
+          },
+          {
+            "symbol": "FCRLA",
+            "rank": 13,
+            "sample_num": 394,
+            "degree": 7767
+          },
+          {
+            "symbol": "SWAP70",
+            "rank": 14,
+            "sample_num": 379,
+            "degree": 3353
+          },
+          {
+            "symbol": "P2RX5",
+            "rank": 15,
+            "sample_num": 369,
+            "degree": 4042
+          },
+          {
+            "symbol": "ARHGAP24",
+            "rank": 16,
+            "sample_num": 343,
+            "degree": 5307
+          },
+          {
+            "symbol": "FCRL2",
+            "rank": 17,
+            "sample_num": 342,
+            "degree": 6154
+          },
+          {
+            "symbol": "FCRL1",
+            "rank": 18,
+            "sample_num": 338,
+            "degree": 7121
+          },
+          {
+            "symbol": "HVCN1",
+            "rank": 19,
+            "sample_num": 334,
+            "degree": 3922
+          },
+          {
+            "symbol": "ADAM28",
+            "rank": 20,
+            "sample_num": 325,
+            "degree": 5585
+          },
+          {
+            "symbol": "VPREB3",
+            "rank": 21,
+            "sample_num": 322,
+            "degree": 8224
+          },
+          {
+            "symbol": "LINC02397",
+            "rank": 22,
+            "sample_num": 319,
+            "degree": 5746
+          },
+          {
+            "symbol": "TLR10",
+            "rank": 23,
+            "sample_num": 302,
+            "degree": 4582
+          },
+          {
+            "symbol": "IGHM",
+            "rank": 24,
+            "sample_num": 295,
+            "degree": 7059
+          },
+          {
+            "symbol": "CNR2",
+            "rank": 25,
+            "sample_num": 295,
+            "degree": 3059
+          },
+          {
+            "symbol": "GNG7",
+            "rank": 26,
+            "sample_num": 291,
+            "degree": 3290
+          },
+          {
+            "symbol": "NIBAN3",
+            "rank": 27,
+            "sample_num": 290,
+            "degree": 6165
+          },
+          {
+            "symbol": "BCL11A",
+            "rank": 28,
+            "sample_num": 288,
+            "degree": 3832
+          },
+          {
+            "symbol": "AFF3",
+            "rank": 29,
+            "sample_num": 282,
+            "degree": 4653
+          },
+          {
+            "symbol": "SMIM14",
+            "rank": 30,
+            "sample_num": 278,
+            "degree": 2443
+          },
+          {
+            "symbol": "MEF2C",
+            "rank": 31,
+            "sample_num": 270,
+            "degree": 4644
+          },
+          {
+            "symbol": "CXCR5",
+            "rank": 32,
+            "sample_num": 265,
+            "degree": 3170
+          },
+          {
+            "symbol": "MARCHF1",
+            "rank": 33,
+            "sample_num": 260,
+            "degree": 4592
+          },
+          {
+            "symbol": "BLNK",
+            "rank": 34,
+            "sample_num": 257,
+            "degree": 3404
+          },
+          {
+            "symbol": "POU2F2",
+            "rank": 35,
+            "sample_num": 254,
+            "degree": 2912
+          },
+          {
+            "symbol": "TNFRSF13B",
+            "rank": 36,
+            "sample_num": 250,
+            "degree": 5536
+          },
+          {
+            "symbol": "IGHD",
+            "rank": 37,
+            "sample_num": 248,
+            "degree": 4385
+          },
+          {
+            "symbol": "HLA-DOB",
+            "rank": 38,
+            "sample_num": 246,
+            "degree": 3603
+          },
+          {
+            "symbol": "FCER2",
+            "rank": 39,
+            "sample_num": 244,
+            "degree": 4502
+          },
+          {
+            "symbol": "SP140",
+            "rank": 40,
+            "sample_num": 241,
+            "degree": 2398
+          },
+          {
+            "symbol": "PARP15",
+            "rank": 41,
+            "sample_num": 233,
+            "degree": 1897
+          },
+          {
+            "symbol": "FCMR",
+            "rank": 42,
+            "sample_num": 232,
+            "degree": 2644
+          },
+          {
+            "symbol": "CD40",
+            "rank": 43,
+            "sample_num": 232,
+            "degree": 2507
+          },
+          {
+            "symbol": "STAP1",
+            "rank": 44,
+            "sample_num": 228,
+            "degree": 2205
+          },
+          {
+            "symbol": "SNX2",
+            "rank": 45,
+            "sample_num": 228,
+            "degree": 1026
+          },
+          {
+            "symbol": "CD72",
+            "rank": 46,
+            "sample_num": 227,
+            "degree": 2680
+          },
+          {
+            "symbol": "LINC01857",
+            "rank": 47,
+            "sample_num": 226,
+            "degree": 3485
+          },
+          {
+            "symbol": "SPIB",
+            "rank": 48,
+            "sample_num": 224,
+            "degree": 4119
+          },
+          {
+            "symbol": "AIM2",
+            "rank": 49,
+            "sample_num": 212,
+            "degree": 2852
+          },
+          {
+            "symbol": "EBF1",
+            "rank": 50,
+            "sample_num": 210,
+            "degree": 2656
+          }
+        ],
+        "hub_genes": [
+          {
+            "symbol": "LINC01781",
+            "rank": 63,
+            "sample_num": 179,
+            "degree": 2930
+          },
+          {
+            "symbol": "LY86",
+            "rank": 61,
+            "sample_num": 183,
+            "degree": 2845
+          },
+          {
+            "symbol": "LY9",
+            "rank": 57,
+            "sample_num": 189,
+            "degree": 2798
+          },
+          {
+            "symbol": "FCRL5",
+            "rank": 70,
+            "sample_num": 161,
+            "degree": 2705
+          },
+          {
+            "symbol": "CLECL1P",
+            "rank": 51,
+            "sample_num": 208,
+            "degree": 2659
+          },
+          {
+            "symbol": "HLA-DRA",
+            "rank": 195,
+            "sample_num": 63,
+            "degree": 2632
+          },
+          {
+            "symbol": "RUBCNL",
+            "rank": 53,
+            "sample_num": 197,
+            "degree": 2625
+          },
+          {
+            "symbol": "IRF8",
+            "rank": 56,
+            "sample_num": 190,
+            "degree": 2583
+          },
+          {
+            "symbol": "TCL1A",
+            "rank": 108,
+            "sample_num": 109,
+            "degree": 2580
+          },
+          {
+            "symbol": "CD24",
+            "rank": 82,
+            "sample_num": 144,
+            "degree": 2559
+          },
+          {
+            "symbol": "COL19A1",
+            "rank": 54,
+            "sample_num": 194,
+            "degree": 2465
+          },
+          {
+            "symbol": "FAM30A",
+            "rank": 52,
+            "sample_num": 205,
+            "degree": 2447
+          },
+          {
+            "symbol": "POU2AF1",
+            "rank": 78,
+            "sample_num": 146,
+            "degree": 2276
+          },
+          {
+            "symbol": "OSBPL10",
+            "rank": 55,
+            "sample_num": 193,
+            "degree": 2181
+          },
+          {
+            "symbol": "CD74",
+            "rank": 156,
+            "sample_num": 75,
+            "degree": 2165
+          }
+        ],
+        "module_contexts": [
+          {
+            "module_id": "N0860_M1",
+            "dataset_key": "N0860",
+            "tissue": "blood",
+            "disease": "myelodysplastic syndrome",
+            "module_size": 599,
+            "top_genes": [
+              "MS4A1",
+              "FCRL5",
+              "BANK1",
+              "AIM2",
+              "IKZF3",
+              "TNFRSF13B"
+            ]
+          },
+          {
+            "module_id": "N0859_M1",
+            "dataset_key": "N0859",
+            "tissue": "blood",
+            "disease": "myelodysplastic/myeloproliferative disease",
+            "module_size": 598,
+            "top_genes": [
+              "MS4A1",
+              "LTB",
+              "CD79A",
+              "BANK1",
+              "IKZF3",
+              "NIBAN3"
+            ]
+          },
+          {
+            "module_id": "N0864_M1",
+            "dataset_key": "N0864",
+            "tissue": "blood",
+            "disease": "myelodysplastic syndrome",
+            "module_size": 464,
+            "top_genes": [
+              "MS4A1",
+              "CD79A",
+              "BANK1",
+              "FCRL2",
+              "TNFRSF13B",
+              "CD24"
+            ]
+          },
+          {
+            "module_id": "N0861_M1",
+            "dataset_key": "N0861",
+            "tissue": "blood",
+            "disease": "normal",
+            "module_size": 407,
+            "top_genes": [
+              "MS4A1",
+              "BANK1",
+              "CD79A",
+              "KLF2",
+              "IKZF3",
+              "RALGPS2"
+            ]
+          },
+          {
+            "module_id": "N0020_M1",
+            "dataset_key": "N0020",
+            "tissue": "blood",
+            "disease": "COVID-19",
+            "module_size": 392,
+            "top_genes": [
+              "MS4A1",
+              "TCL1A",
+              "LINC00926",
+              "BANK1",
+              "NIBAN3",
+              "FCER2"
+            ]
+          },
+          {
+            "module_id": "N0865_M1",
+            "dataset_key": "N0865",
+            "tissue": "blood",
+            "disease": "normal",
+            "module_size": 390,
+            "top_genes": [
+              "MS4A1",
+              "FCRL5",
+              "BANK1",
+              "CD79A",
+              "RALGPS2",
+              "KLF2"
+            ]
+          },
+          {
+            "module_id": "N0891_M1",
+            "dataset_key": "N0891",
+            "tissue": "other",
+            "disease": "basal cell carcinoma",
+            "module_size": 384,
+            "top_genes": [
+              "MS4A1",
+              "LINC00926",
+              "CD79A",
+              "ADAM28",
+              "MEF2C",
+              "TNFRSF13B"
+            ]
+          },
+          {
+            "module_id": "N0025_M4",
+            "dataset_key": "N0025",
+            "tissue": "nasal",
+            "disease": "normal",
+            "module_size": 296,
+            "top_genes": [
+              "MS4A1",
+              "CD52",
+              "CD37",
+              "CD19",
+              "CD79A",
+              "LINC00926"
+            ]
+          },
+          {
+            "module_id": "N1888_M3",
+            "dataset_key": "N1888",
+            "tissue": "lung",
+            "disease": "normal",
+            "module_size": 286,
+            "top_genes": [
+              "MS4A1",
+              "ARHGAP24",
+              "CXCR5",
+              "CD79A",
+              "CLECL1P",
+              "NIBAN3"
+            ]
+          },
+          {
+            "module_id": "N0877_M2",
+            "dataset_key": "N0877",
+            "tissue": "gut",
+            "disease": "Crohn disease",
+            "module_size": 276,
+            "top_genes": [
+              "MS4A1",
+              "BANK1",
+              "VPREB3",
+              "CD22",
+              "ARHGAP24",
+              "CD79B"
+            ]
+          },
+          {
+            "module_id": "N1321_M3",
+            "dataset_key": "N1321",
+            "tissue": "mix",
+            "disease": "normal",
+            "module_size": 266,
+            "top_genes": [
+              "MS4A1",
+              "BANK1",
+              "VPREB3",
+              "MARCHF1",
+              "TLR10",
+              "FCRLA"
+            ]
+          },
+          {
+            "module_id": "N1749_M8",
+            "dataset_key": "N1749",
+            "tissue": "breast",
+            "disease": "invasive ductal breast carcinoma",
+            "module_size": 250,
+            "top_genes": [
+              "MS4A1",
+              "CD79A",
+              "BANK1",
+              "CD19",
+              "VPREB3",
+              "LINC00926"
+            ]
+          }
+        ]
+      },
+      "pipeline_trace": {
+        "schema_version": "2026-03-26",
+        "validator_requested_revision": false,
+        "stages": [
+          {
+            "name": "evidence",
+            "status": "completed"
+          },
+          {
+            "name": "hypotheses",
+            "status": "completed"
+          },
+          {
+            "name": "validation",
+            "status": "completed"
+          },
+          {
+            "name": "refinement",
+            "status": "skipped"
+          },
+          {
+            "name": "report",
+            "status": "completed"
+          }
+        ]
+      },
+      "stage_outputs": {
+        "evidence": {
+          "program_mode_candidates": [
+            {
+              "mode": "mixed",
+              "confidence": "High",
+              "reason": "MS4A1 (CD20), CD79A, CD79B, CD19, CD22, PAX5, EBF1, BLNK, BANK1 form a classic mature B cell signature. MS4A1 is rank 1 with exceptional frequency (683 samples) and degree (28075), making it the central hub. PAX5, EBF1, SPIB, IKZF3 are canonical B cell TF regulators. No plasma cell markers (XBP1, SDC1/CD138, IRF4) present."
+            },
+            {
+              "mode": "mixed",
+              "confidence": "Medium",
+              "reason": "CXCR5 (chemokine receptor for follicular homing), TCL1A (associated with germinal center B cells and CLL), TNFRSF13B/13C (BAFF-R/APRIL receptors involved in survival), and FCRL family genes are present. These suggest enrichment for germinal center or post-germinal center (memory) B cells rather than naive B cells. However, the presence of IGHD and VPREB3 also allows for earlier transitional/naive B cells."
+            }
+          ],
+          "identity_markers": [
+            {
+              "symbol": "MS4A1",
+              "rank": 1,
+              "frequency": 683,
+              "degree": 28075,
+              "reason": "CD20 - the single most frequent and connected gene; classic mature B cell surface marker with exceptional hub properties"
+            },
+            {
+              "symbol": "CD79A",
+              "rank": 3,
+              "frequency": 595,
+              "degree": 18688,
+              "reason": "Ig-alpha component of BCR; top 5 in both frequency and degree; essential for B cell surface expression of BCR"
+            },
+            {
+              "symbol": "CD19",
+              "rank": 12,
+              "frequency": 410,
+              "degree": 7312,
+              "reason": "Coreceptor for BCR signaling; pan-B cell marker present across most B cell subsets"
+            },
+            {
+              "symbol": "BANK1",
+              "rank": 2,
+              "frequency": 662,
+              "degree": 17709
+            }
+          ],
+          "process_markers": [],
+          "state_markers": [],
+          "developmental_markers": [],
+          "generic_or_housekeeping": [],
+          "context_summary": "",
+          "ambiguity_notes": []
+        },
+        "hypotheses": {
+          "possible_interpretations": [
+            {
+              "rank": 1,
+              "title": "Mature B Cell Identity (Naive and Memory Subsets)",
+              "program_mode": "identity",
+              "confidence": "High",
+              "summary": "This program represents a canonical mature B cell identity signature with features of both naive and memory B cell subsets. The program is anchored by exceptional hub genes MS4A1 (CD20) and BANK1, with comprehensive coverage of B cell receptor signaling machinery (CD79A/B, BLNK), transcription factors (PAX5, EBF1, SPIB, IKZF3), and surface markers (CD19, CD22, CD40). The absence of plasma cell markers (XBP1, SDC1, IRF4) confirms mature B cell (non-plasmablast) identity. The presence of both early maturation markers (VPREB3, IGHD) and germinal center/memory markers (CXCR5, TCL1A, FCRL family) suggests this program captures the common identity framework shared across multiple mature B cell subsets rather than a specific differentiation stage.",
+              "supporting_genes": [
+                {
+                  "symbol": "MS4A1",
+                  "rank": 1,
+                  "frequency": 683,
+                  "degree": 28075
+                },
+                {
+                  "symbol": "BANK1",
+                  "rank": 2,
+                  "frequency": 662,
+                  "degree": 17709
+                },
+                {
+                  "symbol": "CD79A",
+                  "rank": 3,
+                  "frequency": 595,
+                  "degree": 18688
+                },
+                {
+                  "symbol": "CD79B",
+                  "rank": 5,
+                  "frequency": 534,
+                  "degree": 8916
+                },
+                {
+                  "symbol": "TNFRSF13C",
+                  "rank": 6,
+                  "frequency": 507,
+                  "degree": 9720
+                },
+                {
+                  "symbol": "PAX5",
+                  "rank": 10,
+                  "frequency": 434,
+                  "degree": 8441
+                },
+                {
+                  "symbol": "CD22",
+                  "rank": 11,
+                  "frequency": 426,
+                  "degree": 7622
+                },
+                {
+                  "symbol": "CD19",
+                  "rank": 12,
+                  "frequency": 410,
+                  "degree": 7312
+                }
+              ],
+              "supporting_evidence": [
+                "MS4A1 (CD20) is the strongest hub gene with frequency 683/806 and degree 28075 - exceptional centrality in the co-expression network",
+                "Canonical B cell transcription factors PAX5 (rank 10) and EBF1 (rank 49) are present - master regulators of B cell identity and commitment",
+                "Complete B cell receptor signaling apparatus: CD79A/B (Ig-alpha/beta), BLNK, BANK1, FCER2 (CD23)",
+                "MHC class II genes (HLA-DOB, HLA-DRA, CD74) present - consistent with professional antigen presentation role of B cells",
+                "Robust tissue distribution: strongest in blood (276) but present in lung (113), gut (35), breast (49), kidney (32) - reflects tissue-resident B cell populations"
+              ],
+              "counter_evidence": [
+                "Absence of definitive plasma cell markers (XBP1, SDC1/CD138, PRDM1/BLIMP-1, IRF4) - confirms mature B cell rather than plasmablast identity",
+                "Presence of both naive-associated genes (VPREB3 rank 21, IGHD rank 37) and memory/GC-associated genes (CXCR5 rank 32, TCL1A rank 108, FCRL genes) prevents assignment to a single differentiation stage",
+                "No specific naive B cell chemokine/adhesion signature to exclude memory subset",
+                "Program size of 599 genes is large - may include some tissue-specific or activation-adjacent genes alongside core identity"
+              ],
+              "cell_type_or_state_implications": [
+                "Pan-B cell marker set enabling identification of B cells across tissues",
+                "Cannot definitively distinguish naive from memory B cells based on this program alone",
+                "Suitable for B cell enrichment detection in mixed cell populations",
+                "May represent circulating mature B cells with both naive and antigen-experienced components"
+              ],
+              "potential_uses": [
+                "B cell identification and enumeration in single-cell datasets",
+                "Quality control marker for B cell purity in sorted populations",
+                "Baseline B cell signature for comparing activation or differentiation states",
+                "Detection of B cell infiltration in tumor or tissue datasets"
+              ]
+            },
+            {
+              "rank": 2,
+              "title": "Germinal Center and Post-Germinal Center B Cell State",
+              "program_mode": "state",
+              "confidence": "Medium",
+              "summary": "This interpretation emphasizes the germinal center (GC) and memory B cell state features within the program. Multiple genes point to antigen-experienced B cells that have undergone clonal selection: CXCR5 enables follicular homing, TCL1A is associated with GC B cells and chronic lymphocytic leukemia, the FCRL family (FCRL1, FCRL2, FCRL5) is characteristically expressed on memory B cells and some GC B cells, and TNFRSF13B/C (TACI/BAFF-R) mediate survival signals important for GC maintenance. The presence of activation-induced cytidine deaminase (AICDA) regulatory partners and DNA repair genes (PARP15) also aligns with GC dark zone activity. This interpretation suggests the program captures a state enriched for antigen-experienced B cells rather than naive B cells.",
+              "supporting_genes": [
+                {
+                  "symbol": "CXCR5",
+                  "rank": 32,
+                  "frequency": 265,
+                  "degree": 3170
+                },
+                {
+                  "symbol": "TCL1A",
+                  "rank": 108,
+                  "frequency": 109,
+                  "degree": 2580
+                },
+                {
+                  "symbol": "FCRL1",
+                  "rank": 18,
+                  "frequency": 338,
+                  "degree": 7121
+                },
+                {
+                  "symbol": "FCRL2",
+                  "rank": 17,
+                  "frequency": 342,
+                  "degree": 6154
+                },
+                {
+                  "symbol": "FCRL5",
+                  "rank": 70,
+                  "frequency": 161,
+                  "degree": 2705
+                },
+                {
+                  "symbol": "TNFRSF13C",
+                  "rank": 6,
+                  "frequency": 507,
+                  "degree": 9720
+                },
+                {
+                  "symbol": "TNFRSF13B",
+                  "rank": 36,
+                  "frequency": 250,
+                  "degree": 5536
+                },
+                {
+                  "symbol": "PARP15",
+                  "rank": 41,
+                  "frequency": 233,
+                  "degree": 1897
+                }
+              ],
+              "supporting_evidence": [
+                "CXCR5 (rank 32) is a definitive marker of follicular B cells capable of germinal center reactions and follicular helper T cell colocalization",
+                "TCL1A (rank 108) is an oncogene highly expressed in germinal center"
+              ],
+              "counter_evidence": [],
+              "cell_type_or_state_implications": [],
+              "potential_uses": []
+            }
+          ],
+          "provisional_best_interpretation": "Mature B Cell Identity (Naive and Memory Subsets)"
+        },
+        "validation": {
+          "supported_points": [
+            "MS4A1 (CD20) as rank 1 gene with exceptional frequency (683/806) and degree (28075) provides strong hub evidence for mature B cell identity",
+            "CD79A, CD79B, CD19, CD22 as top genes represent canonical B cell receptor signaling complex",
+            "PAX5 (rank 10) and EBF1 (rank 49) are established master regulator transcription factors for B cell commitment and identity",
+            "Absence of plasma cell markers (XBP1, SDC1, IRF4, PRDM1) in top genes confirms non-plasmablast identity",
+            "Tissue distribution across blood (276), lung (113), gut (35), breast (49), kidney (32) is consistent with tissue"
+          ],
+          "overreach_risks": [],
+          "missing_evidence": [],
+          "ambiguity_notes": [],
+          "revision_needed": false,
+          "revision_focus": []
+        },
+        "refinement": null,
+        "report": {
+          "summary": {
+            "verdict_title": "Mature B Cell Identity Program",
+            "verdict": "This program represents a canonical mature B cell identity signature with comprehensive coverage of B cell receptor signaling machinery, transcription factors, and surface markers. The program is anchored by MS4A1 (CD20) as the dominant hub gene with exceptional network centrality. The absence of plasma cell markers confirms mature B cell (non-plasmablast) identity. The program spans both naive and memory B cell features without definitive commitment to a single differentiation stage, making it suitable for mature B cell identification across tissues.",
+            "program_mode": "identity",
+            "confidence_level": "High",
+            "dominant_implication": "Pan-mature B cell identity marker set"
+          },
+          "possible_interpretations": [
+            {
+              "rank": 1,
+              "title": "Mature B Cell Identity (Naive and Memory Subsets)",
+              "program_mode": "identity",
+              "confidence": "High",
+              "summary": "This program represents a canonical mature B cell identity signature encompassing both naive and memory B cell subsets. Anchored by exceptional hub genes MS4A1 (CD20) and BANK1, the program includes comprehensive B cell receptor signaling machinery (CD79A/B, BLNK), transcription factors (PAX5, EBF1, SPIB, IKZF3), and surface markers (CD19, CD22, CD40). The presence of germinal center/memory-associated genes (CXCR5, TCL1A, FCRL family) alongside naive-associated genes (VPREB3, IGHD) suggests the program captures the shared identity framework across mature B cell subsets rather than a specific differentiation stage.",
+              "supporting_genes": [
+                {
+                  "symbol": "MS4A1",
+                  "rank": 1,
+                  "frequency": 683,
+                  "degree": 28075
+                },
+                {
+                  "symbol": "BANK1",
+                  "rank": 2,
+                  "frequency": 662,
+                  "degree": 17709
+                },
+                {
+                  "symbol": "CD79A",
+                  "rank": 3,
+                  "frequency": 595,
+                  "degree": 18688
+                },
+                {
+                  "symbol": "CD79B",
+                  "rank": 5,
+                  "frequency": 534,
+                  "degree": 8916
+                },
+                {
+                  "symbol": "TNFRSF13C",
+                  "rank": 6,
+                  "frequency": 507,
+                  "degree": 9720
+                },
+                {
+                  "symbol": "CD37",
+                  "rank": 7,
+                  "frequency": 488,
+                  "degree": 5104
+                },
+                {
+                  "symbol": "PAX5",
+                  "rank": 10,
+                  "frequency": 434,
+                  "degree": 8441
+                },
+                {
+                  "symbol": "CD22",
+                  "rank": 11,
+                  "frequency": 426,
+                  "degree": 7622
+                }
+              ],
+              "supporting_evidence": [
+                "MS4A1 (CD20) rank 1 with 683/806 sample frequency (84.7%) and degree 28075 - exceptional network centrality establishing B cell identity",
+                "Canonical B cell transcription factors PAX5 (rank 10) and EBF1 (rank 49) are present - established master regulators of B cell commitment",
+                "Complete B cell receptor signaling apparatus: CD79A/B (Ig-alpha/beta heterodimer), BLNK scaffold, BANK1 adaptor, FCER2 (CD23)",
+                "MHC class II genes (HLA-DOB rank 38, CD74 rank 156, HLA-DRA rank 195) present - consistent with antigen presentation role",
+                "Robust tissue distribution: blood (276), lung (113), gut (35), breast (49), kidney (32) - reflects tissue-resident B cell populations"
+              ],
+              "counter_evidence": [
+                "Absence of definitive plasma cell markers (XBP1, SDC1/CD138, PRDM1/BLIMP-1, IRF4) confirms mature B cell rather than plasmablast identity",
+                "Presence of both naive-associated genes (VPREB3 rank 21, IGHD rank 37) and memory/GC-associated genes (CXCR5 rank 32, TCL1A rank 108, FCRL genes) prevents assignment to a single differentiation stage",
+                "Program size of 599 genes is large - may include some tissue-specific or activation-adjacent genes alongside core identity",
+                "HLA-DRA and CD74 are MHC class II genes that may be expressed in other antigen-presenting cells when interpreting in mixed cell populations"
+              ],
+              "cell_type_or_state_implications": [],
+              "potential_uses": []
+            },
+            {
+              "rank": 2,
+              "title": "Germinal Center and Post-Germinal Center (Memory) B Cell State",
+              "program_mode": "state",
+              "confidence": "Medium",
+              "summary": "This interpretation emphasizes the germinal center and memory B cell state features within the program. CXCR5 enables follicular homing, TCL1A is associated with GC B cells, the FCRL family is characteristically expressed on memory B cells, and TNFRSF13B/C mediate survival signals important for GC maintenance. However, the presence of VPREB3 and IGHD indicates this program cannot be exclusively assigned to antigen-experienced B cells.",
+              "supporting_genes": [
+                {
+                  "symbol": "CXCR5",
+                  "rank": 32,
+                  "frequency": 265,
+                  "degree": 3170
+                },
+                {
+                  "symbol": "TCL1A",
+                  "rank": 108,
+                  "frequency": 109,
+                  "degree": 2580
+                },
+                {
+                  "symbol": "FCRL1",
+                  "rank": 18,
+                  "frequency": 338,
+                  "degree": 7121
+                },
+                {
+                  "symbol": "FCRL2",
+                  "rank": 17,
+                  "frequency": 342,
+                  "degree": 6154
+                },
+                {
+                  "symbol": "FCRL5",
+                  "rank": 70,
+                  "frequency": 161,
+                  "degree": 2705
+                },
+                {
+                  "symbol": "TNFRSF13B",
+                  "rank": 36,
+                  "frequency": 250,
+                  "degree": 5536
+                },
+                {
+                  "symbol": "PARP15",
+                  "rank": 41,
+                  "frequency": 233,
+                  "degree": 1897
+                }
+              ],
+              "supporting_evidence": [
+                "CXCR5 (rank 32) is a definitive marker of follicular B cells capable of germinal center reactions",
+                "TCL1A (rank 108) is an oncogene highly expressed in germinal center B cells and CLL",
+                "FCRL family genes (FCRL1 rank 18, FCRL2 rank 17, FCRL5 rank 70) are characteristically expressed on memory B cells",
+                "TNFRSF13B/C (TACI/BAFF-R) rank 36/6 mediate survival signals critical for GC maintenance and memory B cell survival"
+              ],
+              "counter_evidence": [
+                "VPREB3 (rank 21, frequency 322) is a component of the pre-B cell receptor, typically associated with developing/transitional B cells",
+                "IGHD (rank 37, frequency 248) is the delta heavy chain expressed in naive B cells",
+                "The program includes identity markers that are pan-B cell (MS4A1, CD79A, CD19) rather than GC-specific",
+                "Cannot definitively exclude naive B cells based on this program alone"
+              ],
+              "cell_type_or_state_implications": [],
+              "potential_uses": []
+            }
+          ],
+          "cell_type_state_implications": [
+            "Pan-mature B cell marker set enabling identification of B cells across tissues",
+            "Cannot definitively distinguish naive from memory B cells based on this program alone",
+            "Suitable for B cell enrichment detection in mixed cell populations",
+            "Represents circulating mature B cells with both naive and antigen-experienced components",
+            "May capture tissue-resident B cells in barrier tissues (lung, gut, breast)",
+            "Module contexts suggest relevance to hematologic diseases (MDS, MPN, COVID-19) and tissue inflammation"
+          ],
+          "evidence_groups": [
+            {
+              "label": "B Cell Receptor Signaling Complex",
+              "summary": "Complete BCR signaling apparatus including Ig-alpha/beta heterodimer (CD79A/B), signaling kinases (BLNK, BANK1), and co-receptors (CD19, CD22, FCER2)",
+              "genes": [
+                {
+                  "symbol": "CD79A",
+                  "rank": 3,
+                  "frequency": 595,
+                  "degree": 18688
+                },
+                {
+                  "symbol": "CD79B",
+                  "rank": 5,
+                  "frequency": 534,
+                  "degree": 8916
+                },
+                {
+                  "symbol": "BLNK",
+                  "rank": 34,
+                  "frequency": 257,
+                  "degree": 3404
+                },
+                {
+                  "symbol": "BANK1",
+                  "rank": 2,
+                  "frequency": 662,
+                  "degree": 17709
+                },
+                {
+                  "symbol": "CD19",
+                  "rank": 12,
+                  "frequency": 410,
+                  "degree": 7312
+                },
+                {
+                  "symbol": "CD22",
+                  "rank": 11,
+                  "frequency": 426,
+                  "degree": 7622
+                },
+                {
+                  "symbol": "FCER2",
+                  "rank": 39,
+                  "frequency": 244,
+                  "degree": 4502
+                }
+              ]
+            },
+            {
+              "label": "B Cell Transcription Factors",
+              "summary": "Master regulator TFs controlling B cell identity, commitment, and development",
+              "genes": [
+                {
+                  "symbol": "PAX5",
+                  "rank": 10,
+                  "frequency": 434,
+                  "degree": 8441
+                },
+                {
+                  "symbol": "EBF1",
+                  "rank": 50,
+                  "frequency": 210,
+                  "degree": 2656
+                }
+              ]
+            }
+          ],
+          "validation_notes": {
+            "supported_points": [
+              "MS4A1 (CD20) as rank 1 gene with exceptional frequency (683/806) and degree (28075) provides strong hub evidence for mature B cell identity",
+              "CD79A, CD79B, CD19, CD22 as top genes represent canonical B cell receptor signaling complex",
+              "PAX5 (rank 10) and EBF1 (rank 49) are established master regulator transcription factors for B cell commitment and identity",
+              "Absence of plasma cell markers (XBP1, SDC1, IRF4, PRDM1) in top genes confirms non-plasmablast identity",
+              "Tissue distribution across blood (276), lung (113), gut (35), breast (49), kidney (32) is consistent with tissue"
+            ],
+            "overreach_risks": [],
+            "ambiguity_notes": [],
+            "review_recommendation": ""
+          },
+          "potential_applications": []
+        }
+      },
+      "structured": {
+        "summary": {
+          "verdict_title": "Mature B Cell Identity Program",
+          "verdict": "This program represents a canonical mature B cell identity signature with comprehensive coverage of B cell receptor signaling machinery, transcription factors, and surface markers. The program is anchored by MS4A1 (CD20) as the dominant hub gene with exceptional network centrality. The absence of plasma cell markers confirms mature B cell (non-plasmablast) identity. The program spans both naive and memory B cell features without definitive commitment to a single differentiation stage, making it suitable for mature B cell identification across tissues.",
+          "program_mode": "identity",
+          "confidence_level": "High",
+          "dominant_implication": "Pan-mature B cell identity marker set"
+        },
+        "possible_interpretations": [
+          {
+            "rank": 1,
+            "title": "Mature B Cell Identity (Naive and Memory Subsets)",
+            "program_mode": "identity",
+            "confidence": "High",
+            "summary": "This program represents a canonical mature B cell identity signature encompassing both naive and memory B cell subsets. Anchored by exceptional hub genes MS4A1 (CD20) and BANK1, the program includes comprehensive B cell receptor signaling machinery (CD79A/B, BLNK), transcription factors (PAX5, EBF1, SPIB, IKZF3), and surface markers (CD19, CD22, CD40). The presence of germinal center/memory-associated genes (CXCR5, TCL1A, FCRL family) alongside naive-associated genes (VPREB3, IGHD) suggests the program captures the shared identity framework across mature B cell subsets rather than a specific differentiation stage.",
+            "supporting_genes": [
+              {
+                "symbol": "MS4A1",
+                "rank": 1,
+                "frequency": 683,
+                "degree": 28075
+              },
+              {
+                "symbol": "BANK1",
+                "rank": 2,
+                "frequency": 662,
+                "degree": 17709
+              },
+              {
+                "symbol": "CD79A",
+                "rank": 3,
+                "frequency": 595,
+                "degree": 18688
+              },
+              {
+                "symbol": "CD79B",
+                "rank": 5,
+                "frequency": 534,
+                "degree": 8916
+              },
+              {
+                "symbol": "TNFRSF13C",
+                "rank": 6,
+                "frequency": 507,
+                "degree": 9720
+              },
+              {
+                "symbol": "CD37",
+                "rank": 7,
+                "frequency": 488,
+                "degree": 5104
+              },
+              {
+                "symbol": "PAX5",
+                "rank": 10,
+                "frequency": 434,
+                "degree": 8441
+              },
+              {
+                "symbol": "CD22",
+                "rank": 11,
+                "frequency": 426,
+                "degree": 7622
+              }
+            ],
+            "supporting_evidence": [
+              "MS4A1 (CD20) rank 1 with 683/806 sample frequency (84.7%) and degree 28075 - exceptional network centrality establishing B cell identity",
+              "Canonical B cell transcription factors PAX5 (rank 10) and EBF1 (rank 49) are present - established master regulators of B cell commitment",
+              "Complete B cell receptor signaling apparatus: CD79A/B (Ig-alpha/beta heterodimer), BLNK scaffold, BANK1 adaptor, FCER2 (CD23)",
+              "MHC class II genes (HLA-DOB rank 38, CD74 rank 156, HLA-DRA rank 195) present - consistent with antigen presentation role",
+              "Robust tissue distribution: blood (276), lung (113), gut (35), breast (49), kidney (32) - reflects tissue-resident B cell populations"
+            ],
+            "counter_evidence": [
+              "Absence of definitive plasma cell markers (XBP1, SDC1/CD138, PRDM1/BLIMP-1, IRF4) confirms mature B cell rather than plasmablast identity",
+              "Presence of both naive-associated genes (VPREB3 rank 21, IGHD rank 37) and memory/GC-associated genes (CXCR5 rank 32, TCL1A rank 108, FCRL genes) prevents assignment to a single differentiation stage",
+              "Program size of 599 genes is large - may include some tissue-specific or activation-adjacent genes alongside core identity",
+              "HLA-DRA and CD74 are MHC class II genes that may be expressed in other antigen-presenting cells when interpreting in mixed cell populations"
+            ],
+            "cell_type_or_state_implications": [],
+            "potential_uses": []
+          },
+          {
+            "rank": 2,
+            "title": "Germinal Center and Post-Germinal Center (Memory) B Cell State",
+            "program_mode": "state",
+            "confidence": "Medium",
+            "summary": "This interpretation emphasizes the germinal center and memory B cell state features within the program. CXCR5 enables follicular homing, TCL1A is associated with GC B cells, the FCRL family is characteristically expressed on memory B cells, and TNFRSF13B/C mediate survival signals important for GC maintenance. However, the presence of VPREB3 and IGHD indicates this program cannot be exclusively assigned to antigen-experienced B cells.",
+            "supporting_genes": [
+              {
+                "symbol": "CXCR5",
+                "rank": 32,
+                "frequency": 265,
+                "degree": 3170
+              },
+              {
+                "symbol": "TCL1A",
+                "rank": 108,
+                "frequency": 109,
+                "degree": 2580
+              },
+              {
+                "symbol": "FCRL1",
+                "rank": 18,
+                "frequency": 338,
+                "degree": 7121
+              },
+              {
+                "symbol": "FCRL2",
+                "rank": 17,
+                "frequency": 342,
+                "degree": 6154
+              },
+              {
+                "symbol": "FCRL5",
+                "rank": 70,
+                "frequency": 161,
+                "degree": 2705
+              },
+              {
+                "symbol": "TNFRSF13B",
+                "rank": 36,
+                "frequency": 250,
+                "degree": 5536
+              },
+              {
+                "symbol": "PARP15",
+                "rank": 41,
+                "frequency": 233,
+                "degree": 1897
+              }
+            ],
+            "supporting_evidence": [
+              "CXCR5 (rank 32) is a definitive marker of follicular B cells capable of germinal center reactions",
+              "TCL1A (rank 108) is an oncogene highly expressed in germinal center B cells and CLL",
+              "FCRL family genes (FCRL1 rank 18, FCRL2 rank 17, FCRL5 rank 70) are characteristically expressed on memory B cells",
+              "TNFRSF13B/C (TACI/BAFF-R) rank 36/6 mediate survival signals critical for GC maintenance and memory B cell survival"
+            ],
+            "counter_evidence": [
+              "VPREB3 (rank 21, frequency 322) is a component of the pre-B cell receptor, typically associated with developing/transitional B cells",
+              "IGHD (rank 37, frequency 248) is the delta heavy chain expressed in naive B cells",
+              "The program includes identity markers that are pan-B cell (MS4A1, CD79A, CD19) rather than GC-specific",
+              "Cannot definitively exclude naive B cells based on this program alone"
+            ],
+            "cell_type_or_state_implications": [],
+            "potential_uses": []
+          }
+        ],
+        "cell_type_state_implications": [
+          "Pan-mature B cell marker set enabling identification of B cells across tissues",
+          "Cannot definitively distinguish naive from memory B cells based on this program alone",
+          "Suitable for B cell enrichment detection in mixed cell populations",
+          "Represents circulating mature B cells with both naive and antigen-experienced components",
+          "May capture tissue-resident B cells in barrier tissues (lung, gut, breast)",
+          "Module contexts suggest relevance to hematologic diseases (MDS, MPN, COVID-19) and tissue inflammation"
+        ],
+        "evidence_groups": [
+          {
+            "label": "B Cell Receptor Signaling Complex",
+            "summary": "Complete BCR signaling apparatus including Ig-alpha/beta heterodimer (CD79A/B), signaling kinases (BLNK, BANK1), and co-receptors (CD19, CD22, FCER2)",
+            "genes": [
+              {
+                "symbol": "CD79A",
+                "rank": 3,
+                "frequency": 595,
+                "degree": 18688
+              },
+              {
+                "symbol": "CD79B",
+                "rank": 5,
+                "frequency": 534,
+                "degree": 8916
+              },
+              {
+                "symbol": "BLNK",
+                "rank": 34,
+                "frequency": 257,
+                "degree": 3404
+              },
+              {
+                "symbol": "BANK1",
+                "rank": 2,
+                "frequency": 662,
+                "degree": 17709
+              },
+              {
+                "symbol": "CD19",
+                "rank": 12,
+                "frequency": 410,
+                "degree": 7312
+              },
+              {
+                "symbol": "CD22",
+                "rank": 11,
+                "frequency": 426,
+                "degree": 7622
+              },
+              {
+                "symbol": "FCER2",
+                "rank": 39,
+                "frequency": 244,
+                "degree": 4502
+              }
+            ]
+          },
+          {
+            "label": "B Cell Transcription Factors",
+            "summary": "Master regulator TFs controlling B cell identity, commitment, and development",
+            "genes": [
+              {
+                "symbol": "PAX5",
+                "rank": 10,
+                "frequency": 434,
+                "degree": 8441
+              },
+              {
+                "symbol": "EBF1",
+                "rank": 50,
+                "frequency": 210,
+                "degree": 2656
+              }
+            ]
+          }
+        ],
+        "validation_notes": {
+          "supported_points": [
+            "MS4A1 (CD20) as rank 1 gene with exceptional frequency (683/806) and degree (28075) provides strong hub evidence for mature B cell identity",
+            "CD79A, CD79B, CD19, CD22 as top genes represent canonical B cell receptor signaling complex",
+            "PAX5 (rank 10) and EBF1 (rank 49) are established master regulator transcription factors for B cell commitment and identity",
+            "Absence of plasma cell markers (XBP1, SDC1, IRF4, PRDM1) in top genes confirms non-plasmablast identity",
+            "Tissue distribution across blood (276), lung (113), gut (35), breast (49), kidney (32) is consistent with tissue"
+          ],
+          "overreach_risks": [],
+          "ambiguity_notes": [],
+          "review_recommendation": ""
+        },
+        "potential_applications": []
+      },
+      "markdown": "Program - M0011\nPossible biological functions, cell types, or states with genes and evidences\n    1. This program represents a canonical mature B cell identity signature encompassing both naive and memory B cell subsets. Anchored by exceptional hub genes MS4A1 (CD20) and BANK1, the program includes comprehensive B cell receptor signaling machinery (CD79A/B, BLNK), transcription factors (PAX5, EBF1, SPIB, IKZF3), and surface markers (CD19, CD22, CD40). The presence of germinal center/memory-associated genes (CXCR5, TCL1A, FCRL family) alongside naive-associated genes (VPREB3, IGHD) suggests the program captures the shared identity framework across mature B cell subsets rather than a specific differentiation stage. Key genes: **MS4A1 (frequency=683, degree=28075, rank=1)**, **BANK1 (frequency=662, degree=17709, rank=2)**, **CD79A (frequency=595, degree=18688, rank=3)**, **CD79B (frequency=534, degree=8916, rank=5)**, **TNFRSF13C (frequency=507, degree=9720, rank=6)**. Evidence: MS4A1 (CD20) rank 1 with 683/806 sample frequency (84.7%) and degree 28075 - exceptional network centrality establishing B cell identity Canonical B cell transcription factors PAX5 (rank 10) and EBF1 (rank 49) are present - established master regulators of B cell commitment Contrast: Absence of definitive plasma cell markers (XBP1, SDC1/CD138, PRDM1/BLIMP-1, IRF4) confirms mature B cell rather than plasmablast identity\n    2. This interpretation emphasizes the germinal center and memory B cell state features within the program. CXCR5 enables follicular homing, TCL1A is associated with GC B cells, the FCRL family is characteristically expressed on memory B cells, and TNFRSF13B/C mediate survival signals important for GC maintenance. However, the presence of VPREB3 and IGHD indicates this program cannot be exclusively assigned to antigen-experienced B cells. Key genes: **CXCR5 (frequency=265, degree=3170, rank=32)**, **TCL1A (frequency=109, degree=2580, rank=108)**, **FCRL1 (frequency=338, degree=7121, rank=18)**, **FCRL2 (frequency=342, degree=6154, rank=17)**, **FCRL5 (frequency=161, degree=2705, rank=70)**. Evidence: CXCR5 (rank 32) is a definitive marker of follicular B cells capable of germinal center reactions TCL1A (rank 108) is an oncogene highly expressed in germinal center B cells and CLL Contrast: VPREB3 (rank 21, frequency 322) is a component of the pre-B cell receptor, typically associated with developing/transitional B cells\n\nCell type / state implications and contrast\n    1. Pan-mature B cell marker set enabling identification of B cells across tissues\n    2. Cannot definitively distinguish naive from memory B cells based on this program alone\n    3. Suitable for B cell enrichment detection in mixed cell populations\n    4. Represents circulating mature B cells with both naive and antigen-experienced components\n    5. May capture tissue-resident B cells in barrier tissues (lung, gut, breast)\n    6. Module contexts suggest relevance to hematologic diseases (MDS, MPN, COVID-19) and tissue inflammation\n\nFinal Verdict\n    Confidence level: High\n    Program mode: identity\n    This program represents a canonical mature B cell identity signature with comprehensive coverage of B cell receptor signaling machinery, transcription factors, and surface markers. The program is anchored by MS4A1 (CD20) as the dominant hub gene with exceptional network centrality. The absence of plasma cell markers confirms mature B cell (non-plasmablast) identity. The program spans both naive and memory B cell features without definitive commitment to a single differentiation stage, making it suitable for mature B cell identification across tissues."
+    }
+  ]
+}

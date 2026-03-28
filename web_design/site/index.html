@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gene Program Dictionary</title>
+  <link rel="stylesheet" href="assets/css/site.css">
+  <script defer src="assets/js/site.js"></script>
+</head>
+<body data-page="home">
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">GPD</span>
+        <span class="brand-copy">
+          <strong>Gene Program Dictionary</strong>
+          <small>Human cells and tissues</small>
+        </span>
+      </a>
+      <nav class="top-nav" aria-label="Primary">
+        <a data-nav="home" href="index.html">Home</a>
+        <a data-nav="browser" href="browser.html">Display</a>
+        <a data-nav="expression" href="expression.html">Expression</a>
+        <a data-nav="gwas" href="gwas.html">Disease</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="landing-hero">
+        <div class="landing-copy">
+          <p class="eyebrow">Human gene program resource</p>
+          <h1>One program. Three views.</h1>
+          <p class="lead">
+            Move between program description, dataset-level expression, and disease association without changing the core object.
+          </p>
+          <div class="cta-row">
+            <a class="primary-button" href="browser.html?program=M0001">Open display</a>
+            <a class="secondary-button" href="expression.html?program=M0001">Open expression</a>
+            <a class="secondary-button" href="gwas.html?program=M0001">Open disease</a>
+          </div>
+        </div>
+
+        <aside class="landing-rail" aria-label="Site summary">
+          <div class="landing-metric">
+            <span class="landing-metric-label">Reference</span>
+            <strong>1,534 programs</strong>
+          </div>
+          <div class="landing-metric">
+            <span class="landing-metric-label">Input</span>
+            <strong>1 h5ad per run</strong>
+          </div>
+          <div class="landing-metric">
+            <span class="landing-metric-label">Flow</span>
+            <strong>Display to expression to disease</strong>
+          </div>
+        </aside>
+      </section>
+
+      <section class="entry-grid" aria-label="Entry pages">
+        <a class="entry-card" href="browser.html?program=M0001">
+          <span class="entry-index">01</span>
+          <h2>Display</h2>
+          <p>Search by program, gene, or context and inspect the curated reference.</p>
+        </a>
+        <a class="entry-card" href="expression.html?program=M0001">
+          <span class="entry-index">02</span>
+          <h2>Expression</h2>
+          <p>Project one selected program onto one uploaded UMAP or spatial map.</p>
+        </a>
+        <a class="entry-card" href="gwas.html?program=M0001">
+          <span class="entry-index">03</span>
+          <h2>Disease</h2>
+          <p>Inspect program-level disease associations after Fig5-derived tables are attached.</p>
+        </a>
+      </section>
+
+      <section class="quiet-strip" aria-label="Site principle">
+        <div class="quiet-line">
+          <strong>Principle</strong>
+          <span>Keep the program as the shared object across every page.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -13,6 +13,12 @@ Every AI tool that starts a new conversation in this repository must strictly fo
 5. [docs/GIT_PUSH_LOG.md](docs/GIT_PUSH_LOG.md)
 6. the remaining relevant `docs/*.md` files for the active task, especially the matching `docs/designs/Fig_*.md`
 
+If the active task is primarily about the multi-page website scaffold, website backend, upload workflow, deployment bundle, or site-wide frontend design, continue by loading:
+
+7. [web_design/AGENT.md](web_design/AGENT.md)
+8. [web_design/MEMORY.md](web_design/MEMORY.md)
+9. the relevant `web_design/docs/*.md` files
+
 Do not start implementation from stale assumptions when these files define the current project direction, runtime contract, documentation boundary, or figure-design target.
 
 ## Repository identity
@@ -59,6 +65,7 @@ A skill is a set of local instructions to follow that is stored in a `SKILL.md` 
 - If a code or contract change needs documentation during development, write it into `docs/AI_CHANGELOG.md` and the relevant manual pages.
 - If a change requires altering `docs/GIT_PUSH_LOG.md` policy, update this file and `docs/PROJECT_PLAN.md` first, then update the `GPD-Git` skill.
 - Keep new implementation Add_26-first: all new figure-redesign scripts should land under `src/Add_26/Fig_*`, not inside legacy `src/Fig_*`.
+- Treat `web_design/` as the sanctioned exception for the new multi-page website project. Website pages, backend stubs, site-only docs, deployment scripts, and site-specific data contracts should be kept inside `web_design/`, not mixed back into `src/Add_26/Fig_6/`.
 - All new Add_26-generated artifacts must write into the matching `Add_26` output roots: figures to `figures/Add_26/`, reports to `reports/Add_26/`, results to `results/Add_26/`, and reusable intermediate tables or caches to `data/Add_26/`.
 - Canonical Add_26 figure delivery is panel-first: each panel must be saved as an independent output file. Do not merge multiple manuscript panels into a single saved figure unless the user explicitly asks for a composite assembly file.
 - Plot titles are off by default for manuscript panels. Put panel intent, assumptions, and layout notes into concise script comments instead of embedding large titles or figure-caption text into the plotted output.
@@ -99,4 +106,5 @@ When updating `MEMORY.md`:
 - Keep formal outputs compatible with the existing `figures/`, `results/`, and `reports/` contract unless the project docs are updated in the same change.
 - Prefer extending canonical figure scripts under `src/Add_26/Fig_*` over adding disconnected one-off wrappers when the same behavior can be parameterized clearly.
 - Preserve the current project identity as a data-analysis and visualization repository, not a software-product or algorithm-development repository.
+- Preserve that identity even after the website expansion: the new site is a resource-delivery layer attached to the analysis repository, and its engineering boundary is explicitly contained inside `web_design/`.
 - Keep the figure target at high-journal level: readable at single-column width, visually consistent across panels, and explicit about key inputs, thresholds, and statistical outputs.

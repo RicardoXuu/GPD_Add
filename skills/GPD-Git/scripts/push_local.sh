@@ -304,7 +304,7 @@ validate_changelog_update() {
   staged_file="$(mktemp)"
   trap 'rm -f "$head_file" "$staged_file"' RETURN
 
-  if ! echo "$names" | rg -q "^${CHANGELOG_PATH}$"; then
+  if ! rg -q "^${CHANGELOG_PATH}$" <<< "$names"; then
     echo "Error: ${CHANGELOG_PATH} must be updated before GPD-Git commit." >&2
     exit 1
   fi
@@ -339,7 +339,7 @@ validate_changelog_update() {
     exit 1
   fi
 
-  if echo "$names" | rg -q '^(src/|skills/)'; then
+  if rg -q '^(src/|skills/)' <<< "$names"; then
     if ! printf '%s\n' "$changelog_added" | rg -qi '(input|output|inputs|outputs|path|paths|key|keys|write|writes|written|export|exports|artifact|artifacts|figure|figures|table|tables|pdf|png|svg|csv|tsv|html)'; then
       echo "Error: staged changes touch src/ or skills/. ${CHANGELOG_PATH} must describe input/output impact or exported artifacts." >&2
       exit 1
@@ -372,16 +372,16 @@ auto_tag_from_staged() {
   local has_test=0
   local has_src=0
 
-  if echo "$names" | rg -q '(^config/|\.ini$|\.ya?ml$|\.gitignore$)'; then
+  if rg -q '(^config/|\.ini$|\.ya?ml$|\.gitignore$)' <<< "$names"; then
     has_ini=1
   fi
-  if echo "$names" | rg -q -i '(debug|tmp|wip)'; then
+  if rg -q -i '(debug|tmp|wip)' <<< "$names"; then
     has_debug=1
   fi
-  if echo "$names" | rg -q '(^|/)(test_|tests?/|.*_test\.|.*\.spec\.)'; then
+  if rg -q '(^|/)(test_|tests?/|.*_test\.|.*\.spec\.)' <<< "$names"; then
     has_test=1
   fi
-  if echo "$names" | rg -q '^(src/|skills/)'; then
+  if rg -q '^(src/|skills/)' <<< "$names"; then
     has_src=1
   fi
 
