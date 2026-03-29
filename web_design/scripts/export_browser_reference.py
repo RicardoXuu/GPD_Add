@@ -6,6 +6,8 @@
 # Inputs:
 # - `data/Add_26/Fig_6/browser_db/payload/browser_payload.json`
 # - `data/Add_26/Fig_6/browser_db/payload/program_details/*.json`
+# - `web_design/data/reference/browser/annotations/program_annotations.json`
+# - `web_design/data/reference/browser/annotations/provider_catalog.json`
 # Outputs:
 # - `web_design/data/reference/browser/browser_manifest.json`
 # - `web_design/data/reference/browser/display_payload.js`
@@ -22,6 +24,9 @@ SOURCE_PAYLOAD = ROOT / "data" / "Add_26" / "Fig_6" / "browser_db" / "payload" /
 SOURCE_DETAIL_DIR = ROOT / "data" / "Add_26" / "Fig_6" / "browser_db" / "payload" / "program_details"
 TARGET_DIR = ROOT / "web_design" / "data" / "reference" / "browser"
 TARGET_DETAIL_DIR = TARGET_DIR / "program_details"
+ANNOTATION_DIR = TARGET_DIR / "annotations"
+ANNOTATION_STORE_PATH = ANNOTATION_DIR / "program_annotations.json"
+PROVIDER_CATALOG_PATH = ANNOTATION_DIR / "provider_catalog.json"
 DISPLAY_PAYLOAD_PATH = TARGET_DIR / "display_payload.js"
 SITE_BROWSER_DIR = ROOT / "web_design" / "site" / "assets" / "data" / "browser"
 SITE_BROWSER_DETAIL_DIR = SITE_BROWSER_DIR / "program_details"
@@ -33,7 +38,40 @@ REPRESENTATIVE_MODULE_LIMIT = 24
 
 
 def load_payload() -> dict:
-    return json.loads(SOURCE_PAYLOAD.read_text(encoding="utf-8"))
+    payload = json.loads(SOURCE_PAYLOAD.read_text(encoding="utf-8"))
+    payload["annotations"] = load_annotation_records(payload.get("annotations", {}))
+    payload["annotation_runtime"] = build_annotation_runtime(payload.get("annotation_runtime", {}))
+    stats = dict(payload.get("stats", {}))
+    stats["stored_annotations"] = len(payload.get("annotations", {}))
+    payload["stats"] = stats
+    return payload
+
+
+def load_annotation_records(fallback: dict | None = None) -> dict[str, dict]:
+    if ANNOTATION_STORE_PATH.exists():
+        store = json.loads(ANNOTATION_STORE_PATH.read_text(encoding="utf-8"))
+        records = {}
+        for record in store.get("records", []):
+            if not isinstance(record, dict):
+                continue
+            program_id = str(record.get("program_id", "")).strip()
+            if not program_id:
+                continue
+            records[program_id] = record
+        return records
+    return dict(fallback or {})
+
+
+def build_annotation_runtime(fallback: dict | None = None) -> dict:
+    runtime = dict(fallback or {})
+    if PROVIDER_CATALOG_PATH.exists():
+        provider_catalog = json.loads(PROVIDER_CATALOG_PATH.read_text(encoding="utf-8"))
+        runtime["schema_version"] = provider_catalog.get("schema_version", runtime.get("schema_version", ""))
+        runtime["providers"] = provider_catalog.get("providers", runtime.get("providers", {}))
+    runtime.setdefault("live_api_path", "/api/annotate")
+    runtime.setdefault("default_provider", "openai")
+    runtime.setdefault("pipeline_version", "2026-03-26")
+    return runtime
 
 
 def build_manifest(payload: dict, program_detail_asset_dir: str) -> dict:
