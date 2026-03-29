@@ -17,17 +17,18 @@
 
 ## Selected Datasets
 
-### 1. Human PBMC split-sample benchmark
+### 1. Human PBMC longitudinal cohort subset
 
-- GEO accession: `GSM7048570`
-- Source: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7048570
-- Citation: https://www.nature.com/articles/s41597-024-03399-6
-- Raw input: `web_design/data/reference/expression/raw/GSM7048570_pbmc_seq.h5ad`
-- Upload-ready output: `web_design/data/reference/expression/processed/pbmc_gsm7048570_upload_ready.h5ad`
+- GEO accession: `GSM6416058`
+- Source: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6416058
+- Citation: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE210065
+- Raw input: `web_design/data/reference/expression/raw/GSM6416058_RNA_PBMC.h5ad`
+- Upload-ready output: `web_design/data/reference/expression/processed/GSM6416058_RNA_PBMC_demo.h5ad`
 - Coordinates: `X_umap`
-- Annotation source: `obs["celltype"]`
+- Annotation source: source `obs["cell_type"]` copied to `obs["annotation"]`
 - Notes:
-  - 文件自带 `raw`
+  - 上传版为 `9000` 细胞的分层子集
+  - `adata.X` 保留源 counts 矩阵
   - 细胞类型标签为语义化类别，适合作为表达页分组摘要的测试输入
 
 ### 2. Human GBM infiltrating T-cell sample MGH105

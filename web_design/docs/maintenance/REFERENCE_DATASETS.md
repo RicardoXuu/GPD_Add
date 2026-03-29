@@ -48,9 +48,9 @@
   - https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE234788
 - Raw targets:
   - `GSM7474780_S2.rna..h5ad`
-  - `GSE234788_GEO_RNA_446267cells_meta.csv.gz`
+  - `GSE234788_GEO_RNA_446267cells_meta.csv`
 - Upload-ready output: `processed/kidney/kidney_gsm7474780_shareseq_upload_ready.h5ad`
-- Annotation source: `GSE234788_GEO_RNA_446267cells_meta.csv.gz -> celltype`
+- Annotation source: `GSE234788_GEO_RNA_446267cells_meta.csv -> celltype`
 - Coordinate handling:
   - Source object does not ship `X_umap`
   - Preparation computes `X_umap`

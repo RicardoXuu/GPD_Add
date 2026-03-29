@@ -52,7 +52,7 @@ DATASETS = [
         "citation_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE234788",
         "input_path": RAW_ROOT / "kidney" / "GSM7474780_S2.rna..h5ad",
         "output_path": PROCESSED_ROOT / "kidney" / "kidney_gsm7474780_shareseq_upload_ready.h5ad",
-        "meta_path": RAW_ROOT / "kidney" / "GSE234788_GEO_RNA_446267cells_meta.csv.gz",
+        "meta_path": RAW_ROOT / "kidney" / "GSE234788_GEO_RNA_446267cells_meta.csv",
         "annotation_note": "Annotation is joined from the series-level metadata `celltype`; `X_umap` is computed during preparation.",
         "preparer": "kidney",
     },

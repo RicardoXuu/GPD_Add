@@ -171,6 +171,10 @@ def main() -> None:
             json.dumps(detail, ensure_ascii=True, separators=(",", ":")),
             encoding="utf-8",
         )
+        (SITE_BROWSER_DETAIL_DIR / f"{program_id}.json").write_text(
+            json.dumps(detail, ensure_ascii=True, separators=(",", ":")),
+            encoding="utf-8",
+        )
         (SITE_BROWSER_DETAIL_DIR / f"{program_id}.js").write_text(
             "window.GPD_BROWSER_PROGRAM_DETAILS = window.GPD_BROWSER_PROGRAM_DETAILS || {};\n"
             + f'window.GPD_BROWSER_PROGRAM_DETAILS["{program_id}"] = '

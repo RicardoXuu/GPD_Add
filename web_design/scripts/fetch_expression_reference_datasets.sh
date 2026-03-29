@@ -25,10 +25,12 @@ inflate_gzip() {
   local output_path="$2"
   if [[ -f "$output_path" && -s "$output_path" ]]; then
     printf '[skip] %s\n' "${output_path#$ROOT_DIR/}"
+    rm -f "$input_gz"
     return 0
   fi
   printf '[inflate] %s\n' "${output_path#$ROOT_DIR/}"
   gzip -dc "$input_gz" > "$output_path"
+  rm -f "$input_gz"
 }
 
 # Human brain
@@ -54,5 +56,8 @@ inflate_gzip \
 download \
   "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE234nnn/GSE234788/suppl/GSE234788_GEO_RNA_446267cells_meta.csv.gz" \
   "$RAW_ROOT/kidney/GSE234788_GEO_RNA_446267cells_meta.csv.gz"
+inflate_gzip \
+  "$RAW_ROOT/kidney/GSE234788_GEO_RNA_446267cells_meta.csv.gz" \
+  "$RAW_ROOT/kidney/GSE234788_GEO_RNA_446267cells_meta.csv"
 
 printf '\nFetched reference expression datasets into %s\n' "$RAW_ROOT"

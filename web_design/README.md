@@ -32,7 +32,7 @@
 - 网站交付默认打包 `site/`、`backend/`、`docs/`、`data/`、`README.md`、`AGENT.md` 和 `MEMORY.md`。
 - Git 追踪网站代码、文档、脚本和轻量结构文件；`archive/`、运行缓存、上传文件、导出包、站点静态数据资产和大体积参考数据保留在本地工作区。
 - 浏览页、疾病页和 expression sample 的站点资产需要通过 `scripts/` 下的导出脚本在本地重新生成，再放入 `site/assets/data/` 供静态页面读取。
-- 网站标准 expression sample 使用 `GSM7048570_pbmc_seq.h5ad`。原始文件和标准化 demo 文件保存在本地 `data/reference/expression/` 下，并通过 `scripts/prepare_labeled_pbmc_expression_demo.py` 与 `scripts/export_expression_demo.py` 生成站点可直接读取的 inspect 与 score 结果。
+- 网站标准 expression sample 必须满足：`adata.X` 存储未经标准化的 counts、存在 `X_umap` 或 `spatial`、并包含来源文件提供的明确 annotation。当前默认 PBMC demo 使用 `GSM6416058_RNA_PBMC.h5ad` 的 9000-cell 分层子集；原始文件和标准化 demo 文件保存在本地 `data/reference/expression/` 下，并通过 `scripts/prepare_labeled_pbmc_expression_demo.py` 与 `scripts/export_expression_demo.py` 生成站点可直接读取的 inspect 与 score 结果。
 - Fig6 浏览器冻结快照用于归档和对照，不属于默认线上部署内容。
 
 ## 环境与重建

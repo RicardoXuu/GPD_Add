@@ -31,8 +31,7 @@ def load_demo_payload() -> dict:
         }
 
     preferred_uploads = [
-        "demo_pbmc_labeled_gsm7048570",
-        "demo_pbmc3k_final",
+        "demo_pbmc_gsm6416058",
     ]
     default_upload_id = ""
     for upload_id in preferred_uploads:

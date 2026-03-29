@@ -33,17 +33,19 @@ ensure_uncompressed_h5ad() {
   local h5ad_path="$2"
   if [[ -f "$h5ad_path" && -s "$h5ad_path" ]]; then
     printf '[skip] %s\n' "$(basename "$h5ad_path")"
+    rm -f "$gz_path"
     return 0
   fi
   printf '[inflate] %s\n' "$(basename "$h5ad_path")"
   gzip -dc "$gz_path" > "$h5ad_path"
+  rm -f "$gz_path"
 }
 
-download "https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM7048nnn/GSM7048570/suppl/GSM7048570_pbmc_seq.h5ad.gz" \
-  "$RAW_DIR/GSM7048570_pbmc_seq.h5ad.gz"
+download "https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM6416nnn/GSM6416058/suppl/GSM6416058_RNA_PBMC.h5ad.gz" \
+  "$RAW_DIR/GSM6416058_RNA_PBMC.h5ad.gz"
 ensure_uncompressed_h5ad \
-  "$RAW_DIR/GSM7048570_pbmc_seq.h5ad.gz" \
-  "$RAW_DIR/GSM7048570_pbmc_seq.h5ad"
+  "$RAW_DIR/GSM6416058_RNA_PBMC.h5ad.gz" \
+  "$RAW_DIR/GSM6416058_RNA_PBMC.h5ad"
 
 download "https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM6190nnn/GSM6190775/suppl/GSM6190775_MGH105.h5ad.gz" \
   "$RAW_DIR/GSM6190775_MGH105.h5ad.gz"

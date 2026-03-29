@@ -9,6 +9,7 @@ import anndata as ad
 import h5py
 import numpy as np
 import pandas as pd
+import scanpy as sc
 import scipy.sparse as sp
 
 from .gpd_reference import get_program_gene_weights, get_program_summary, list_program_summaries
@@ -21,6 +22,7 @@ PLOT_POINT_LIMIT = 20000
 PROGRAM_CACHE_FILENAME = "program_scores.h5"
 PREPARE_META_FILENAME = "prepare.json"
 INSPECT_FILENAME = "inspect.json"
+SCORE_TRANSFORM = "X-count-like|scanpy.normalize_total(target_sum=1e4)+log1p"
 
 
 def ensure_expression_dirs() -> None:
@@ -73,11 +75,59 @@ def _available_coordinate_keys(adata: ad.AnnData) -> list[str]:
 
 
 def _expression_matrix_bundle(adata: ad.AnnData) -> tuple[sp.spmatrix | np.ndarray, pd.Index, str]:
-    if adata.raw is not None:
-        raw_matrix = adata.raw.X
-        if raw_matrix.shape[0] == adata.n_obs:
-            return raw_matrix, adata.raw.var_names, "raw"
-    return adata.X, adata.var_names, "X"
+    matrix = adata.X
+    if not _matrix_looks_like_counts(matrix):
+        raise ValueError(
+            "The uploaded dataset does not expose a count-like matrix in `adata.X`. "
+            "Store the unnormalized expression matrix in `adata.X` before scoring program expression."
+        )
+    return matrix, adata.var_names, "X"
+
+
+def _normalized_score_matrix(matrix: sp.spmatrix | np.ndarray) -> sp.spmatrix | np.ndarray:
+    matrix_min = float(matrix.min()) if hasattr(matrix, "min") else float(np.min(matrix))
+    if matrix_min < 0:
+        raise ValueError(
+            "The selected scoring matrix contains negative values. "
+            "Program scoring requires an unnormalized non-negative count matrix in `adata.X`."
+        )
+
+    if sp.issparse(matrix):
+        working_matrix = matrix.tocsr(copy=True).astype(np.float32)
+    else:
+        working_matrix = np.asarray(matrix, dtype=np.float32).copy()
+
+    working_adata = ad.AnnData(X=working_matrix)
+    sc.pp.normalize_total(working_adata, target_sum=1e4)
+    sc.pp.log1p(working_adata)
+    return working_adata.X
+
+
+def _matrix_looks_like_counts(matrix: sp.spmatrix | np.ndarray, sample_size: int = 50000, tol: float = 1e-6) -> bool:
+    if sp.issparse(matrix):
+        data = np.asarray(matrix.data, dtype=np.float64)
+        if data.size == 0:
+            return True
+        if float(data.min()) < 0:
+            return False
+        sample = data
+    else:
+        dense = np.asarray(matrix, dtype=np.float64)
+        if dense.size == 0:
+            return True
+        if float(dense.min()) < 0:
+            return False
+        sample = dense.ravel()
+
+    nonzero = sample[sample != 0]
+    if nonzero.size == 0:
+        return True
+
+    if nonzero.size > sample_size:
+        step = max(1, nonzero.size // sample_size)
+        nonzero = nonzero[::step][:sample_size]
+
+    return bool(np.max(np.abs(nonzero - np.round(nonzero))) <= tol)
 
 
 def _resolve_coordinate_key(adata: ad.AnnData, preference: str | None = None) -> str:
@@ -158,6 +208,7 @@ def _metadata_payload(
         "n_obs": int(adata.n_obs),
         "n_vars": int(adata.n_vars),
         "matrix_source": matrix_source,
+        "score_transform": SCORE_TRANSFORM,
         "score_gene_universe": int(len(var_names)),
         "available_coordinates": _available_coordinate_keys(adata),
         "selected_coordinate": coordinate_key,
@@ -413,7 +464,10 @@ def prepare_expression_cache(upload_id: str, force: bool = False) -> dict:
 
     if not force and cache_path.exists() and meta_path.exists():
         cached_meta = load_prepare_meta(upload_id)
-        if cached_meta is not None:
+        if (
+            cached_meta is not None
+            and cached_meta.get("dataset_summary", {}).get("score_transform") == SCORE_TRANSFORM
+        ):
             return _public_prepare_summary(cached_meta)
 
     upload_path = _find_upload_path(upload_id)
@@ -422,7 +476,8 @@ def prepare_expression_cache(upload_id: str, force: bool = False) -> dict:
         inspect_payload = inspect_existing_h5ad(upload_path, filename=upload_path.name, upload_id=upload_id)
 
     adata = _load_adata(upload_path)
-    matrix, var_names, matrix_source = _expression_matrix_bundle(adata)
+    base_matrix, var_names, matrix_source = _expression_matrix_bundle(adata)
+    matrix = _normalized_score_matrix(base_matrix)
     available_coordinates = _available_coordinate_keys(adata)
     default_coordinate = _resolve_coordinate_key(adata, preference=None)
     annotation_codes, annotation_labels = _annotation_cache_payload(adata)
@@ -489,6 +544,7 @@ def prepare_expression_cache(upload_id: str, force: bool = False) -> dict:
     dataset_summary = {
         **inspect_payload,
         "matrix_source": matrix_source,
+        "score_transform": SCORE_TRANSFORM,
         "score_gene_universe": int(len(var_names)),
         "available_coordinates": available_coordinates,
         "selected_coordinate": default_coordinate,

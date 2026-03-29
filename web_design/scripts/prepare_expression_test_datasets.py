@@ -12,21 +12,23 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from web_design.backend.app.services.expression import inspect_existing_h5ad
+from web_design.scripts.prepare_labeled_pbmc_expression_demo import prepare_demo_file
 RAW_DIR = REPO_ROOT / "web_design" / "data" / "reference" / "expression" / "raw"
 PROCESSED_DIR = REPO_ROOT / "web_design" / "data" / "reference" / "expression" / "processed"
 MANIFEST_PATH = PROCESSED_DIR / "test_dataset_manifest.json"
 
 DATASETS = [
     {
-        "dataset_id": "pbmc_gsm7048570",
-        "title": "Human PBMC split-sample benchmark",
-        "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7048570",
-        "citation_url": "https://www.nature.com/articles/s41597-024-03399-6",
-        "raw_filename": "GSM7048570_pbmc_seq.h5ad",
-        "output_filename": "pbmc_gsm7048570_upload_ready.h5ad",
-        "annotation_column": "celltype",
+        "dataset_id": "pbmc_gsm6416058",
+        "title": "Human PBMC longitudinal cohort subset",
+        "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6416058",
+        "citation_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE210065",
+        "input_dir": "processed",
+        "input_filename": "GSM6416058_RNA_PBMC_demo.h5ad",
+        "output_filename": "GSM6416058_RNA_PBMC_demo.h5ad",
+        "annotation_column": "annotation",
         "coordinate_key": "X_umap",
-        "annotation_note": "The upload-ready annotation column is copied from the source `celltype` labels.",
+        "annotation_note": "The upload-ready annotation column is copied from the source `cell_type` labels on a stratified 9,000-cell PBMC subset.",
     },
     {
         "dataset_id": "gbm_mgh105_gsm6190775",
@@ -37,6 +39,7 @@ DATASETS = [
         "output_filename": "gbm_mgh105_gsm6190775_upload_ready.h5ad",
         "annotation_column": "Cell type granular",
         "coordinate_key": "X_umap",
+        "matrix_layer": "counts",
         "annotation_note": "The upload-ready annotation column is copied from the source `Cell type granular` labels.",
     },
     {
@@ -76,14 +79,24 @@ def _clean_annotation(series: pd.Series, mode: str | None = None) -> pd.Series:
 
 
 def _prepare_one(spec: dict) -> dict:
-    input_path = RAW_DIR / spec["raw_filename"]
+    input_dir = PROCESSED_DIR if spec.get("input_dir") == "processed" else RAW_DIR
+    input_filename = spec["input_filename"] if "input_filename" in spec else spec["raw_filename"]
+    input_path = input_dir / input_filename
     output_path = PROCESSED_DIR / spec["output_filename"]
+    if spec.get("input_dir") == "processed" and not input_path.exists() and spec["dataset_id"] == "pbmc_gsm6416058":
+        prepare_demo_file()
     if not input_path.exists():
         raise FileNotFoundError(f"Missing raw dataset: {input_path}")
 
     adata = ad.read_h5ad(input_path)
     adata.var_names_make_unique()
     adata.obs_names_make_unique()
+
+    matrix_layer = spec.get("matrix_layer")
+    if matrix_layer:
+        if matrix_layer not in adata.layers:
+            raise ValueError(f"{input_path.name} does not contain `{matrix_layer}`.")
+        adata.X = adata.layers[matrix_layer].copy()
 
     coord_key = spec["coordinate_key"]
     if coord_key not in adata.obsm:
@@ -93,13 +106,16 @@ def _prepare_one(spec: dict) -> dict:
     if annotation_col not in adata.obs:
         raise ValueError(f"{input_path.name} does not contain `{annotation_col}`.")
 
-    annotation = _clean_annotation(adata.obs[annotation_col], mode=spec.get("annotation_transform"))
-    if spec.get("drop_missing_annotation"):
-        keep = annotation.notna().to_numpy()
-        adata = adata[keep].copy()
-        annotation = annotation.loc[annotation.notna()].copy()
-    annotation = annotation.astype("category")
-    adata.obs["annotation"] = annotation
+    if spec.get("input_dir") == "processed" and annotation_col == "annotation":
+        annotation = adata.obs[annotation_col].astype("category")
+    else:
+        annotation = _clean_annotation(adata.obs[annotation_col], mode=spec.get("annotation_transform"))
+        if spec.get("drop_missing_annotation"):
+            keep = annotation.notna().to_numpy()
+            adata = adata[keep].copy()
+            annotation = annotation.loc[annotation.notna()].copy()
+        annotation = annotation.astype("category")
+        adata.obs["annotation"] = annotation
 
     adata.uns["gpd_upload_test_dataset"] = {
         "dataset_id": spec["dataset_id"],
@@ -112,7 +128,8 @@ def _prepare_one(spec: dict) -> dict:
     }
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    adata.write_h5ad(output_path)
+    if input_path != output_path:
+        adata.write_h5ad(output_path)
 
     inspect_payload = inspect_existing_h5ad(
         output_path,
@@ -126,7 +143,7 @@ def _prepare_one(spec: dict) -> dict:
         "title": spec["title"],
         "source_url": spec["source_url"],
         "citation_url": spec["citation_url"],
-        "raw_filename": spec["raw_filename"],
+        "raw_filename": spec.get("raw_filename", spec.get("input_filename", "")),
         "processed_filename": spec["output_filename"],
         "n_obs": int(adata.n_obs),
         "n_vars": int(adata.n_vars),
