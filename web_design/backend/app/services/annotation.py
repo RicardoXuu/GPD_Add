@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import shutil
 import urllib.error
 import urllib.request
@@ -39,7 +40,9 @@ LEGACY_PROVIDER_CATALOG_PATH = LEGACY_ANNOTATION_DIR / "provider_catalog.json"
 
 ANNOTATION_SCHEMA_VERSION = "2026-03-26"
 ANNOTATION_PIPELINE_VERSION = "2026-03-26"
-DEFAULT_TIMEOUT_SECONDS = 240
+DEFAULT_TIMEOUT_SECONDS = int(os.environ.get("GPD_ANNOTATION_TIMEOUT_SECONDS", "420"))
+OPENROUTER_TIMEOUT_SECONDS = int(os.environ.get("GPD_OPENROUTER_TIMEOUT_SECONDS", "540"))
+DEFAULT_PROVIDER_RETRY_COUNT = int(os.environ.get("GPD_ANNOTATION_RETRY_COUNT", "2"))
 DEFAULT_TEMPERATURE = 0.1
 DEFAULT_MAX_OUTPUT_TOKENS = 2400
 
@@ -685,6 +688,12 @@ def call_provider(
 
     config = PROVIDER_CATALOG[provider]
     protocol = config["protocol"]
+    effective_timeout_seconds = timeout_seconds
+    retry_count = max(1, DEFAULT_PROVIDER_RETRY_COUNT)
+
+    if provider == "openrouter":
+        effective_timeout_seconds = max(timeout_seconds, OPENROUTER_TIMEOUT_SECONDS)
+        retry_count = max(retry_count, 3)
 
     if protocol == "openai_responses":
         payload = {
@@ -741,16 +750,35 @@ def call_provider(
         method="POST",
     )
 
-    try:
-        with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
-            response_json = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        body = error.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"{provider} API error {error.code}: {body}") from error
-    except urllib.error.URLError as error:
-        raise RuntimeError(f"{provider} network error: {error}") from error
+    last_error: Exception | None = None
+    for attempt in range(1, retry_count + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=effective_timeout_seconds) as response:
+                response_json = json.loads(response.read().decode("utf-8"))
+            return extractor(response_json), response_json
+        except urllib.error.HTTPError as error:
+            body = error.read().decode("utf-8", errors="replace")
+            if attempt < retry_count and error.code in {408, 429, 500, 502, 503, 504}:
+                last_error = RuntimeError(
+                    f"{provider} API error {error.code} on attempt {attempt}/{retry_count}: {body}"
+                )
+                continue
+            raise RuntimeError(f"{provider} API error {error.code}: {body}") from error
+        except (TimeoutError, socket.timeout) as error:
+            last_error = error
+            if attempt < retry_count:
+                continue
+            raise RuntimeError(
+                f"{provider} request timed out after {effective_timeout_seconds}s "
+                f"and {retry_count} attempt(s)."
+            ) from error
+        except urllib.error.URLError as error:
+            last_error = error
+            if attempt < retry_count:
+                continue
+            raise RuntimeError(f"{provider} network error: {error}") from error
 
-    return extractor(response_json), response_json
+    raise RuntimeError(f"{provider} request failed after {retry_count} attempt(s): {last_error}")
 
 
 def parse_json_response(response_text: str) -> dict[str, Any]:

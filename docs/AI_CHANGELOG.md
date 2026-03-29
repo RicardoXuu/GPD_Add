@@ -823,3 +823,11 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 - Updated [../web_design/scripts/batch_generate_program_annotations.sh](../web_design/scripts/batch_generate_program_annotations.sh) so the interactive program input now accepts both comma-separated single programs and inclusive ranges such as `M0001-M0010`. The parser canonicalizes all accepted inputs to `M%04d`, trims whitespace, preserves input order, expands ranges inline, and de-duplicates overlaps before dispatching the per-program CLI calls.
 - Added explicit validation for invalid tokens and descending ranges, so malformed input now fails fast with a clear shell-side error before any provider calls are attempted.
 - Updated [../web_design/scripts/README.md](../web_design/scripts/README.md) so the documented usage now reflects mixed single-program and range input rather than only comma-separated individual IDs.
+
+## 2026-03-29 23:59
+
+### Annotation provider calls now use longer OpenRouter timeouts and bounded retries
+
+- Updated [../web_design/backend/app/services/annotation.py](../web_design/backend/app/services/annotation.py) so provider calls no longer rely on a single fixed 240-second read timeout. The annotation runtime now reads timeout values from environment variables, uses a longer default timeout budget, and gives OpenRouter a larger provider-specific timeout window because its longer JSON-stage responses were timing out during real `MiniMax M2.7` runs.
+- The same provider-call path now retries bounded classes of transient failures instead of aborting the whole annotation on the first slow or flaky response. Timeouts, `URLError`s, and retry-safe HTTP status codes (`408`, `429`, `500`, `502`, `503`, `504`) are retried a small number of times before the runtime returns a clearer final error.
+- This change does not alter the multi-stage annotation prompt or output contract; it only hardens the HTTP transport layer around the existing JSON-stage pipeline so long OpenRouter responses are less likely to fail mid-read.
