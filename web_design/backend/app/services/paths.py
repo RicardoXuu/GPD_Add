@@ -10,6 +10,8 @@ def data_layout_manifest() -> dict:
         "web_root": str(WEB_ROOT),
         "data_root": str(DATA_ROOT),
         "reference_browser": str(DATA_ROOT / "reference" / "browser"),
+        "reference_browser_catalog": str(DATA_ROOT / "reference" / "browser" / "catalog"),
+        "reference_browser_annotations": str(DATA_ROOT / "reference" / "browser" / "annotations"),
         "reference_gwas": str(DATA_ROOT / "reference" / "gwas"),
         "uploads": str(DATA_ROOT / "uploads"),
         "derived_expression_runs": str(DATA_ROOT / "derived" / "expression_runs"),

@@ -142,20 +142,19 @@ function tokenizeText(value) {
 
 function renderStats() {
   const cards = [
-    ["Programs", data.stats.programs, "curated dictionary entries"],
-    ["Modules", data.stats.modules, "linked module records"],
-    ["Genes", data.stats.searchable_genes, "exact searchable symbols"],
-    ["Datasets", data.stats.datasets, "source datasets"],
-    ["Annotations", data.stats.stored_annotations, "stored LLM interpretations"],
+    ["Programs", data.stats.programs],
+    ["Modules", data.stats.modules],
+    ["Genes", data.stats.searchable_genes],
+    ["Datasets", data.stats.datasets],
+    ["Annotations", data.stats.stored_annotations],
   ];
 
   elements.statGrid.innerHTML = cards
     .map(
-      ([label, value, note]) => `
+      ([label, value]) => `
         <article class="stat-card">
           <div class="stat-label">${escapeHtml(label)}</div>
           <div class="stat-value">${escapeHtml(value)}</div>
-          <div class="stat-note">${escapeHtml(note)}</div>
         </article>
       `,
     )
@@ -833,7 +832,7 @@ function renderResults() {
   const results = state.visibleResults.slice(0, resultLimit);
   const hiddenCount = Math.max(state.visibleResults.length - resultLimit, 0);
 
-  elements.resultCount.textContent = `${state.visibleResults.length} matched program${state.visibleResults.length === 1 ? "" : "s"}`;
+  elements.resultCount.textContent = `${state.visibleResults.length} matched`;
 
   if (!results.length) {
     elements.resultList.innerHTML = `
@@ -907,7 +906,7 @@ function renderProgramDetail() {
 
   if (!program) {
     elements.detailTitle.textContent = "Program detail";
-    elements.detailSubtitle.textContent = "No program selected";
+    elements.detailSubtitle.textContent = "";
     elements.programDetail.innerHTML = "";
     updateCrossPageLinks("");
     renderAnnotationContext(null);
@@ -920,9 +919,7 @@ function renderProgramDetail() {
 
   const dominantTissue = (program.tissue_distribution || [])[0];
   elements.detailTitle.textContent = `${program.display_program_id}`;
-  elements.detailSubtitle.textContent = dominantTissue?.tissue
-    ? `${dominantTissue.tissue} dominant tissue`
-    : "Program overview";
+  elements.detailSubtitle.textContent = "";
   updateCrossPageLinks(program.program_id);
 
   const badges = [

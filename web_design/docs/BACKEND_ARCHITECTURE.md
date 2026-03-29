@@ -6,7 +6,8 @@
 
 1. 浏览页读取程序基础信息和跨页面跳转上下文。
 2. 表达查看页处理单个 `h5ad` 上传、坐标检测、program score 计算和结果缓存。
-3. GWAS 页读取程序与 trait 的关联结果并返回统一结构。
+3. 程序注释读写、live annotation 调用和兼容旧 Fig6 注释入口。
+4. GWAS 页读取程序与 trait 的关联结果并返回统一结构。
 
 ## 2. 服务分层
 
@@ -69,10 +70,33 @@
   - trait summary
   - 关联解释性字段
 
+### 2.4 Annotation service
+
+- 主实现：
+  - `web_design/backend/app/services/annotation.py`
+- 主数据路径：
+  - `web_design/data/reference/browser/annotations/`
+- 输入：
+  - `program_id`
+  - `provider`
+  - `model`
+  - 可选 `api_key`
+- 输出：
+  - 结构化 annotation 记录
+  - markdown 解释文本
+  - live annotation API 返回体
+- 兼容层：
+  - `src/Add_26/Fig_6/f6_annotation_common.py`
+  - `src/Add_26/Fig_6/F6_02_generate_program_annotations.py`
+  - `src/Add_26/Fig_6/F6_03_annotation_service.py`
+  - 旧路径仍可调用，但只作为转发入口，不再承载主实现
+
 ## 3. 数据目录职责
 
 - `data/reference/browser/`
   - 浏览页依赖的 program 元数据和轻量导出表。
+- `data/reference/browser/annotations/`
+  - 浏览页 stored annotation 和 provider catalog 的主写入位置。
 - `data/reference/disease/`
   - 疾病页使用的 Fig5-derived program-trait 参考表与站点导出物。
 - `site/assets/data/`
@@ -113,9 +137,24 @@
 - `DELETE /api/expression/upload/{upload_id}`
 - `GET /api/expression/uploads`
 
+### Annotation API 合同
+
+- `POST /api/annotate`
+  - 输入：`provider`、`model`、`program_id`、可选 `api_key`、可选 `save_record`
+  - 输出：annotation `record`
+  - 返回同时保留：
+    - 站点主合同字段：`status`、`message`、`payload`
+    - 旧浏览页兼容字段：`ok`、`saved`、`record`
+
 ## 5. 实现说明
 
 - Browser 侧已有真实 GPD 参考数据清单和 detail 读取层，且静态前端页面已改为直接加载站点内嵌 browser 资产。
+- Annotation 侧的主实现和主数据路径已经迁入 `web_design`：
+  - 主逻辑：`web_design/backend/app/services/annotation.py`
+  - CLI：`web_design/scripts/generate_program_annotation.py`
+  - 服务启动：`web_design/scripts/run_annotation_service.py`
+  - 主数据目录：`web_design/data/reference/browser/annotations/`
+  - 旧 `Add_26/Fig_6` 路径保留为兼容转发层，避免现有网页和旧工作流立即失效
 - Expression 侧已经实现：
   - 单个 `.h5ad` 上传保存
   - `spatial` / `X_umap` 检测

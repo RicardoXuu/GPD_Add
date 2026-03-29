@@ -8,6 +8,10 @@
   - 为项目命令设置 `NUMBA_CACHE_DIR` 和 `MPLCONFIGDIR`。
 - `run_backend.sh`
   - 在当前已激活环境中，以项目级缓存变量启动网站后端。
+- `generate_program_annotation.py`
+  - 生成或刷新单个 program 的结构化注释记录，主输出写入 `web_design/data/reference/browser/annotations/program_annotations.json`。
+- `run_annotation_service.py`
+  - 直接启动 `web_design` 网站后端，并启用 `/api/annotate`。
 - `export_browser_reference.py`
   - 从现有 Fig6 浏览器数据库导出 `web_design/` 自己使用的 GPD 浏览参考数据。
 - `export_disease_reference.py`

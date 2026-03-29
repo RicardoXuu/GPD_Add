@@ -21,6 +21,7 @@
 - 页面标题区与首页、Expression、GWAS 页保持相同结构。
 - 选中 program 后，右侧或标题区提供统一的 deep links。
 - 页面使用 `web_design/data/reference/browser/` 导出的真实 GPD 参考数据。
+- live annotation 的主后端实现位于 `web_design/backend/app/services/annotation.py`，主注释记录写入 `web_design/data/reference/browser/annotations/`。
 - 静态前端直接读取 `site/assets/data/browser/` 中的导出资产。
 - 详情区当前展示：
   - 程序摘要

@@ -4,6 +4,16 @@ This file records AI-generated repository updates and documentation changes.
 
 It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), which is reserved for `GPD-Git` only.
 
+## 2026-03-29 22:51
+
+### Display page visual language was tightened around the Home / Expression style system
+
+- Reworked [../web_design/site/browser.html](../web_design/site/browser.html) so the Display page hero is now a compact title-and-stats bar instead of a large explanatory banner. The long descriptive paragraph, quick-query chips, and top-level cross-page jump buttons were removed from the hero, leaving only the page identity and reference summary.
+- Updated [../web_design/site/assets/display/display.css](../web_design/site/assets/display/display.css) to align the Display page with the Home and Expression pages: the header, logo, navigation pills, color system, card surfaces, typography, and spacing now use the same cooler blue glassmorphism direction instead of the older warmer figure-browser palette. The search-mode buttons now explicitly prevent line wrapping, so labels such as `Program ID` and `Cell / tissue` remain on one line.
+- Added sticky workspace behavior for the `Search entry` and `Matched entries` columns on desktop. Both left-side columns now remain pinned with independent scrollable interiors while the longer `Selected program` column continues to scroll, preventing the left side from collapsing into blank space when the user moves deep into the selected-program content.
+- Simplified the browser stat cards by removing their explanatory footnotes and tightening their spacing, which reduces the vertical weight of the top strip and keeps the Display page closer to the calmer product-style rhythm already used on the other site pages.
+- Validation for this round used real Chrome headless screenshots of `browser.html` after the layout and style changes, rather than code-only inspection, plus a follow-up review of the live rendered page to confirm the hero reduction, single-line mode buttons, and overall card alignment.
+
 ## 2026-03-29 22:01
 
 ### Expression page default program now opens on `M0001`
@@ -741,3 +751,58 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 - Rolled back the temporary PBMC3k default-demo switch in [../web_design/scripts/prepare_labeled_pbmc_expression_demo.py](../web_design/scripts/prepare_labeled_pbmc_expression_demo.py), [../web_design/scripts/export_expression_demo.py](../web_design/scripts/export_expression_demo.py), [../web_design/docs/pages/EXPRESSION_VIEWER.md](../web_design/docs/pages/EXPRESSION_VIEWER.md), and [../web_design/README.md](../web_design/README.md). The website default demo is again `GSM7048570_pbmc_seq.h5ad`, which provides source `celltype` labels instead of tutorial-derived cluster-name mappings.
 - Rebuilt the bundled `demo_pbmc_labeled_gsm7048570` cache under the new aligned-raw logic. The refreshed default demo now reports `2653` cells, `32738` scoring genes from `raw`, and `1522/1534` ready programs with successful checks for both `M0001` and `M0011`. After regenerating the expression demo manifest, `web_design/data/reference/expression/expression_demo.json` again resolves `default_upload_id` to `demo_pbmc_labeled_gsm7048570`.
 - The negative-value matrix guard added in the previous step remains in place. It now protects uploaded datasets and optional local demos from accidentally falling back to processed matrices with negative entries, while the default labeled PBMC demo uses a valid aligned raw-count matrix and no longer depends on cluster-to-cell-type projection.
+
+## 2026-03-29 23:02
+
+### Display page typography, sticky columns, and search/result controls were realigned to the Home and Expression style
+
+- Refined [../web_design/site/browser.html](../web_design/site/browser.html) so the Display hero now stays compact and task-focused. The previous long explainer paragraph, quick-query chips, and top-level `Expression page` / `Disease page` jump actions were removed from the hero, and the `Selected program` header no longer contains cross-page jump buttons either. The page header now only carries the title plus compact resource stats, matching the calmer Home / Expression information density.
+- Restyled [../web_design/site/assets/display/display.css](../web_design/site/assets/display/display.css) to align the Display page more closely with the current Home / Expression visual language. The hero title now uses a smaller, tighter expression-style scale; the eyebrow uses the shared product accent instead of a separate muted tone; and the left query buttons now enforce single-line labels with overflow protection so `Program ID` and `Cell / tissue` no longer spill outside their pills.
+- Reworked the Display workspace layout so the `Search entry` and `Matched entries` columns behave as stable sticky work rails on desktop. The result-header block in `Matched entries` is now static inside the sticky panel instead of behaving like an extra floating strip, which removes the visible overlap between the `Programs` heading and the first result card when the page is viewed in a real browser.
+- Tightened the result-list rhythm and card spacing in the same stylesheet so the Display page reads more like a structured workbench than a research dump. The search buttons, result count row, and card spacing were all compressed after validating against live Chrome screenshots rather than relying on CSS-only assumptions.
+- Validation for this round used a local static server plus real Chrome headless screenshots of `web_design/site/browser.html`. The live checks confirmed that the query buttons no longer wrap, the `Matched entries` header no longer collides with the first result card, the Display hero is noticeably smaller, and the `Selected program` header no longer shows the removed page-jump buttons.
+
+## 2026-03-29 23:11
+
+### Display page header labels and result/status copy were tightened again after a second live-browser pass
+
+- Updated [../web_design/site/assets/display/display.css](../web_design/site/assets/display/display.css) so the Display hero eyebrow now uses the same scale, weight, spacing, and uppercase treatment as the Expression eyebrow instead of the thinner, lighter label style that had drifted away from the shared site language. In the same stylesheet, the detail-panel header is now sticky with the same `top: 20px` offset as the left two sticky work rails, which keeps the `Selected program` column visually aligned with `Search entry` and `Matched entries` while scrolling.
+- Tightened the same stylesheet around the result-header row and query-mode pills. The `Matched entries` count now has explicit no-wrap behavior, the result-header spacing is slightly reduced, and the search-mode buttons still enforce single-line truncation inside their bounds so `Program ID` and `Cell / tissue` do not escape their pills in the live page.
+- Updated [../web_design/site/assets/display/display.js](../web_design/site/assets/display/display.js) so the result counter now reads in the shorter `1534 matched` style rather than `1534 matched programs`. The selected-program subtitle was also simplified from the duplicated tissue line to a neutral `Program overview`, since the dominant-tissue signal already appears in the identity card and does not need to be repeated directly under the module title.
+- Validation again used a local static server plus real Chrome headless screenshots of `web_design/site/browser.html`. The second live pass confirmed the new `1534 matched` copy, the removal of the duplicated dominant-tissue subtitle, and the improved top-offset alignment between the right detail column and the two sticky left rails. A final `node --check` pass also succeeded for the Display-page script.
+
+## 2026-03-29 23:16
+
+### The Display detail column header was simplified again so it no longer behaves like a translucent floating strip
+
+- Updated [../web_design/site/assets/display/display.css](../web_design/site/assets/display/display.css) so the `Selected program` header remains sticky for alignment but no longer renders as a blurred translucent overlay. The sticky header now uses a near-solid workspace surface plus a soft shadow, which keeps the right column aligned with the left sticky rails without making the title block feel detached from the panel below it.
+- Updated [../web_design/site/assets/display/display.js](../web_design/site/assets/display/display.js) so the `Selected program` subtitle is now blank in both the empty and active states. The extra `Program overview` line was removed entirely because it did not add any meaning and only made the detail header feel bulkier while scrolling.
+- Validation again used a local static server plus a fresh Chrome headless screenshot of `web_design/site/browser.html`. The live pass confirmed that the right-side sticky header no longer reads like a transparent floating layer and that the subtitle line is fully gone. `node --check` also passed again for the Display-page script.
+
+## 2026-03-29 23:19
+
+### The Display detail summary cards were restored after a regression in the Selected Program renderer
+
+- Fixed a regression in [../web_design/site/assets/display/display.js](../web_design/site/assets/display/display.js) where the `dominantTissue` helper had been removed from `renderProgramDetail()` even though the identity card template still referenced it. That mistake broke evaluation of the selected-program summary block and caused the entire `Program snapshot` / `Identity` card row to disappear from the page.
+- Restored the selected-program summary render path so the right column again shows the expected `Program snapshot` and `Identity` cards above the charts while keeping the previously removed redundant subtitle line out of the sticky header.
+- Validation used a fresh live Chrome headless screenshot of `web_design/site/browser.html`, which confirmed that the selected-program summary cards are visible again. `node --check` also passed after the fix.
+
+## 2026-03-29 23:22
+
+### The Display page no longer uses a sticky Selected Program header
+
+- Updated [../web_design/site/assets/display/display.css](../web_design/site/assets/display/display.css) to fully remove the sticky treatment from the `Selected program` header. The right detail column header is now a normal static block again, with no floating surface, no sticky offset, no header shadow treatment, and no overlay behavior during scroll.
+- This change intentionally keeps the sticky behavior only on the two narrow left work rails (`Search entry` and `Matched entries`) while returning the right detail column to standard document flow. That removes the floating-header artifact you called out and restores the previous, simpler control model for the selected-program area.
+- Validation used another live Chrome headless screenshot of `web_design/site/browser.html` after the rollback. The resulting page confirms that the selected-program header now scrolls naturally with the rest of the detail column while the `Program snapshot` section remains intact. `node --check` passed again for the Display-page script.
+
+## 2026-03-29 23:40
+
+### Annotation runtime paths were migrated into `web_design` and the old Fig6 annotation entrypoints were reduced to compatibility shims
+
+- Added [../web_design/backend/app/services/annotation.py](../web_design/backend/app/services/annotation.py) as the new primary annotation runtime. This file now owns the multi-stage annotation pipeline, provider catalog handling, browser catalog reads, annotation-store writes, and provider-catalog writes for the website backend instead of continuing to treat `src/Add_26/Fig_6/` as the live implementation root.
+- Added [../web_design/scripts/generate_program_annotation.py](../web_design/scripts/generate_program_annotation.py) and [../web_design/scripts/run_annotation_service.py](../web_design/scripts/run_annotation_service.py) as the new website-facing CLI and service launch entrypoints. The CLI now parses arguments before importing the heavier annotation module, so `--help` no longer requires the full pandas-backed runtime just to display usage information.
+- Moved the primary annotation data contract to `web_design/data/reference/browser/annotations/` and mirrored the existing browser catalog tables into `web_design/data/reference/browser/catalog/`. Annotation writes now go to the new web path first and then mirror back to the old Fig6 location, so the site and the legacy browser continue to see the same stored records during the migration period.
+- Reduced [../src/Add_26/Fig_6/f6_annotation_common.py](../src/Add_26/Fig_6/f6_annotation_common.py), [../src/Add_26/Fig_6/F6_02_generate_program_annotations.py](../src/Add_26/Fig_6/F6_02_generate_program_annotations.py), and [../src/Add_26/Fig_6/F6_03_annotation_service.py](../src/Add_26/Fig_6/F6_03_annotation_service.py) to compatibility wrappers that forward into the new `web_design` implementation. This preserves the old invocation paths while making `web_design` the canonical home for ongoing site development.
+- Extended [../web_design/backend/app/main.py](../web_design/backend/app/main.py) with `POST /api/annotate`, which now serves live annotation requests directly from the `web_design` backend and returns both the current site-style `status/message/payload` contract and the legacy `ok/saved/record` fields needed by existing browser-side code.
+- Updated [../web_design/backend/app/services/paths.py](../web_design/backend/app/services/paths.py), [../web_design/README.md](../web_design/README.md), [../web_design/backend/README.md](../web_design/backend/README.md), [../web_design/scripts/README.md](../web_design/scripts/README.md), [../web_design/docs/BACKEND_ARCHITECTURE.md](../web_design/docs/BACKEND_ARCHITECTURE.md), and [../web_design/docs/pages/BROWSER.md](../web_design/docs/pages/BROWSER.md) so the migrated annotation layout is documented as a stable website contract rather than an Add_26-local implementation detail.
+- Validation for this migration included `python3 -m py_compile` on the new and compatibility wrapper entrypoints, confirmation that `python3 web_design/scripts/run_annotation_service.py --help` resolves cleanly, and targeted CLI sanity checks showing that the new and old annotation generator paths now fail only when expected runtime dependencies such as `pandas` are absent from the active environment.

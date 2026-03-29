@@ -10,6 +10,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from .services.annotation import (
+    annotate_program,
+    load_annotation_store,
+    resolve_api_key,
+    upsert_annotation_record,
+    write_annotation_store,
+)
 from .services.browser import get_browser_manifest, get_browser_program
 from .services.expression import get_cached_program_payload, inspect_uploaded_h5ad, prepare_expression_cache, score_uploaded_h5ad
 from .services.gwas import get_gwas_program
@@ -35,6 +42,14 @@ class ExpressionScoreRequest(BaseModel):
 class ExpressionPrepareRequest(BaseModel):
     upload_id: str
     force: bool = False
+
+
+class AnnotationRequest(BaseModel):
+    provider: str
+    model: str
+    program_id: str
+    api_key: str | None = None
+    save_record: bool = False
 
 
 @app.get("/health")
@@ -71,6 +86,71 @@ def browser_program(program_id: str) -> dict:
       "status": "ready",
       "message": f"Browser payload for {program_id}.",
       "payload": get_browser_program(program_id),
+    }
+
+
+@app.post("/api/annotate")
+def annotate_program_api(request: AnnotationRequest) -> dict:
+    provider = str(request.provider or "").strip()
+    model = str(request.model or "").strip()
+    program_id = str(request.program_id or "").strip()
+
+    if not provider or not model or not program_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Fields `provider`, `model`, and `program_id` are required.",
+        )
+
+    api_key = resolve_api_key(provider, request.api_key)
+    if not api_key:
+        raise HTTPException(status_code=400, detail=f"Missing API key for provider `{provider}`.")
+
+    try:
+        record = annotate_program(
+            program_id=program_id,
+            provider=provider,
+            model=model,
+            api_key=api_key,
+        )
+        if request.save_record:
+            store = load_annotation_store()
+            upsert_annotation_record(store, record)
+            write_annotation_store(store)
+    except Exception as error:  # pragma: no cover - runtime-oriented path
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+    return {
+        "ok": True,
+        "status": "ready",
+        "message": f"Annotation generated for {record['program_id']}.",
+        "saved": bool(request.save_record),
+        "record": {
+            "program_id": record["program_id"],
+            "provider": record["provider"],
+            "provider_label": record["provider_label"],
+            "model": record["model"],
+            "generated_at": record["generated_at"],
+            "confidence_level": record["confidence_level"],
+            "program_mode": record.get("program_mode", ""),
+            "pipeline_trace": record.get("pipeline_trace", {}),
+            "structured": record.get("structured", {}),
+            "markdown": record["markdown"],
+        },
+        "payload": {
+            "saved": bool(request.save_record),
+            "record": {
+                "program_id": record["program_id"],
+                "provider": record["provider"],
+                "provider_label": record["provider_label"],
+                "model": record["model"],
+                "generated_at": record["generated_at"],
+                "confidence_level": record["confidence_level"],
+                "program_mode": record.get("program_mode", ""),
+                "pipeline_trace": record.get("pipeline_trace", {}),
+                "structured": record.get("structured", {}),
+                "markdown": record["markdown"],
+            },
+        },
     }
 
 

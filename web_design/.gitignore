@@ -23,6 +23,12 @@ data/derived/*
 
 data/reference/browser/*
 !data/reference/browser/.gitkeep
+!data/reference/browser/catalog/
+!data/reference/browser/annotations/
+data/reference/browser/catalog/*
+!data/reference/browser/catalog/.gitkeep
+data/reference/browser/annotations/*
+!data/reference/browser/annotations/.gitkeep
 
 data/reference/disease/*
 !data/reference/disease/.gitkeep

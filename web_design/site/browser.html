@@ -9,42 +9,28 @@
   <script defer src="assets/display/display.js"></script>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="index.html">
-      <span class="brand-mark">GPD</span>
-      <span class="brand-copy">
-        <strong>Gene Program Dictionary</strong>
-        <small>Human cells and tissues</small>
-      </span>
-    </a>
-    <nav class="top-nav" aria-label="Primary">
-      <a href="index.html">Home</a>
-      <a class="is-active" href="browser.html">Display</a>
-      <a href="expression.html">Expression</a>
-      <a href="gwas.html">Disease</a>
-    </nav>
-  </header>
+  <div class="display-shell">
+    <header class="site-header">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">GPD</span>
+        <span class="brand-copy">
+          <strong>Gene Program Dictionary</strong>
+          <small>Human cells and tissues</small>
+        </span>
+      </a>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="index.html">Home</a>
+        <a class="is-active" href="browser.html">Display</a>
+        <a href="expression.html">Expression</a>
+        <a href="gwas.html">Disease</a>
+      </nav>
+    </header>
 
-  <div class="page-shell">
+    <div class="page-shell">
     <header class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Human single-cell program resource</p>
+        <p class="eyebrow">Display</p>
         <h1>Human Gene Program Browser</h1>
-        <p class="hero-text">
-          Search human gene programs by canonical ID, exact gene symbol, or strict cell and tissue context.
-          Browse linked modules, program genes, tissue provenance, and optional model interpretation in one workspace.
-        </p>
-        <div class="quick-actions">
-          <button class="quick-chip" data-mode="program" data-query="M0001">Program: M0001</button>
-          <button class="quick-chip" data-mode="gene" data-query="MS4A1">Gene: MS4A1</button>
-          <button class="quick-chip" data-mode="gene" data-query="CLDN5">Gene: CLDN5</button>
-          <button class="quick-chip" data-mode="context" data-query="B cell">Context: B cell</button>
-          <button class="quick-chip" data-mode="context" data-query="brain">Context: brain</button>
-        </div>
-        <div class="page-links">
-          <a class="page-link" href="expression.html?program=M0001">Expression page</a>
-          <a class="page-link" href="gwas.html?program=M0001">Disease page</a>
-        </div>
       </div>
       <div class="stat-grid" id="stat-grid"></div>
     </header>
@@ -104,16 +90,10 @@
       </section>
 
       <section class="panel detail-panel">
-        <div class="panel-header detail-header-with-links">
-          <div>
-            <p class="panel-kicker">Selected program</p>
-            <h2 id="detail-title">Program detail</h2>
-            <p id="detail-subtitle" class="detail-subtitle"></p>
-          </div>
-          <div class="detail-page-links">
-            <a id="detail-expression-link" class="detail-page-link" href="expression.html?program=M0001">Expression page</a>
-            <a id="detail-disease-link" class="detail-page-link" href="gwas.html?program=M0001">Disease page</a>
-          </div>
+        <div class="panel-header">
+          <p class="panel-kicker">Selected program</p>
+          <h2 id="detail-title">Program detail</h2>
+          <p id="detail-subtitle" class="detail-subtitle"></p>
         </div>
 
         <div id="program-detail" class="program-detail"></div>
@@ -237,6 +217,7 @@
         </div>
       </section>
     </main>
+    </div>
   </div>
 
   <div id="chart-tooltip" class="chart-tooltip is-hidden" role="status" aria-live="polite"></div>

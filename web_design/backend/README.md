@@ -20,6 +20,7 @@
 - `GET /api/site/manifest`
 - `GET /api/browser/manifest`
 - `GET /api/browser/program/{program_id}`
+- `POST /api/annotate`
 - `POST /api/expression/inspect`
 - `POST /api/expression/prepare`
 - `POST /api/expression/score`
@@ -30,6 +31,8 @@
 
 - `browser`
   - 读取 GPD 浏览参考数据，返回 program manifest 和 detail。
+- `annotation`
+  - 读取和写入 `web_design/data/reference/browser/annotations/` 下的程序注释记录，并为浏览页提供 live interpretation API。
 - `expression`
   - 对单个 `h5ad` 执行坐标检测、注释列检查、program cache 准备和缓存读取。
 - `gwas`
