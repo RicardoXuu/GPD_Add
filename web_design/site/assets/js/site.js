@@ -976,7 +976,7 @@ function renderExpressionScoreFailure(program, message) {
 async function renderExpressionPage() {
   const manifest = await loadBrowserManifest();
   const params = getParams();
-  let currentProgram = findProgramSummary(manifest.programs, canonicalProgramId(params.get("program")) || "M0011");
+  let currentProgram = findProgramSummary(manifest.programs, canonicalProgramId(params.get("program")) || "M0001");
   let currentUploadId = null;
   let currentFile = null;
   let apiAvailable = false;

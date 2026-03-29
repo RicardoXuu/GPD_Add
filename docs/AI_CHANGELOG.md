@@ -4,6 +4,12 @@ This file records AI-generated repository updates and documentation changes.
 
 It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), which is reserved for `GPD-Git` only.
 
+## 2026-03-29 22:01
+
+### Expression page default program now opens on `M0001`
+
+- Updated [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so the expression page now defaults to `M0001` whenever the URL does not explicitly provide a canonical `program` parameter. This keeps the initial program selection aligned with the browser-style default expected elsewhere in the project, instead of opening on `M0011`.
+
 ## 2026-03-29 21:22
 
 ### `web_design` live-site path audit completed and active asset references were reconciled
