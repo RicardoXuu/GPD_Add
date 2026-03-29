@@ -30,11 +30,11 @@
 - 同一概念只允许一个主名称，例如 `Program`、`Gene`、`Trait`、`Expression viewer`。
 - 页面长度要受控。默认优先单屏关键视图 + 折叠信息，而不是长篇说明。
 - 模块默认职责要清晰，避免重复说明同一信息。
-- 允许使用占位数据或 demo 数据，但必须在文档和界面上明确标记 `Scaffold` 或 `Preview`。
+- 允许使用参考示例数据，但必须在文档和界面上明确写出数据来源、覆盖范围和适用边界。
 
 ## 工程规则
 
 - 网站相关数据目录、缓存目录、上传目录和导出目录统一放在 `web_design/data/`。
 - 新的部署或打包脚本统一放在 `web_design/scripts/`。
-- 如果网站层需要引用旧 Fig6 结果，应通过冻结快照或显式导出资产实现，不直接依赖临时开发文件。
+- 如果网站层需要引用旧 Fig6 结果，应通过冻结快照或显式导出资产实现，不直接依赖未导出的局部工作文件。
 - 如果更新了任何 `web_design/` 下的正式文件，同一轮必须更新仓库根目录 [docs/AI_CHANGELOG.md](/Users/mac/Downloads/R_Project/ScAutoAnno/Fig_Plot/docs/AI_CHANGELOG.md)。

@@ -91,16 +91,16 @@
             <label class="upload-zone expression-upload-zone" for="expression-file-input">
               <input id="expression-file-input" type="file" accept=".h5ad">
               <strong>Replace the bundled demo</strong>
-              <span>Inspect first. The selected program will then recompute automatically.</span>
+              <span>Inspect first. The dataset cache is then prepared once and reused for all programs.</span>
             </label>
 
             <div class="action-row">
               <button id="expression-inspect-button" class="primary-button action-slim" type="button">Inspect file</button>
-              <button id="expression-score-button" class="secondary-button action-slim" type="button" disabled>Recompute score</button>
+              <button id="expression-score-button" class="secondary-button action-slim" type="button" disabled>Refresh cache</button>
             </div>
 
             <div id="expression-upload-status" class="detail-note compact-note">
-              Keep the bundled PBMC demo or inspect one <code>.h5ad</code>. Program switches recompute the score automatically once a dataset is active.
+              Keep the bundled PBMC demo or inspect one <code>.h5ad</code>. Upload inspection and cache preparation require the local API. Once one dataset cache is ready, switching programs reads directly from that cache.
             </div>
 
             <div id="expression-cross-links" class="cross-link-strip"></div>
@@ -137,13 +137,13 @@
             <div id="expression-plot" class="plot-surface expression-plot-surface">
               <div class="plot-placeholder">
                 <strong>Program map will appear here</strong>
-                <span>Inspect one <code>.h5ad</code> file, then run a program score.</span>
+                <span>Inspect one <code>.h5ad</code> file, prepare the dataset cache, then browse any program on the same coordinates.</span>
               </div>
             </div>
 
             <div class="expression-status-grid">
               <div id="expression-run-status" class="detail-note compact-note">
-                Program score output will appear here after the backend returns a computed result.
+                Dataset preparation and cached program-view status will appear here.
               </div>
             </div>
           </article>
@@ -158,8 +158,8 @@
               </div>
               <div id="expression-summary" class="expression-summary-grid">
                 <div class="info-line placeholder-line">
-                  <strong>Waiting for score output</strong>
-                  <span>Mean score, matched genes, and score range will appear after one program run.</span>
+                  <strong>Waiting for cached program view</strong>
+                  <span>Mean score, matched genes, and score range will appear after the dataset cache is ready.</span>
                 </div>
               </div>
             </article>
@@ -188,8 +188,8 @@
               </div>
               <div id="expression-gene-match" class="expression-gene-grid">
                 <div class="info-line placeholder-line">
-                  <strong>Waiting for score output</strong>
-                  <span>Matched genes from the selected program will appear here after one score run.</span>
+                  <strong>Waiting for cached program view</strong>
+                  <span>Matched genes from the selected program will appear here after the dataset cache is ready.</span>
                 </div>
               </div>
             </article>

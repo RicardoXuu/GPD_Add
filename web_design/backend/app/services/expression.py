@@ -2,20 +2,25 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import anndata as ad
+import h5py
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 
-from .gpd_reference import get_program_gene_weights, get_program_summary
+from .gpd_reference import get_program_gene_weights, get_program_summary, list_program_summaries
 from .paths import DATA_ROOT
 
 
 UPLOAD_DIR = DATA_ROOT / "uploads"
 EXPRESSION_RUN_DIR = DATA_ROOT / "derived" / "expression_runs"
 PLOT_POINT_LIMIT = 20000
+PROGRAM_CACHE_FILENAME = "program_scores.h5"
+PREPARE_META_FILENAME = "prepare.json"
+INSPECT_FILENAME = "inspect.json"
 
 
 def ensure_expression_dirs() -> None:
@@ -23,12 +28,39 @@ def ensure_expression_dirs() -> None:
     EXPRESSION_RUN_DIR.mkdir(parents=True, exist_ok=True)
 
 
+def _utc_timestamp() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
 def _build_upload_id() -> str:
     return uuid.uuid4().hex[:12]
 
 
+def _run_dir(upload_id: str) -> Path:
+    return EXPRESSION_RUN_DIR / upload_id
+
+
+def _inspect_path(upload_id: str) -> Path:
+    return _run_dir(upload_id) / INSPECT_FILENAME
+
+
+def _prepare_meta_path(upload_id: str) -> Path:
+    return _run_dir(upload_id) / PREPARE_META_FILENAME
+
+
+def _cache_path(upload_id: str) -> Path:
+    return _run_dir(upload_id) / PROGRAM_CACHE_FILENAME
+
+
 def _load_adata(upload_path: Path) -> ad.AnnData:
     return ad.read_h5ad(upload_path)
+
+
+def _find_upload_path(upload_id: str) -> Path:
+    upload_matches = sorted(UPLOAD_DIR.glob(f"{upload_id}.*"))
+    if not upload_matches:
+        raise FileNotFoundError(f"Upload not found for id {upload_id}.")
+    return upload_matches[0]
 
 
 def _available_coordinate_keys(adata: ad.AnnData) -> list[str]:
@@ -43,8 +75,7 @@ def _available_coordinate_keys(adata: ad.AnnData) -> list[str]:
 def _expression_matrix_bundle(adata: ad.AnnData) -> tuple[sp.spmatrix | np.ndarray, pd.Index, str]:
     if adata.raw is not None:
         raw_matrix = adata.raw.X
-        raw_rows = raw_matrix.shape[0]
-        if raw_rows == adata.n_obs:
+        if raw_matrix.shape[0] == adata.n_obs:
             return raw_matrix, adata.raw.var_names, "raw"
     return adata.X, adata.var_names, "X"
 
@@ -61,6 +92,20 @@ def _resolve_coordinate_key(adata: ad.AnnData, preference: str | None = None) ->
     if "spatial" in adata.obsm:
         return "spatial"
     return "X_umap"
+
+
+def _resolve_coordinate_from_names(available: list[str], selected: str, preference: str | None = None) -> str:
+    if preference == "spatial" and "spatial" in available:
+        return "spatial"
+    if preference == "umap" and "X_umap" in available:
+        return "X_umap"
+    if selected in available:
+        return selected
+    if "spatial" in available:
+        return "spatial"
+    if "X_umap" in available:
+        return "X_umap"
+    raise ValueError("No supported cached coordinate is available.")
 
 
 def _annotation_series(adata: ad.AnnData) -> tuple[str, pd.Series] | None:
@@ -86,6 +131,17 @@ def _annotation_summary(adata: ad.AnnData) -> dict | None:
         "category_count": int(len(column.cat.categories)),
         "categories_preview": [str(item) for item in list(column.cat.categories[:12])],
     }
+
+
+def _annotation_cache_payload(adata: ad.AnnData) -> tuple[np.ndarray | None, list[str] | None]:
+    resolved = _annotation_series(adata)
+    if resolved is None:
+        return None, None
+
+    _, column = resolved
+    codes = column.cat.codes.to_numpy(dtype=np.int32, copy=True)
+    labels = [str(item) for item in column.cat.categories]
+    return codes, labels
 
 
 def _metadata_payload(
@@ -138,10 +194,29 @@ def inspect_existing_h5ad(upload_path: Path, filename: str | None = None, upload
         matrix_source,
         var_names,
     )
-    run_dir = EXPRESSION_RUN_DIR / resolved_upload_id
+    run_dir = _run_dir(resolved_upload_id)
     run_dir.mkdir(parents=True, exist_ok=True)
-    (run_dir / "inspect.json").write_text(json.dumps(payload, ensure_ascii=True), encoding="utf-8")
+    _inspect_path(resolved_upload_id).write_text(json.dumps(payload, ensure_ascii=True), encoding="utf-8")
     return payload
+
+
+def _load_inspect_payload(upload_id: str) -> dict | None:
+    path = _inspect_path(upload_id)
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _save_prepare_meta(upload_id: str, payload: dict) -> None:
+    _run_dir(upload_id).mkdir(parents=True, exist_ok=True)
+    _prepare_meta_path(upload_id).write_text(json.dumps(payload, ensure_ascii=True), encoding="utf-8")
+
+
+def load_prepare_meta(upload_id: str) -> dict | None:
+    path = _prepare_meta_path(upload_id)
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _build_gene_lookup(var_names: pd.Index) -> tuple[dict[str, int], dict[str, int]]:
@@ -163,12 +238,24 @@ def _build_gene_lookup(var_names: pd.Index) -> tuple[dict[str, int], dict[str, i
     return exact, upper
 
 
-def _resolve_program_genes(program_id: str, var_names: pd.Index) -> tuple[list[int], np.ndarray, list[dict], dict]:
+def _resolve_program_genes(
+    program_id: str,
+    var_names: pd.Index,
+    exact_lookup: dict[str, int] | None = None,
+    upper_lookup: dict[str, int] | None = None,
+) -> tuple[list[int], np.ndarray, list[dict], dict]:
     genes = get_program_gene_weights(program_id)
     if not genes:
-        raise ValueError(f"No gene weights were found for {program_id}.")
+        return [], np.asarray([], dtype=float), [], {
+            "matched_gene_count": 0,
+            "candidate_gene_count": 0,
+            "exact_matches": 0,
+            "uppercase_matches": 0,
+        }
 
-    exact_lookup, upper_lookup = _build_gene_lookup(var_names)
+    if exact_lookup is None or upper_lookup is None:
+        exact_lookup, upper_lookup = _build_gene_lookup(var_names)
+
     matched_rows: list[dict] = []
     indices: list[int] = []
     weights: list[float] = []
@@ -198,14 +285,12 @@ def _resolve_program_genes(program_id: str, var_names: pd.Index) -> tuple[list[i
             }
         )
 
-    if not matched_rows:
-        raise ValueError(f"None of the top program genes for {program_id} matched adata.var_names.")
-
     weights_array = np.asarray(weights, dtype=float)
-    if float(weights_array.sum()) <= 0:
-        weights_array = np.ones_like(weights_array) / len(weights_array)
-    else:
-        weights_array = weights_array / float(weights_array.sum())
+    if matched_rows:
+        if float(weights_array.sum()) <= 0:
+            weights_array = np.ones_like(weights_array) / len(weights_array)
+        else:
+            weights_array = weights_array / float(weights_array.sum())
 
     match_info = {
         "matched_gene_count": len(matched_rows),
@@ -217,6 +302,11 @@ def _resolve_program_genes(program_id: str, var_names: pd.Index) -> tuple[list[i
 
 
 def _compute_score_vector(matrix: sp.spmatrix | np.ndarray, column_indices: list[int], weights: np.ndarray) -> np.ndarray:
+    if not column_indices:
+        if sp.issparse(matrix):
+            return np.zeros(matrix.shape[0], dtype=float)
+        return np.zeros(np.asarray(matrix).shape[0], dtype=float)
+
     if sp.issparse(matrix):
         matrix = matrix.tocsr()
         score = matrix[:, column_indices].dot(weights)
@@ -226,13 +316,11 @@ def _compute_score_vector(matrix: sp.spmatrix | np.ndarray, column_indices: list
     return dense[:, column_indices].dot(weights)
 
 
-def _build_plot_payload(
-    adata: ad.AnnData,
+def _build_plot_payload_from_arrays(
+    coords: np.ndarray,
     coordinate_key: str,
     scores: np.ndarray,
-    annotation_available: bool,
 ) -> dict:
-    coords = np.asarray(adata.obsm[coordinate_key])
     if coords.ndim != 2 or coords.shape[1] < 2:
         raise ValueError(f"{coordinate_key} exists but is not a 2D coordinate matrix.")
 
@@ -243,9 +331,6 @@ def _build_plot_payload(
             "score": scores.astype(float),
         }
     )
-
-    if annotation_available:
-        points["annotation"] = adata.obs["annotation"].astype(str).values
 
     downsampled = False
     if len(points) > PLOT_POINT_LIMIT:
@@ -263,44 +348,199 @@ def _build_plot_payload(
     }
 
 
-def _build_annotation_score_summary(adata: ad.AnnData, scores: np.ndarray) -> list[dict]:
-    resolved = _annotation_series(adata)
-    if resolved is None:
+def _build_annotation_score_summary_from_cache(
+    scores: np.ndarray,
+    annotation_codes: np.ndarray | None,
+    annotation_labels: list[str] | None,
+) -> list[dict]:
+    if annotation_codes is None or annotation_labels is None:
         return []
 
-    _, annotation_series = resolved
     frame = pd.DataFrame(
         {
-            "annotation": annotation_series.astype(str).values,
+            "annotation_code": annotation_codes.astype(int),
             "score": scores.astype(float),
         }
     )
+    frame = frame.loc[frame["annotation_code"] >= 0].copy()
+    if frame.empty:
+        return []
+
     summary = (
-        frame.groupby("annotation", sort=False)
+        frame.groupby("annotation_code", sort=False)
         .agg(n_obs=("score", "size"), mean_score=("score", "mean"), median_score=("score", "median"))
         .reset_index()
-        .sort_values(["mean_score", "n_obs", "annotation"], ascending=[False, False, True])
     )
-    return summary.head(20).round({"mean_score": 6, "median_score": 6}).to_dict(orient="records")
+    summary["annotation"] = summary["annotation_code"].map(lambda code: annotation_labels[int(code)])
+    summary = summary.sort_values(["mean_score", "n_obs", "annotation"], ascending=[False, False, True])
+    return summary[["annotation", "n_obs", "mean_score", "median_score"]].head(20).round(
+        {"mean_score": 6, "median_score": 6}
+    ).to_dict(orient="records")
 
 
-def score_uploaded_h5ad(upload_id: str, program_id: str, coordinate_preference: str | None = None) -> dict:
-    upload_matches = list(UPLOAD_DIR.glob(f"{upload_id}.*"))
-    if not upload_matches:
-        raise FileNotFoundError(f"Upload not found for id {upload_id}.")
+def _public_prepare_summary(meta: dict) -> dict:
+    return {
+        "upload_id": meta["upload_id"],
+        "prepared_at": meta["prepared_at"],
+        "cache_status": meta["cache_status"],
+        "program_count": meta["program_count"],
+        "ready_program_count": meta["ready_program_count"],
+        "empty_match_program_count": meta["empty_match_program_count"],
+        "missing_weight_program_count": meta["missing_weight_program_count"],
+        "dataset_summary": meta["dataset_summary"],
+    }
 
-    upload_path = upload_matches[0]
+
+def prepare_expression_cache(upload_id: str, force: bool = False) -> dict:
+    ensure_expression_dirs()
+    run_dir = _run_dir(upload_id)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    cache_path = _cache_path(upload_id)
+    meta_path = _prepare_meta_path(upload_id)
+
+    if not force and cache_path.exists() and meta_path.exists():
+        cached_meta = load_prepare_meta(upload_id)
+        if cached_meta is not None:
+            return _public_prepare_summary(cached_meta)
+
+    upload_path = _find_upload_path(upload_id)
+    inspect_payload = _load_inspect_payload(upload_id)
+    if inspect_payload is None:
+        inspect_payload = inspect_existing_h5ad(upload_path, filename=upload_path.name, upload_id=upload_id)
+
     adata = _load_adata(upload_path)
-    coordinate_key = _resolve_coordinate_key(adata, preference=coordinate_preference)
     matrix, var_names, matrix_source = _expression_matrix_bundle(adata)
-    column_indices, weights, matched_rows, match_info = _resolve_program_genes(program_id, var_names)
-    scores = _compute_score_vector(matrix, column_indices, weights)
-    program_summary = get_program_summary(program_id) or {"program_id": program_id}
-    annotation_available = _annotation_summary(adata) is not None
+    available_coordinates = _available_coordinate_keys(adata)
+    default_coordinate = _resolve_coordinate_key(adata, preference=None)
+    annotation_codes, annotation_labels = _annotation_cache_payload(adata)
+    exact_lookup, upper_lookup = _build_gene_lookup(var_names)
 
-    payload = {
+    program_summaries = list_program_summaries()
+    program_ids = [program["program_id"] for program in program_summaries]
+    n_programs = len(program_ids)
+    n_obs = int(adata.n_obs)
+
+    string_dtype = h5py.string_dtype(encoding="utf-8")
+    with h5py.File(cache_path, "w") as handle:
+        scores_ds = handle.create_dataset(
+            "scores",
+            shape=(n_programs, n_obs),
+            dtype="float32",
+            chunks=(1, max(1, min(n_obs, 2048))),
+        )
+        coords_group = handle.create_group("coords")
+        for key in available_coordinates:
+            coords = np.asarray(adata.obsm[key])
+            coords_group.create_dataset(key, data=np.asarray(coords[:, :2], dtype=np.float32))
+        if annotation_codes is not None and annotation_labels is not None:
+            handle.create_dataset("annotation_codes", data=annotation_codes.astype(np.int32))
+            handle.create_dataset("annotation_labels", data=np.asarray(annotation_labels, dtype=object), dtype=string_dtype)
+        handle.create_dataset("program_ids", data=np.asarray(program_ids, dtype=object), dtype=string_dtype)
+
+        program_records: dict[str, dict] = {}
+        ready_program_count = 0
+        empty_match_program_count = 0
+        missing_weight_program_count = 0
+
+        for program_index, program_id in enumerate(program_ids):
+            column_indices, weights, matched_rows, match_info = _resolve_program_genes(
+                program_id,
+                var_names,
+                exact_lookup=exact_lookup,
+                upper_lookup=upper_lookup,
+            )
+
+            if match_info["candidate_gene_count"] == 0:
+                status = "missing_program_genes"
+                score_vector = np.zeros(n_obs, dtype=np.float32)
+                missing_weight_program_count += 1
+            elif match_info["matched_gene_count"] == 0:
+                status = "empty_match"
+                score_vector = np.zeros(n_obs, dtype=np.float32)
+                empty_match_program_count += 1
+            else:
+                status = "ready"
+                score_vector = _compute_score_vector(matrix, column_indices, weights).astype(np.float32)
+                ready_program_count += 1
+
+            scores_ds[program_index, :] = score_vector
+            program_records[program_id] = {
+                "program_index": int(program_index),
+                "status": status,
+                "gene_match": {
+                    **match_info,
+                    "matched_genes": matched_rows,
+                },
+            }
+
+    dataset_summary = {
+        **inspect_payload,
+        "matrix_source": matrix_source,
+        "score_gene_universe": int(len(var_names)),
+        "available_coordinates": available_coordinates,
+        "selected_coordinate": default_coordinate,
+    }
+    meta = {
+        "upload_id": upload_id,
+        "prepared_at": _utc_timestamp(),
+        "cache_status": "ready",
+        "program_count": n_programs,
+        "ready_program_count": ready_program_count,
+        "empty_match_program_count": empty_match_program_count,
+        "missing_weight_program_count": missing_weight_program_count,
+        "dataset_summary": dataset_summary,
+        "programs": program_records,
+    }
+    _save_prepare_meta(upload_id, meta)
+    return _public_prepare_summary(meta)
+
+
+def _load_cached_arrays(upload_id: str, program_index: int, coordinate_key: str) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, list[str] | None]:
+    with h5py.File(_cache_path(upload_id), "r") as handle:
+        scores = np.asarray(handle["scores"][program_index, :], dtype=float)
+        coords = np.asarray(handle["coords"][coordinate_key], dtype=float)
+        annotation_codes = np.asarray(handle["annotation_codes"], dtype=np.int32) if "annotation_codes" in handle else None
+        annotation_labels = [str(item) for item in handle["annotation_labels"].asstr()[:]] if "annotation_labels" in handle else None
+    return scores, coords, annotation_codes, annotation_labels
+
+
+def get_cached_program_payload(
+    upload_id: str,
+    program_id: str,
+    coordinate_preference: str | None = None,
+) -> dict:
+    meta = load_prepare_meta(upload_id)
+    if meta is None or not _cache_path(upload_id).exists():
+        prepare_expression_cache(upload_id, force=False)
+        meta = load_prepare_meta(upload_id)
+    if meta is None:
+        raise FileNotFoundError(f"No prepared program cache is available for upload {upload_id}.")
+
+    program_record = meta["programs"].get(program_id)
+    if program_record is None:
+        raise FileNotFoundError(f"Program {program_id} is not available in the prepared cache for upload {upload_id}.")
+
+    dataset_summary = dict(meta["dataset_summary"])
+    coordinate_key = _resolve_coordinate_from_names(
+        dataset_summary.get("available_coordinates", []),
+        dataset_summary.get("selected_coordinate", ""),
+        preference=coordinate_preference,
+    )
+    dataset_summary["selected_coordinate"] = coordinate_key
+
+    scores, coords, annotation_codes, annotation_labels = _load_cached_arrays(
+        upload_id,
+        int(program_record["program_index"]),
+        coordinate_key,
+    )
+    annotation_score_summary = _build_annotation_score_summary_from_cache(scores, annotation_codes, annotation_labels)
+    plot_payload = _build_plot_payload_from_arrays(coords, coordinate_key, scores)
+    program_summary = get_program_summary(program_id) or {"program_id": program_id}
+
+    return {
         "upload_id": upload_id,
         "program_id": program_id,
+        "cache_status": program_record["status"],
         "program_summary": {
             "program_id": program_summary.get("program_id", program_id),
             "annotation": program_summary.get("annotation", ""),
@@ -308,29 +548,19 @@ def score_uploaded_h5ad(upload_id: str, program_id: str, coordinate_preference: 
             "cell_type_group": program_summary.get("cell_type_group", ""),
             "annotation_summary": program_summary.get("annotation_summary", {}),
         },
-        "dataset_summary": _metadata_payload(
-            adata,
-            upload_id,
-            upload_path.name,
-            coordinate_key,
-            matrix_source,
-            var_names,
-        ),
-        "gene_match": {
-            **match_info,
-            "matched_genes": matched_rows,
-        },
+        "dataset_summary": dataset_summary,
+        "gene_match": program_record["gene_match"],
         "score_summary": {
             "mean_score": float(np.mean(scores)),
             "median_score": float(np.median(scores)),
             "max_score": float(np.max(scores)),
             "min_score": float(np.min(scores)),
         },
-        "annotation_score_summary": _build_annotation_score_summary(adata, scores),
-        "plot_payload": _build_plot_payload(adata, coordinate_key, scores, annotation_available),
+        "annotation_score_summary": annotation_score_summary,
+        "plot_payload": plot_payload,
     }
 
-    run_dir = EXPRESSION_RUN_DIR / upload_id
-    run_dir.mkdir(parents=True, exist_ok=True)
-    (run_dir / f"{program_id}.json").write_text(json.dumps(payload, ensure_ascii=True), encoding="utf-8")
-    return payload
+
+def score_uploaded_h5ad(upload_id: str, program_id: str, coordinate_preference: str | None = None) -> dict:
+    prepare_expression_cache(upload_id, force=False)
+    return get_cached_program_payload(upload_id, program_id, coordinate_preference=coordinate_preference)

@@ -16,7 +16,7 @@
 - `Home`
   - 项目摘要、功能入口、跨页面动线说明。
 - `GPD Browser`
-  - 现有 Fig6 程序查询体验的升级版入口。
+  - 程序查询、注释阅读和跨页面跳转入口。
 - `Expression Viewer`
   - 上传单个 AnnData 数据集，计算 program score，展示二维表达分布。
 - `GWAS Viewer`
@@ -91,11 +91,9 @@
 - `archive/`
   - 冻结保存的旧版网页与数据库。
 
-## 6. 当前开发阶段
+## 6. 实现快照
 
-当前版本属于 `Scaffold + Architecture Freeze` 阶段：
-
-- 目录结构已固定。
-- 四个页面的前端壳已建立。
-- 后端接口合同已建立。
-- 表达计算和 GWAS 读取逻辑仍是后续迭代重点。
+- 目录结构、共享导航、共享术语和跨页面 deep link 已固定。
+- 展示页使用真实 GPD 导出资产。
+- 表达页使用标准 PBMC 示例数据和后端 score 接口。
+- 疾病页使用 Fig5-derived 站点资产，并保留 program 到 trait 的浏览动线。

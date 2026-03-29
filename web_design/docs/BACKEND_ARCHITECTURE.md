@@ -32,7 +32,8 @@
   - 可选 `adata.obs["annotation"]`，且必须为 `category`
 - 计算：
   - program gene 权重打分
-  - 单细胞或 spot 级 score
+  - 一次性准备 `program x cell` 缓存矩阵
+  - 从缓存读取单个 program 的 score row
   - annotation 分组 summary
 - 输出：
   - 数据集元信息
@@ -72,12 +73,11 @@
 ## 4. API 设计原则
 
 - 响应统一返回 `status`、`message`、`payload`。
-- 对上传和计算任务明确返回 `scaffold`、`pending`、`ready` 或 `failed`。
+- 对上传和计算任务明确返回可判读的状态字段，例如 `ready`、`failed`、`not_found` 或 `pending_implementation`。
 - 不把长段模型文本直接塞进主接口；结构化字段优先，长文本作为可选补充。
+- 对表达页而言，`inspect` 与 `prepare` 只执行一次；program 切换通过缓存读取完成。
 
-## 5. 当前阶段
-
-当前后端属于 `partial implementation`：
+## 5. 实现说明
 
 - Browser 侧已有真实 GPD 参考数据清单和 detail 读取层，且静态前端页面已改为直接加载站点内嵌 browser 资产。
 - Expression 侧已经实现：
@@ -85,7 +85,8 @@
   - `spatial` / `X_umap` 检测
   - categorical `annotation` 检测
   - 基于 program top genes 的加权 expression score 计算
-  - plot-ready 点位 payload 和 annotation group summary 输出
-- Expression 静态页当前还附带一个 bundled sample projection，用于在未启动 API 时保留真实 program-expression 示例。
-- GWAS 侧已经有真实 Fig5 表的静态站点导出，但后端 API 仍未同步升级到同等的数据服务层。
-- 运行 FastAPI 服务前，仍需在目标环境安装 `fastapi`、`uvicorn` 和 `python-multipart`。
+  - 单文件、单次加载的 `program x cell` HDF5 缓存准备
+  - 缓存读取式 plot-ready 点位 payload 和 annotation group summary 输出
+- Expression 页内置一个标准 PBMC 示例数据集，便于站点启动后直接触发 inspect 与 score 流程。
+- GWAS 侧已经有真实 Fig5 表的静态站点导出；后端接口提供 program 级数据合同和来源说明。
+- FastAPI 服务运行依赖由 `web_design/env/gpd_web.yml` 定义，推荐通过 `bash web_design/scripts/run_backend.sh` 启动。

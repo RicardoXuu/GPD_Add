@@ -1,7 +1,8 @@
 const GPD_SITE_CONFIG = {
   browserManifestUrl: "assets/data/browser/browser_manifest.json",
   browserDetailBaseUrl: "assets/data/browser/program_details",
-  apiBase: window.GPD_API_BASE || window.localStorage.getItem("gpd_api_base") || "/api"
+  apiBase: null,
+  preferredApiBase: window.GPD_API_BASE || window.localStorage.getItem("gpd_api_base") || null
 };
 
 const GPD_BROWSER_MANIFEST = window.GPD_BROWSER_MANIFEST || null;
@@ -31,11 +32,51 @@ const GPD_DISEASE_DATA_REQUIREMENTS = [
   }
 ];
 
-function getApiHealthUrl() {
-  if (GPD_SITE_CONFIG.apiBase === "/api") {
+function normalizeApiBase(base) {
+  if (!base) {
+    return null;
+  }
+  return String(base).trim().replace(/\/+$/, "");
+}
+
+function buildApiBaseCandidates() {
+  const candidates = [];
+  const pushCandidate = (value) => {
+    const normalized = normalizeApiBase(value);
+    if (normalized && !candidates.includes(normalized)) {
+      candidates.push(normalized);
+    }
+  };
+
+  pushCandidate(GPD_SITE_CONFIG.preferredApiBase);
+
+  const origin = window.location.origin && window.location.origin !== "null"
+    ? window.location.origin
+    : null;
+
+  if (origin) {
+    pushCandidate(`${origin}/api`);
+    pushCandidate("/api");
+  }
+
+  pushCandidate("http://127.0.0.1:8000/api");
+  pushCandidate("http://localhost:8000/api");
+  return candidates;
+}
+
+function getApiHealthUrl(apiBase = GPD_SITE_CONFIG.apiBase || GPD_SITE_CONFIG.preferredApiBase || "/api") {
+  if (apiBase === "/api") {
     return "/api/health";
   }
-  return `${GPD_SITE_CONFIG.apiBase}/health`;
+  return `${apiBase}/health`;
+}
+
+function getApiUrl(path) {
+  const apiBase = GPD_SITE_CONFIG.apiBase || GPD_SITE_CONFIG.preferredApiBase || "/api";
+  if (apiBase === "/api") {
+    return `/api${path.startsWith("/") ? path : `/${path}`}`;
+  }
+  return `${apiBase}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
 const GPD_BROWSER_STATE = {
@@ -689,12 +730,31 @@ function renderExpressionGeneMatch(scorePayload) {
 }
 
 async function checkExpressionApiAvailable() {
-  try {
-    await fetchJson(getApiHealthUrl());
-    return true;
-  } catch (error) {
-    return false;
+  if (GPD_SITE_CONFIG.apiBase) {
+    try {
+      await fetchJson(getApiHealthUrl(GPD_SITE_CONFIG.apiBase));
+      return true;
+    } catch (error) {
+      GPD_SITE_CONFIG.apiBase = null;
+    }
   }
+
+  for (const candidate of buildApiBaseCandidates()) {
+    try {
+      await fetchJson(getApiHealthUrl(candidate));
+      GPD_SITE_CONFIG.apiBase = candidate;
+      try {
+        window.localStorage.setItem("gpd_api_base", candidate);
+      } catch (storageError) {
+        // Ignore localStorage failures in restrictive browser contexts.
+      }
+      return true;
+    } catch (error) {
+      // Try the next candidate.
+    }
+  }
+
+  return false;
 }
 
 function getBundledExpressionUpload(uploadId) {
@@ -704,71 +764,18 @@ function getBundledExpressionUpload(uploadId) {
   return GPD_EXPRESSION_DEMO.uploads[uploadId] || null;
 }
 
-function getBundledExpressionDemo(programId) {
-  if (!GPD_EXPRESSION_DEMO?.uploads) {
-    return null;
-  }
-
-  const orderedUploadIds = [];
-  if (GPD_EXPRESSION_DEMO.default_upload_id && GPD_EXPRESSION_DEMO.uploads[GPD_EXPRESSION_DEMO.default_upload_id]) {
-    orderedUploadIds.push(GPD_EXPRESSION_DEMO.default_upload_id);
-  }
-  Object.keys(GPD_EXPRESSION_DEMO.uploads).forEach((uploadId) => {
-    if (!orderedUploadIds.includes(uploadId)) {
-      orderedUploadIds.push(uploadId);
-    }
-  });
-
-  for (const uploadId of orderedUploadIds) {
-    const uploadRecord = GPD_EXPRESSION_DEMO.uploads[uploadId];
-    if (uploadRecord?.programs?.[programId]) {
-      return {
-        upload_id: uploadId,
-        inspect: uploadRecord.inspect,
-        payload: uploadRecord.programs[programId],
-      };
-    }
-  }
-  return null;
-}
-
-function renderBundledExpressionDemo(program) {
-  const demo = getBundledExpressionDemo(program.program_id);
-  if (!demo) {
-    return false;
-  }
-
-  renderExpressionHeroState(program, demo.payload.dataset_summary, demo.payload);
-  renderExpressionDemoNote(
-    demo.payload.dataset_summary?.annotation_note
-      || `Bundled run loaded from ${textOrFallback(demo.inspect?.filename, demo.payload.dataset_summary?.filename)}.`,
-    "info"
-  );
-  renderExpressionDatasetInfo(demo.payload.dataset_summary);
-  renderExpressionScoreSummary(demo.payload);
-  renderExpressionGroupSummary(demo.payload);
-  renderExpressionGeneMatch(demo.payload);
-  renderExpressionPlotMeta(demo.payload, program);
-  document.getElementById("expression-plot").innerHTML = buildScoreSvg(demo.payload.plot_payload, program.program_id);
-  document.getElementById("expression-upload-status").innerHTML =
-    `Bundled sample run loaded from <code>${textOrFallback(demo.inspect?.filename, demo.payload.dataset_summary?.filename)}</code>. This reference PBMC demo can be replaced by uploading a different <code>.h5ad</code>.`;
-  document.getElementById("expression-run-status").textContent =
-    `${program.program_id} is showing a bundled sample projection on ${demo.payload.plot_payload.coordinate_key}.`;
-  return true;
-}
-
 function renderExpressionIdlePanels(program = null) {
   document.getElementById("expression-plot").innerHTML = `
     <div class="plot-placeholder">
       <strong>Program map will appear here</strong>
-      <span>Inspect one <code>.h5ad</code> file, then run a program score.</span>
+      <span>Inspect one <code>.h5ad</code> file, prepare the program cache, then browse any program from the same dataset.</span>
     </div>
   `;
   document.getElementById("expression-plot-meta").innerHTML = program
     ? `
       <div class="expression-plot-meta-row">
         ${buildExpressionMetric("Program", program.display_program_id, textOrFallback(program.annotation))}
-        ${buildExpressionMetric("View", "Idle", "Inspect a dataset or keep the bundled demo projection.")}
+        ${buildExpressionMetric("View", "Idle", "Inspect a dataset or attach the bundled PBMC dataset.")}
       </div>
     `
     : "";
@@ -780,8 +787,8 @@ function renderExpressionIdlePanels(program = null) {
   `;
   document.getElementById("expression-summary").innerHTML = `
     <div class="info-line placeholder-line">
-      <strong>Waiting for score output</strong>
-      <span>Mean score, matched genes, and score range will appear after one program run.</span>
+      <strong>Waiting for cached program view</strong>
+      <span>Mean score, matched genes, and score range will appear after the dataset cache is ready.</span>
     </div>
   `;
   document.getElementById("expression-group-summary").innerHTML = `
@@ -792,15 +799,15 @@ function renderExpressionIdlePanels(program = null) {
   `;
   document.getElementById("expression-gene-match").innerHTML = `
     <div class="info-line placeholder-line">
-      <strong>Waiting for score output</strong>
-      <span>Matched genes from the selected program will appear here after one score run.</span>
+      <strong>Waiting for cached program view</strong>
+      <span>Matched genes from the selected program will appear here after cache preparation completes.</span>
     </div>
   `;
   if (program) {
     renderExpressionHeroState(program, null, null);
   }
   renderExpressionDemoNote(
-    "The default state is a labeled PBMC projection. Upload a different h5ad only when you want to replace that reference view.",
+    "The expression page uses one active dataset at a time. Prepare that dataset once, then switch programs without recomputing the entire file.",
     "info"
   );
 }
@@ -808,26 +815,26 @@ function renderExpressionIdlePanels(program = null) {
 function renderExpressionScoreFailure(program, message) {
   document.getElementById("expression-plot").innerHTML = `
     <div class="plot-placeholder">
-      <strong>${program.program_id} could not be projected</strong>
+      <strong>${program.program_id} could not be loaded from cache</strong>
       <span>${message}</span>
     </div>
   `;
   document.getElementById("expression-summary").innerHTML = `
     <div class="info-line placeholder-line">
-      <strong>No score output</strong>
-      <span>The backend did not return a valid score payload for this program.</span>
+      <strong>No cached program view</strong>
+      <span>The backend did not return a valid cached payload for this program.</span>
     </div>
   `;
   document.getElementById("expression-group-summary").innerHTML = `
     <div class="info-line placeholder-line">
       <strong>No group summary</strong>
-      <span>Annotation-level program scores could not be computed for this request.</span>
+      <span>Annotation-level program scores could not be read for this request.</span>
     </div>
   `;
   document.getElementById("expression-gene-match").innerHTML = `
     <div class="info-line placeholder-line">
       <strong>No matched genes</strong>
-      <span>Program genes did not produce a valid score payload for the current dataset.</span>
+      <span>Matched-gene metadata could not be loaded for the current dataset.</span>
     </div>
   `;
   renderExpressionPlotMeta(null, program);
@@ -842,6 +849,7 @@ async function renderExpressionPage() {
   let apiAvailable = false;
   let currentDatasetSummary = null;
   let currentScorePayload = null;
+  let currentPrepareSummary = null;
   const defaultBundledUploadId = GPD_EXPRESSION_DEMO?.default_upload_id || null;
 
   const programSelect = document.getElementById("expression-program-select");
@@ -851,6 +859,7 @@ async function renderExpressionPage() {
   const scoreButton = document.getElementById("expression-score-button");
   const uploadStatus = document.getElementById("expression-upload-status");
   const runStatus = document.getElementById("expression-run-status");
+  scoreButton.textContent = "Refresh cache";
 
   manifest.programs.forEach((program) => {
     const option = document.createElement("option");
@@ -879,35 +888,76 @@ async function renderExpressionPage() {
     updateUrl("expression", program.program_id);
   }
 
-  async function runProgramScore({ auto = false } = {}) {
+  async function prepareProgramCache({ force = false } = {}) {
     if (!currentUploadId) {
       runStatus.textContent = "Inspect the h5ad file first to obtain an upload ID.";
       return false;
     }
+    inspectButton.disabled = true;
     scoreButton.disabled = true;
-    runStatus.textContent = auto
-      ? `Computing ${currentProgram.program_id} score automatically...`
-      : `Computing ${currentProgram.program_id} score...`;
+    runStatus.textContent = force
+      ? "Refreshing the cached program-by-cell matrix for the active dataset..."
+      : "Preparing one cached program-by-cell matrix for the active dataset...";
     try {
-      const coordinatePreference = coordinateSelect.value === "auto" ? null : coordinateSelect.value;
-      const response = await fetchJson(`${GPD_SITE_CONFIG.apiBase}/expression/score`, {
+      const response = await fetchJson(getApiUrl("/expression/prepare"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
           upload_id: currentUploadId,
-          program_id: currentProgram.program_id,
-          coordinate_preference: coordinatePreference
+          force
         })
       });
+      currentPrepareSummary = response.payload;
+      currentDatasetSummary = response.payload.dataset_summary;
+      currentScorePayload = null;
+      renderExpressionHeroState(currentProgram, currentDatasetSummary, null);
+      renderExpressionDemoNote(
+        currentDatasetSummary.annotation_note
+          || `The active dataset is prepared once and then reused for all program views.`,
+        currentFile ? "live" : "info"
+      );
+      renderExpressionPlotMeta(null, currentProgram);
+      renderExpressionDatasetInfo(currentDatasetSummary);
+      renderExpressionGroupSummary({ annotation_score_summary: [] });
+      renderExpressionGeneMatch({ gene_match: { matched_genes: [] } });
+      uploadStatus.innerHTML = currentFile
+        ? `Live dataset <code>${currentDatasetSummary.filename}</code> is active. Program switching now reads from the prepared cache.`
+        : `Bundled dataset <code>${currentDatasetSummary.filename}</code> is active. Program switching now reads from the prepared cache.`;
+      runStatus.textContent = `Prepared ${response.payload.ready_program_count}/${response.payload.program_count} programs. Loading ${currentProgram.program_id} from cache...`;
+      return true;
+    } catch (error) {
+      currentPrepareSummary = null;
+      renderExpressionScoreFailure(currentProgram, error.message);
+      runStatus.textContent = `Program cache preparation failed: ${error.message}`;
+      return false;
+    } finally {
+      inspectButton.disabled = !apiAvailable;
+      scoreButton.disabled = !apiAvailable || !currentUploadId;
+    }
+  }
+
+  async function loadPreparedProgram() {
+    if (!currentUploadId) {
+      runStatus.textContent = "Inspect or attach one dataset before loading a program.";
+      return false;
+    }
+    scoreButton.disabled = true;
+    runStatus.textContent = `Loading ${currentProgram.program_id} from the prepared cache...`;
+    try {
+      const preference = coordinateSelect.value === "auto" ? null : coordinateSelect.value;
+      const query = preference ? `?coordinate_preference=${encodeURIComponent(preference)}` : "";
+      const response = await fetchJson(
+        `${getApiUrl(`/expression/program/${encodeURIComponent(currentUploadId)}/${encodeURIComponent(currentProgram.program_id)}`)}${query}`
+      );
       const payload = response.payload;
       currentDatasetSummary = payload.dataset_summary;
       currentScorePayload = payload;
       renderExpressionHeroState(currentProgram, currentDatasetSummary, currentScorePayload);
       renderExpressionDemoNote(
         currentDatasetSummary.annotation_note
-          || `Projection computed for ${currentProgram.program_id} on ${currentDatasetSummary.filename}.`,
+          || `Program views are served directly from the prepared cache for ${currentDatasetSummary.filename}.`,
         currentFile ? "live" : "info"
       );
       renderExpressionPlotMeta(payload, currentProgram);
@@ -917,61 +967,52 @@ async function renderExpressionPage() {
       renderExpressionGroupSummary(payload);
       renderExpressionGeneMatch(payload);
       uploadStatus.innerHTML = currentFile
-        ? `Live dataset <code>${currentDatasetSummary.filename}</code> is active. Program changes now recompute automatically.`
-        : `Bundled demo dataset <code>${currentDatasetSummary.filename}</code> is active. Program changes now recompute automatically.`;
-      runStatus.textContent = `${currentProgram.program_id} score computed on ${payload.dataset_summary.selected_coordinate}. ${payload.plot_payload.downsampled ? "Plot points were downsampled for UI rendering." : "All returned points are displayed."}`;
+        ? `Live dataset <code>${currentDatasetSummary.filename}</code> is active. Program switching now reads from the prepared cache.`
+        : `Bundled dataset <code>${currentDatasetSummary.filename}</code> is active. Program switching now reads from the prepared cache.`;
+      if (payload.cache_status === "ready") {
+        runStatus.textContent = `${currentProgram.program_id} loaded from cache on ${payload.dataset_summary.selected_coordinate}. ${payload.plot_payload.downsampled ? "Plot points were downsampled for UI rendering." : "All returned points are displayed."}`;
+      } else if (payload.cache_status === "empty_match") {
+        runStatus.textContent = `${currentProgram.program_id} has no matched genes in this dataset. Coordinates are shown with a zero-valued score profile.`;
+      } else {
+        runStatus.textContent = `${currentProgram.program_id} is available, but its current dataset view has limited matched-gene support.`;
+      }
       return true;
     } catch (error) {
       currentScorePayload = null;
       renderExpressionScoreFailure(currentProgram, error.message);
-      runStatus.textContent = `Program score failed: ${error.message}`;
+      runStatus.textContent = `Program view failed: ${error.message}`;
       return false;
     } finally {
       scoreButton.disabled = !apiAvailable || !currentUploadId;
     }
   }
 
-  async function renderDefaultExpressionState(program) {
+  async function attachBundledDataset(program) {
     const defaultUpload = getBundledExpressionUpload(defaultBundledUploadId);
-    if (apiAvailable && defaultBundledUploadId && defaultUpload?.inspect) {
-      currentUploadId = defaultBundledUploadId;
-      currentDatasetSummary = defaultUpload.inspect;
-      currentScorePayload = null;
-      renderExpressionHeroState(program, currentDatasetSummary, null);
+    currentUploadId = defaultBundledUploadId;
+    currentDatasetSummary = defaultUpload?.inspect || null;
+    currentPrepareSummary = defaultUpload?.prepare || null;
+    currentScorePayload = null;
+    renderExpressionHeroState(program, currentDatasetSummary, null);
+    if (currentDatasetSummary) {
+      renderExpressionDatasetInfo(currentDatasetSummary);
       renderExpressionDemoNote(
-        defaultUpload.inspect.annotation_note
-          || `Bundled demo dataset ${defaultUpload.inspect.filename} is attached and ready for automatic scoring.`,
+        currentDatasetSummary.annotation_note
+          || `Bundled dataset ${currentDatasetSummary.filename} is attached and ready for cache preparation.`,
         "info"
       );
-      renderExpressionDatasetInfo(defaultUpload.inspect);
-      renderExpressionPlotMeta(null, program);
-      renderExpressionGroupSummary({ annotation_score_summary: [] });
-      renderExpressionGeneMatch({ gene_match: { matched_genes: [] } });
-      uploadStatus.innerHTML = `Bundled demo dataset <code>${textOrFallback(defaultUpload.inspect.filename)}</code> is attached. Switching programs will trigger a fresh backend score.`;
-      await runProgramScore({ auto: true });
-      return;
+      uploadStatus.innerHTML = `Bundled dataset <code>${textOrFallback(currentDatasetSummary.filename)}</code> is attached. Preparing all program scores once will unlock every program in the selector.`;
+    } else {
+      renderExpressionIdlePanels(program);
     }
-
-    const renderedDemo = renderBundledExpressionDemo(program);
-    if (renderedDemo) {
-      const demo = getBundledExpressionDemo(program.program_id);
-      currentUploadId = demo?.upload_id || null;
-      currentDatasetSummary = demo?.payload?.dataset_summary || null;
-      currentScorePayload = demo?.payload || null;
-      if (!apiAvailable) {
-        inspectButton.disabled = true;
-        scoreButton.disabled = true;
-      }
-      return;
-    }
-
-    currentUploadId = null;
-    currentDatasetSummary = null;
-    currentScorePayload = null;
-    renderExpressionIdlePanels(program);
     if (!apiAvailable) {
-      uploadStatus.textContent = "Backend is not reachable. Start the local API to inspect and score your own h5ad file.";
-      runStatus.textContent = "No bundled sample is attached for this program. Start the backend or provide a demo dataset.";
+      runStatus.textContent = "Backend is not reachable. Start the local API to prepare the bundled dataset, populate program views, and enable uploads.";
+      uploadStatus.innerHTML = "Bundled dataset metadata is visible, but uploads and cached program views stay disabled until the local API is running. The viewer also probes <code>http://127.0.0.1:8000/api</code> automatically when it is opened from another local origin.";
+      return;
+    }
+    const prepared = await prepareProgramCache({ force: false });
+    if (prepared) {
+      await loadPreparedProgram();
     }
   }
 
@@ -981,36 +1022,42 @@ async function renderExpressionPage() {
       return;
     }
     inspectButton.disabled = true;
+    scoreButton.disabled = true;
     uploadStatus.textContent = "Inspecting uploaded h5ad file...";
     try {
       const form = new FormData();
       form.append("file", currentFile);
-      const response = await fetchJson(`${GPD_SITE_CONFIG.apiBase}/expression/inspect`, {
+      const response = await fetchJson(getApiUrl("/expression/inspect"), {
         method: "POST",
         body: form
       });
       currentUploadId = response.payload.upload_id;
       currentDatasetSummary = response.payload;
+      currentPrepareSummary = null;
       currentScorePayload = null;
-      scoreButton.disabled = false;
       renderExpressionHeroState(currentProgram, currentDatasetSummary, null);
       renderExpressionDemoNote(
         response.payload.annotation_note
-          || `Live dataset ${response.payload.filename} passed inspection and is ready for scoring.`,
+          || `Live dataset ${response.payload.filename} passed inspection and is ready for cache preparation.`,
         "live"
       );
       renderExpressionPlotMeta(null, currentProgram);
       renderExpressionDatasetInfo(response.payload);
       renderExpressionGroupSummary({ annotation_score_summary: [] });
       renderExpressionGeneMatch({ gene_match: { matched_genes: [] } });
-      uploadStatus.textContent = `Inspection complete for ${response.payload.filename}. Program changes now recompute automatically on this upload.`;
-      runStatus.textContent = "Inspection is ready. Running the selected program score automatically...";
-      await runProgramScore({ auto: true });
+      uploadStatus.textContent = `Inspection complete for ${response.payload.filename}. Preparing one reusable program cache for this dataset...`;
+      const prepared = await prepareProgramCache({ force: true });
+      if (prepared) {
+        await loadPreparedProgram();
+      }
     } catch (error) {
+      currentPrepareSummary = null;
+      currentScorePayload = null;
       scoreButton.disabled = true;
       uploadStatus.textContent = `Inspection failed: ${error.message}`;
+      runStatus.textContent = "No active dataset cache is available.";
     } finally {
-      inspectButton.disabled = false;
+      inspectButton.disabled = !apiAvailable;
     }
   }
 
@@ -1018,43 +1065,56 @@ async function renderExpressionPage() {
     currentFile = event.target.files?.[0] || null;
     currentUploadId = currentFile ? null : defaultBundledUploadId;
     currentDatasetSummary = null;
+    currentPrepareSummary = null;
     currentScorePayload = null;
     inspectButton.disabled = !apiAvailable;
-    scoreButton.disabled = true;
+    scoreButton.disabled = !apiAvailable || !currentUploadId;
     renderExpressionIdlePanels(currentProgram);
     uploadStatus.textContent = currentFile
-      ? `${currentFile.name} selected. Run inspection to validate coordinates and annotation fields.`
+      ? `${currentFile.name} selected. Run inspection to validate coordinates and build one reusable program cache.`
       : apiAvailable
-        ? "Select one .h5ad file, inspect it, and then compute one program score."
-        : "Backend is not reachable. Start the local API to inspect and score your own h5ad file.";
+        ? "Attach the bundled dataset or inspect one uploaded .h5ad file, then prepare one reusable cache for all programs."
+        : "Backend is not reachable. Start the local API to inspect and prepare datasets.";
     if (currentFile) {
       renderExpressionDemoNote(
-        `Selected file: ${currentFile.name}. Inspect it first to validate coordinates and annotation fields before scoring.`,
+        `Selected file: ${currentFile.name}. Inspect it first to validate coordinates and then prepare one reusable program cache.`,
         "live"
       );
     }
     if (!currentFile) {
-      renderDefaultExpressionState(currentProgram);
+      attachBundledDataset(currentProgram);
     }
   });
 
   inspectButton.addEventListener("click", inspectCurrentFile);
-  scoreButton.addEventListener("click", () => runProgramScore({ auto: false }));
+  scoreButton.addEventListener("click", async () => {
+    const prepared = await prepareProgramCache({ force: true });
+    if (prepared) {
+      await loadPreparedProgram();
+    }
+  });
   programSelect.addEventListener("change", async (event) => {
     const selected = findProgramSummary(manifest.programs, event.target.value);
     renderProgramMeta(selected);
     if (currentUploadId) {
-      runStatus.textContent = `Program changed to ${selected.program_id}. Recomputing projection automatically...`;
-      await runProgramScore({ auto: true });
+      runStatus.textContent = `Program changed to ${selected.program_id}. Loading the cached view...`;
+      await loadPreparedProgram();
     } else if (!currentFile) {
-      await renderDefaultExpressionState(selected);
+      await attachBundledDataset(selected);
     }
   });
 
   apiAvailable = await checkExpressionApiAvailable();
   inspectButton.disabled = !apiAvailable;
+  scoreButton.disabled = !apiAvailable;
   renderProgramMeta(currentProgram);
-  await renderDefaultExpressionState(currentProgram);
+  renderExpressionIdlePanels(currentProgram);
+  if (defaultBundledUploadId) {
+    await attachBundledDataset(currentProgram);
+  } else if (!apiAvailable) {
+    uploadStatus.textContent = "Backend is not reachable. Start the local API to inspect uploads, prepare the dataset cache, and open program views. The viewer also probes http://127.0.0.1:8000/api automatically when it is opened from another local origin.";
+    runStatus.textContent = "No bundled dataset is attached to this build.";
+  }
 }
 
 async function renderGwasPage() {

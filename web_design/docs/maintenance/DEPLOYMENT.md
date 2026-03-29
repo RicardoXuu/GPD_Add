@@ -16,11 +16,12 @@
 - `AGENT.md`
 - `MEMORY.md`
 
-## 当前状态
+## 部署要求
 
-- 前端为可浏览 scaffold。
-- 后端为 contract-first scaffold。
-- 生产部署前需要补齐：
-  - h5ad 真实读取与 program score 计算
-  - GWAS 数据加载
-  - 上传目录清理策略
+- 激活 `gpd_web` 后运行 `bash web_design/scripts/run_backend.sh`。
+- 部署前按需重建站点数据资产：
+  - `bash web_design/scripts/with_project_cache.sh python web_design/scripts/export_browser_reference.py`
+  - `bash web_design/scripts/with_project_cache.sh python web_design/scripts/export_disease_reference.py`
+  - `bash web_design/scripts/with_project_cache.sh python web_design/scripts/prepare_labeled_pbmc_expression_demo.py`
+  - `bash web_design/scripts/with_project_cache.sh python web_design/scripts/export_expression_demo.py`
+- `data/uploads/`、`data/derived/`、`data/cache/` 和 `data/exports/` 应作为运行时持久目录管理。

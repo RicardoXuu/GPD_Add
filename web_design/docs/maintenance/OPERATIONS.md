@@ -26,9 +26,5 @@
 
 ## 4. 状态标记
 
-- `Scaffold`
-- `Preview`
-- `Partial`
-- `Ready`
-
-站点当前尚未进入 `Ready`。
+- 站点变更记录统一写入仓库根目录 `docs/AI_CHANGELOG.md`。
+- 需要长期保留的网页快照写入 `archive/`，并配套保存对应的说明文档。

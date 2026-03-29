@@ -27,20 +27,22 @@
 - program score 参考现有 Fig2 中的 weighted geneset expression 思路。
 - 先使用 program gene 的显式权重。
 - spatial 坐标优先级高于 UMAP。
-- 当前第一版实现使用每个 program 前 30 个 genes，并以 `sample_num` 作为主权重；当有效权重和为 0 时回退到等权重。
-- 当前返回的是 plot-ready JSON 点位 payload，便于前端直接渲染二维表达分布。
+- 站点实现使用每个 program 前 30 个 genes，并以 `sample_num` 作为主权重；当有效权重和为 0 时使用等权重。
+- 用户上传后，后端先为该数据集准备一次 `program x cell` 临时缓存矩阵；之后前端切换 program 时只读取缓存，不重复读取 `h5ad`。
+- 返回值为 plot-ready JSON 点位 payload，便于前端直接渲染二维表达分布。
 
 ## 非目标
 
 - 不支持一次上传多个数据集。
 - 不提供 cellxgene 全量功能。
 
-## 当前阶段
+## 运行合同
 
-- 前端保留 `Inspect file` 与 `Recompute score` 控件，但默认 bundled demo 不再依赖少数静态 program 结果；一旦默认 demo 或用户上传数据集处于激活状态，切换 program 会自动触发一次新的后端 score 计算。
-- 后端核心函数已可对单个 `h5ad` 完成检测和 program scoring，并且在 `adata.raw` 存在时优先用 raw counts 作为 program score 的基因宇宙。
-- 当前静态站点附带的 bundled sample 已切换为 `GSM7048570_pbmc_seq.h5ad`。
-- 该 demo 数据自带 `X_umap`、raw counts 和来源文件中的 `celltype` 标签；当前站点将 `celltype` 复制到 `obs["annotation"]` 以驱动表达页的 group summary 和统一前端合同。
-- 该文件的 `raw` 对象在当前 AnnData 解析环境下存在行数不一致问题，因此站点会自动回退到 `adata.X` 进行 bundled demo scoring，而不是继续强行使用损坏的 `raw.X`。
-- 表达页默认 demo 现在会通过默认 upload id `demo_pbmc_labeled_gsm7048570` 直接调用 `/api/expression/score`。只有在后端不可达时，页面才会回退到旧的静态 bundled 结果。
-- 完整 FastAPI 服务仍需在目标环境安装缺失依赖后再启动。
+- 前端保留 `Inspect file` 与 `Refresh cache` 控件；一次 inspect 成功后，站点会为该数据集准备一份可复用的 program cache。
+- 后端核心函数已可对单个 `h5ad` 完成检测、缓存准备和缓存读取，并且在 `adata.raw` 存在时优先用 raw counts 作为 program score 的基因宇宙。
+- 表达页标准示例数据为 `GSM7048570_pbmc_seq.h5ad`。
+- 该 demo 数据自带 `X_umap`、raw counts 和来源文件中的 `celltype` 标签；站点将 `celltype` 复制到 `obs["annotation"]` 以驱动表达页的 group summary 和统一前端合同。
+- 该文件的 `raw` 对象在现有 AnnData 解析结果中存在行数不一致问题，因此站点对该示例数据使用 `adata.X` 进行缓存准备。
+- 表达页默认 demo 通过默认 upload id `demo_pbmc_labeled_gsm7048570` 依次调用 `/api/expression/prepare` 和 `/api/expression/program/{upload_id}/{program_id}`。
+- 当某个 program 在当前数据集里没有匹配基因时，站点返回 `empty_match` 状态和零分布坐标图，而不是报错中断页面。
+- 站点后端推荐在 `gpd_web` 环境中运行。

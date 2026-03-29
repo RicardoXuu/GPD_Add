@@ -17,8 +17,9 @@ if str(ROOT) not in sys.path:
 from web_design.backend.app.services.expression import (
     UPLOAD_DIR,
     ensure_expression_dirs,
+    get_cached_program_payload,
     inspect_existing_h5ad,
-    score_uploaded_h5ad,
+    prepare_expression_cache,
 )
 
 
@@ -28,7 +29,7 @@ RAW_PATH = RAW_DIR / "GSM7048570_pbmc_seq.h5ad"
 PROCESSED_PATH = PROCESSED_DIR / "GSM7048570_pbmc_seq_demo.h5ad"
 UPLOAD_ID = "demo_pbmc_labeled_gsm7048570"
 UPLOAD_PATH = UPLOAD_DIR / f"{UPLOAD_ID}.h5ad"
-DEFAULT_PROGRAMS = ["M0001", "M0011"]
+CHECK_PROGRAMS = ["M0001", "M0011"]
 
 
 def _standardize_annotation(adata: ad.AnnData) -> ad.AnnData:
@@ -74,6 +75,7 @@ def main() -> None:
     prepared_path = prepare_demo_file()
     upload_path = publish_demo_upload(prepared_path)
     inspect_payload = inspect_existing_h5ad(upload_path, filename="GSM7048570_pbmc_seq_demo.h5ad", upload_id=UPLOAD_ID)
+    prepare_payload = prepare_expression_cache(UPLOAD_ID, force=True)
 
     print(f"Prepared demo h5ad: {prepared_path}")
     print(
@@ -83,13 +85,19 @@ def main() -> None:
         f"coords={','.join(inspect_payload['available_coordinates'])},",
         f"annotation={inspect_payload['annotation']['column'] if inspect_payload['annotation'] else 'missing'}",
     )
+    print(
+        "Prepared cache:",
+        f"{prepare_payload['ready_program_count']}/{prepare_payload['program_count']} ready,",
+        f"{prepare_payload['empty_match_program_count']} empty-match,",
+        f"matrix={prepare_payload['dataset_summary']['matrix_source']}",
+    )
 
-    for program_id in DEFAULT_PROGRAMS:
-        payload = score_uploaded_h5ad(UPLOAD_ID, program_id)
+    for program_id in CHECK_PROGRAMS:
+        payload = get_cached_program_payload(UPLOAD_ID, program_id)
         print(
-            f"Scored {program_id}:",
+            f"Checked {program_id}:",
             f"{payload['gene_match']['matched_gene_count']}/{payload['gene_match']['candidate_gene_count']} genes matched,",
-            f"matrix={payload['dataset_summary']['matrix_source']},",
+            f"status={payload['cache_status']},",
             f"coord={payload['plot_payload']['coordinate_key']}",
         )
 

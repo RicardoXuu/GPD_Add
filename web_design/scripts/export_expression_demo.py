@@ -21,15 +21,13 @@ def load_demo_payload() -> dict:
 
     for run_dir in sorted(path for path in RUN_ROOT.iterdir() if path.is_dir()):
         inspect_path = run_dir / "inspect.json"
+        prepare_path = run_dir / "prepare.json"
         if not inspect_path.exists():
             continue
         inspect_record = json.loads(inspect_path.read_text(encoding="utf-8"))
-        program_payloads = {}
-        for result_path in sorted(run_dir.glob("M*.json")):
-            program_payloads[result_path.stem] = json.loads(result_path.read_text(encoding="utf-8"))
         uploads[run_dir.name] = {
             "inspect": inspect_record,
-            "programs": program_payloads,
+            "prepare": json.loads(prepare_path.read_text(encoding="utf-8")) if prepare_path.exists() else None,
         }
 
     preferred_uploads = [

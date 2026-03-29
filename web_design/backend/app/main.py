@@ -5,16 +5,25 @@ Inputs: web_design/data/reference/*, uploaded h5ad files in web_design/data/uplo
 Outputs: JSON API responses, future derived results in web_design/data/derived/
 """
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .services.browser import get_browser_manifest, get_browser_program
-from .services.expression import inspect_uploaded_h5ad, score_uploaded_h5ad
+from .services.expression import get_cached_program_payload, inspect_uploaded_h5ad, prepare_expression_cache, score_uploaded_h5ad
 from .services.gwas import get_gwas_program
-from .services.paths import data_layout_manifest
+from .services.paths import WEB_ROOT, data_layout_manifest
 
 
 app = FastAPI(title="GPD Website Backend", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 class ExpressionScoreRequest(BaseModel):
@@ -23,14 +32,19 @@ class ExpressionScoreRequest(BaseModel):
     coordinate_preference: str | None = None
 
 
+class ExpressionPrepareRequest(BaseModel):
+    upload_id: str
+    force: bool = False
+
+
 @app.get("/health")
 def healthcheck() -> dict:
-    return {"status": "ready", "message": "Backend scaffold is reachable."}
+    return {"status": "ready", "message": "Backend is reachable."}
 
 
 @app.get("/api/health")
 def api_healthcheck() -> dict:
-    return {"status": "ready", "message": "Backend scaffold is reachable."}
+    return {"status": "ready", "message": "Backend is reachable."}
 
 
 @app.get("/api/site/manifest")
@@ -95,6 +109,45 @@ def expression_score(request: ExpressionScoreRequest) -> dict:
     }
 
 
+@app.post("/api/expression/prepare")
+def expression_prepare(request: ExpressionPrepareRequest) -> dict:
+    try:
+        payload = prepare_expression_cache(
+            upload_id=request.upload_id,
+            force=request.force,
+        )
+    except Exception as error:  # pragma: no cover - runtime-oriented path
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+    return {
+        "status": "ready",
+        "message": f"Program cache prepared for {request.upload_id}.",
+        "payload": payload,
+    }
+
+
+@app.get("/api/expression/program/{upload_id}/{program_id}")
+def expression_program(
+    upload_id: str,
+    program_id: str,
+    coordinate_preference: str | None = Query(default=None),
+) -> dict:
+    try:
+        payload = get_cached_program_payload(
+            upload_id=upload_id,
+            program_id=program_id,
+            coordinate_preference=coordinate_preference,
+        )
+    except Exception as error:  # pragma: no cover - runtime-oriented path
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+    return {
+        "status": "ready",
+        "message": f"Cached program payload loaded for {program_id}.",
+        "payload": payload,
+    }
+
+
 @app.get("/api/gwas/program/{program_id}")
 def gwas_program(program_id: str) -> dict:
     return {
@@ -102,3 +155,6 @@ def gwas_program(program_id: str) -> dict:
         "message": f"GWAS scaffold payload for {program_id}.",
         "payload": get_gwas_program(program_id),
     }
+
+
+app.mount("/", StaticFiles(directory=str(WEB_ROOT / "site"), html=True), name="site")
