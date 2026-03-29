@@ -806,3 +806,20 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 - Extended [../web_design/backend/app/main.py](../web_design/backend/app/main.py) with `POST /api/annotate`, which now serves live annotation requests directly from the `web_design` backend and returns both the current site-style `status/message/payload` contract and the legacy `ok/saved/record` fields needed by existing browser-side code.
 - Updated [../web_design/backend/app/services/paths.py](../web_design/backend/app/services/paths.py), [../web_design/README.md](../web_design/README.md), [../web_design/backend/README.md](../web_design/backend/README.md), [../web_design/scripts/README.md](../web_design/scripts/README.md), [../web_design/docs/BACKEND_ARCHITECTURE.md](../web_design/docs/BACKEND_ARCHITECTURE.md), and [../web_design/docs/pages/BROWSER.md](../web_design/docs/pages/BROWSER.md) so the migrated annotation layout is documented as a stable website contract rather than an Add_26-local implementation detail.
 - Validation for this migration included `python3 -m py_compile` on the new and compatibility wrapper entrypoints, confirmation that `python3 web_design/scripts/run_annotation_service.py --help` resolves cleanly, and targeted CLI sanity checks showing that the new and old annotation generator paths now fail only when expected runtime dependencies such as `pandas` are absent from the active environment.
+
+## 2026-03-29 23:48
+
+### Added an interactive batch-annotation shell entrypoint under `web_design/scripts`
+
+- Added [../web_design/scripts/batch_generate_program_annotations.sh](../web_design/scripts/batch_generate_program_annotations.sh) as the website-facing batch annotation helper. The script now prompts interactively for `provider`, `model`, and a comma-separated program list such as `M0001,M0002,M0003`, then runs the migrated single-program annotation CLI once per program.
+- The new shell entrypoint reuses [../web_design/scripts/generate_program_annotation.py](../web_design/scripts/generate_program_annotation.py) instead of introducing a second annotation code path. It trims whitespace, skips empty tokens, de-duplicates repeated program IDs, preserves per-program success/failure reporting, and exits non-zero if any program in the batch fails.
+- The script also refreshes [../web_design/scripts/export_browser_reference.py](../web_design/scripts/export_browser_reference.py) once after any successful annotation writes so the Display page's stored annotation payload can be rebuilt in the same batch run rather than requiring a second manual export step.
+- Updated [../web_design/scripts/README.md](../web_design/scripts/README.md) so the new batch shell entrypoint is documented alongside the single-program CLI and the backend launcher.
+
+## 2026-03-29 23:53
+
+### The batch annotation shell entrypoint now supports canonical program ranges
+
+- Updated [../web_design/scripts/batch_generate_program_annotations.sh](../web_design/scripts/batch_generate_program_annotations.sh) so the interactive program input now accepts both comma-separated single programs and inclusive ranges such as `M0001-M0010`. The parser canonicalizes all accepted inputs to `M%04d`, trims whitespace, preserves input order, expands ranges inline, and de-duplicates overlaps before dispatching the per-program CLI calls.
+- Added explicit validation for invalid tokens and descending ranges, so malformed input now fails fast with a clear shell-side error before any provider calls are attempted.
+- Updated [../web_design/scripts/README.md](../web_design/scripts/README.md) so the documented usage now reflects mixed single-program and range input rather than only comma-separated individual IDs.

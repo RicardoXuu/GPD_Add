@@ -10,6 +10,8 @@
   - 在当前已激活环境中，以项目级缓存变量启动网站后端。
 - `generate_program_annotation.py`
   - 生成或刷新单个 program 的结构化注释记录，主输出写入 `web_design/data/reference/browser/annotations/program_annotations.json`。
+- `batch_generate_program_annotations.sh`
+  - 交互式批量注释入口。脚本依次询问 `provider`、`model` 和 program 列表，支持逗号分隔的单个 program 与区间混合输入，例如 `M0001,M0003,M0010-M0015`；如有成功写入，会在批次结束后自动刷新浏览页导出资产。
 - `run_annotation_service.py`
   - 直接启动 `web_design` 网站后端，并启用 `/api/annotate`。
 - `export_browser_reference.py`
