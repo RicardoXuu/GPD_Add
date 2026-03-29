@@ -824,6 +824,20 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 - Added explicit validation for invalid tokens and descending ranges, so malformed input now fails fast with a clear shell-side error before any provider calls are attempted.
 - Updated [../web_design/scripts/README.md](../web_design/scripts/README.md) so the documented usage now reflects mixed single-program and range input rather than only comma-separated individual IDs.
 
+## 2026-03-30 00:16
+
+### The interactive batch-annotation shell script is now compatible with macOS system Bash
+
+- Updated [../web_design/scripts/batch_generate_program_annotations.sh](../web_design/scripts/batch_generate_program_annotations.sh) to remove the `declare -A` associative-array dependency that broke on macOS's default `bash 3.2`. The script now performs de-duplication through a small ordered array membership helper instead of Bash 4-only features.
+- This keeps the existing input contract unchanged: comma-separated programs, inclusive ranges such as `M0003-M0010`, whitespace trimming, canonical `M%04d` formatting, and overlap de-duplication all still work, but the script now runs on the stock shell environment shipped with macOS without requiring a newer Homebrew Bash.
+
+## 2026-03-30 00:22
+
+### Canonical program parsing in the batch shell entrypoint now strips leading zeros before numeric formatting
+
+- Updated [../web_design/scripts/batch_generate_program_annotations.sh](../web_design/scripts/batch_generate_program_annotations.sh) so `canonical_program_id()` no longer passes strings such as `0012` directly into `printf %04d`. On macOS system Bash this had been interpreted with octal semantics and caused canonical IDs and range endpoints like `M0010` or `M0020` to collapse into the wrong program numbers.
+- The parser now removes leading zeros before formatting to canonical `M%04d`, which restores correct expansion for inputs such as `M0003-M0010,M0012-M0020` and keeps single-program inputs with leading zeros stable as well.
+
 ## 2026-03-29 23:59
 
 ### Annotation provider calls now use longer OpenRouter timeouts and bounded retries

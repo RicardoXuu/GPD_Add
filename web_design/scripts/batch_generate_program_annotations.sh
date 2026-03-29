@@ -16,13 +16,27 @@ trim() {
 
 canonical_program_id() {
   local raw
+  local digits
   raw="$(trim "$1")"
   raw="${raw//[[:space:]]/}"
   if [[ "$raw" =~ ^[Mm]?([0-9]+)$ ]]; then
-    printf 'M%04d' "${BASH_REMATCH[1]}"
+    digits="${BASH_REMATCH[1]}"
+    while [[ ${#digits} -gt 1 && "${digits#0}" != "$digits" ]]; do
+      digits="${digits#0}"
+    done
+    printf 'M%04d' "$digits"
     return 0
   fi
   return 1
+}
+
+program_number() {
+  local canonical="$1"
+  local digits="${canonical#M}"
+  while [[ ${#digits} -gt 1 && "${digits#0}" != "$digits" ]]; do
+    digits="${digits#0}"
+  done
+  printf '%s' "$digits"
 }
 
 require_nonempty() {
@@ -32,6 +46,20 @@ require_nonempty() {
     echo "[error] $label is required." >&2
     exit 1
   fi
+}
+
+program_in_list() {
+  local needle="$1"
+  local item
+  if [[ ${#programs[@]:-0} -eq 0 ]]; then
+    return 1
+  fi
+  for item in "${programs[@]}"; do
+    if [[ "$item" == "$needle" ]]; then
+      return 0
+    fi
+  done
+  return 1
 }
 
 read -r -p "Provider: " provider
@@ -48,7 +76,6 @@ require_nonempty "Programs" "$raw_programs"
 
 IFS=',' read -r -a tokens <<< "$raw_programs"
 programs=()
-declare -A seen=()
 
 for token in "${tokens[@]}"; do
   token="$(trim "$token")"
@@ -68,8 +95,8 @@ for token in "${tokens[@]}"; do
       exit 1
     fi
 
-    start_num=$((10#${start_program#M}))
-    end_num=$((10#${end_program#M}))
+    start_num="$(program_number "$start_program")"
+    end_num="$(program_number "$end_program")"
 
     if (( end_num < start_num )); then
       echo "[error] Invalid program range: $token" >&2
@@ -78,10 +105,9 @@ for token in "${tokens[@]}"; do
 
     for ((i = start_num; i <= end_num; i++)); do
       canonical="$(printf 'M%04d' "$i")"
-      if [[ -n "${seen[$canonical]:-}" ]]; then
+      if program_in_list "$canonical"; then
         continue
       fi
-      seen["$canonical"]=1
       programs+=("$canonical")
     done
     continue
@@ -92,10 +118,9 @@ for token in "${tokens[@]}"; do
     exit 1
   fi
 
-  if [[ -n "${seen[$canonical]:-}" ]]; then
+  if program_in_list "$canonical"; then
     continue
   fi
-  seen["$canonical"]=1
   programs+=("$canonical")
 done
 
