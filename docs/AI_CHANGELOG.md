@@ -4,6 +4,94 @@ This file records AI-generated repository updates and documentation changes.
 
 It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), which is reserved for `GPD-Git` only.
 
+## 2026-03-29 15:12
+
+### Web design reference-dataset layout expanded around new brain, LUAD, and kidney upload sources
+
+- Added [../web_design/scripts/fetch_expression_reference_datasets.sh](../web_design/scripts/fetch_expression_reference_datasets.sh) as the dedicated downloader for the new expression reference sources, with separate raw subdirectories for `brain`, `lung_adenocarcinoma`, and `kidney`.
+- Added [../web_design/scripts/prepare_expression_reference_datasets.py](../web_design/scripts/prepare_expression_reference_datasets.py) as the standardization script for the three new reference datasets:
+  - brain: `GSE243292_ADsnRNAseq_GEO.h5ad` with `final_celltype` and computed `X_umap`
+  - LUAD: `Bischoff_2021_lung_cancer_patient_data_processed_tcells.h5` with `celltype_1`, `layers["counts"]`, and source `X_umap`
+  - kidney: `GSM7474780_S2.rna..h5ad` joined to `GSE234788_GEO_RNA_446267cells_meta.csv.gz` for `celltype`, with computed `X_umap`
+- Added tracked directory skeletons under [../web_design/data/reference/expression/raw/brain/.gitkeep](../web_design/data/reference/expression/raw/brain/.gitkeep), [../web_design/data/reference/expression/raw/lung_adenocarcinoma/.gitkeep](../web_design/data/reference/expression/raw/lung_adenocarcinoma/.gitkeep), [../web_design/data/reference/expression/raw/kidney/.gitkeep](../web_design/data/reference/expression/raw/kidney/.gitkeep), and the matching `processed/*/.gitkeep` files, and updated [../web_design/.gitignore](../web_design/.gitignore) so nested raw/processed directory scaffolds remain tracked while large files stay local-only.
+- Updated [../web_design/docs/maintenance/REFERENCE_DATASETS.md](../web_design/docs/maintenance/REFERENCE_DATASETS.md), [../web_design/docs/maintenance/DATA_LAYOUT.md](../web_design/docs/maintenance/DATA_LAYOUT.md), [../web_design/data/README.md](../web_design/data/README.md), and [../web_design/scripts/README.md](../web_design/scripts/README.md) so the new reference sources, download layout, and standardization contract are recorded in the website maintenance docs.
+- Downloaded the raw reference sources into `web_design/data/reference/expression/raw/` and performed lightweight structural inspection only:
+  - brain source is present but ships without `X_umap`
+  - LUAD source contains explicit `celltype_1` labels and `obsm["X_umap"]`
+  - kidney source is assembled from a sample-level `h5ad` plus series-level metadata, with `39,631` barcode matches confirmed during metadata join inspection
+- This turn intentionally did **not** execute the heavy preparation passes that would compute `X_umap` for the new brain and kidney sources, to avoid repeating the earlier high-risk local compute behavior on the user's machine.
+
+## 2026-03-29 13:50
+
+### Expression viewer compressed again around a tighter dataset strip, lighter rail cards, and a cleaner projection header
+
+- Updated [../web_design/site/expression.html](../web_design/site/expression.html) to shorten the expression-page hero copy, compress the top upload bar wording, remove the extra `Projection` eyebrow from the right panel, and keep the dataset strip as a dedicated row directly below upload controls rather than mixing it into the plot or left rail.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) to materially tighten the entire expression layout after real browser review: the hero is shorter, the upload bar and left rail use smaller padding, the dataset row now uses fixed-width horizontally scrollable cards on desktop, the right plot legend is smaller and lighter, and the `Program / Groups / Genes` cards now use denser typography and lower visual weight.
+- Updated [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so the left `Program` card height is clamped much closer to its real content height instead of leaving excess empty space, and the dataset overview wording now uses the same concise `groups` language shown elsewhere in the viewer.
+- Validated the front-end changes with `node --check web_design/site/assets/js/site.js` and a fresh real Chrome headless screenshot of `http://127.0.0.1:8000/expression.html?program=M0011`, then adjusted the final layout against that rendered result rather than relying on code-only inspection.
+
+## 2026-03-29 13:52
+
+### Expression upload row and program selector labels simplified after direct browser review
+
+- Updated [../web_design/site/expression.html](../web_design/site/expression.html) so the upload control now uses a single horizontal row with `Choose .h5ad` on the left and `Load` on the right, and removed the redundant `Program` field label from the selector card so the select input has full width.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) to support the new upload-row layout on desktop while stacking cleanly on smaller screens, and tightened the `Program` card heading so it no longer wastes vertical space above the selector.
+- Re-validated the result with a fresh real Chrome headless screenshot of `http://127.0.0.1:8000/expression.html?program=M0011` after the label and upload-row changes, confirming that the `Load` button now sits to the right of the file chooser and the selector card no longer repeats `Program` text.
+
+## 2026-03-29 13:56
+
+### Expression top bar simplified again after the dataset strip regressed into a left-packed row
+
+- Updated [../web_design/site/expression.html](../web_design/site/expression.html) to remove the extra upload-helper sentence from the top bar, keeping the dataset header focused on the single user action instead of repeating internal coordinate rules in the main UI.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) so `Current dataset` is rendered as a full-width four-column grid again instead of a left-packed flex strip, while also tightening the upload zone and top-bar proportions after real browser review.
+- Re-validated the revised top bar with a fresh real Chrome headless screenshot of `http://127.0.0.1:8000/expression.html?program=M0011`, confirming that the dataset row now spans the available width and no longer clusters its cards against the left edge.
+
+## 2026-03-29 14:03
+
+### Expression upload control and projection canvas refined after direct review of button balance and double-background clutter
+
+- Updated [../web_design/site/expression.html](../web_design/site/expression.html) so the upload button now reads `Load and calculate`, and the chooser panel itself now states the actual upload requirement succinctly: the file must include a raw expression matrix and either `X_umap` or `spatial`.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) so the upload chooser and action button share the same visual height, the button no longer looks undersized next to the file selector, and the chooser text uses a tighter secondary line.
+- Updated [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) to simplify the projection canvas framing by removing the extra outer SVG shell and keeping one primary plot background instead of two stacked visual bases.
+- Re-validated the new upload control and simplified projection background with a fresh real Chrome headless screenshot of `http://127.0.0.1:8000/expression.html?program=M0011`, confirming that the button now balances the chooser and the plot no longer shows the earlier double-base effect.
+
+## 2026-03-29 14:07
+
+### Expression projection scaled up after the plot area still felt visually empty
+
+- Updated [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so the projection SVG now uses a larger inner frame, tighter coordinate padding, and slightly larger point radii and opacity, which lets the returned program distribution occupy more of the visible canvas without changing the underlying score data.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) so the right plot card uses less padding, the projection surface fills the full available width, and the score-summary strip sits closer to the main plot instead of leaving extra visual air below it.
+- Re-validated the tighter projection layout with a fresh real Chrome headless screenshot of `http://127.0.0.1:8000/expression.html?program=M0011`, confirming that the plot now carries more of the right column and no longer reads as an overly empty projection well.
+
+## 2026-03-29 14:09
+
+### Expression projection contract clarified to preserve the true x/y aspect ratio
+
+- Updated [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) to document the projection rule directly in code: `UMAP` or spatial coordinates must share one common x/y scale so the true aspect ratio is preserved, while the shorter axis is only centered and padded inside the square viewport rather than being stretched independently.
+- Re-checked the front-end syntax with `node --check web_design/site/assets/js/site.js` after adding the projection-rule guard comment.
+
+## 2026-03-29 14:15
+
+### Expression projection whitespace rebalanced after the plot became too visually dominant
+
+- Updated [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so the rendered plot frame no longer fills nearly the entire square canvas: the inner plotting square is smaller, the coordinate padding is slightly larger, and the projection sits with more deliberate breathing room while still preserving the true shared x/y scale.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) so the projection surface keeps a small outer inset and the summary strip sits with slightly more separation below the canvas, producing a more restrained right-column composition.
+- Re-validated the revised projection spacing with a fresh real Chrome headless screenshot of `http://127.0.0.1:8000/expression.html?program=M0011`, confirming that the plot now leaves more modern white space around the projected points without distorting the geometry.
+
+## 2026-03-29 14:18
+
+### Expression score legend enlarged for better readability
+
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) so the expression-page `Score` legend now uses a wider gradient bar, slightly taller color strip, and larger label text, making the right-panel legend easier to read without changing the surrounding plot layout.
+
+## 2026-03-29 14:19
+
+### Expression projection whitespace increased slightly for a calmer plot composition
+
+- Updated [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so the projection frame and inner plot padding now leave a little more breathing room around the rendered points while preserving the true shared x/y scale.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) so the projection surface keeps a modest inset and the summary strip sits a touch lower, softening the right-column composition after the previous expansion pass.
+- Re-validated the whitespace change with a fresh real Chrome headless screenshot of `http://127.0.0.1:8000/expression.html?program=M0011`, confirming that the plot now feels less overfilled while remaining the visual focus of the page.
+
 ## 2026-03-16 20:57
 
 ### Figure 4 server-side bash runner added for the Add_26 Python pipeline
@@ -449,6 +537,14 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 - The environment and runtime docs now describe a cleaner split: `gpd_web` owns dependencies, while `web_design/scripts/with_project_cache.sh` and `web_design/scripts/run_backend.sh` own project-local runtime variables and backend startup. The deployment and backend docs were rewritten around those actual commands rather than the earlier direct `uvicorn` examples.
 - The page and architecture docs were also aligned with the live site logic: the display page is documented as using exported real GPD assets, the expression page is documented around backend-driven program scoring plus the bundled labeled PBMC example dataset, and the site/backend architecture docs now state implemented capabilities and remaining boundaries without presenting the project as a temporary scaffold.
 
+## 2026-03-29 10:28
+
+### Web design backend startup default corrected after local service failure blocked uploads and cached program views
+
+- Updated [../web_design/scripts/run_backend.sh](../web_design/scripts/run_backend.sh) so the website backend now starts in stable non-`reload` mode by default. The previous default enabled file watching automatically, which caused `uvicorn --reload` to fail locally with `Operation not permitted` and left the expression page without a reachable API.
+- Updated [../web_design/env/README.md](../web_design/env/README.md), [../web_design/backend/README.md](../web_design/backend/README.md), and [../web_design/README.md](../web_design/README.md) so the runtime contract is explicit: normal local usage is `bash web_design/scripts/run_backend.sh`, while `GPD_WEB_RELOAD=1` is an opt-in development override rather than the default behavior.
+- Tightened the expression-page status copy in [../web_design/site/expression.html](../web_design/site/expression.html) and [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so backend-unreachable states now state plainly that uploads and cached program views require the local API, instead of looking like silent UI failure.
+
 ## 2026-03-29 11:11
 
 ### The expression page was rebuilt around one-time dataset caching and cache-backed program reads
@@ -458,10 +554,105 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 - Reworked [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) and [../web_design/site/expression.html](../web_design/site/expression.html) so the expression page no longer treats program switching as a recompute event. The page now inspects one dataset, prepares one reusable cache, and then loads any selected program from the prepared cache. Copy, button labels, idle states, and failure states were updated to describe cache preparation and cache-backed browsing rather than repeated scoring.
 - Updated [../web_design/scripts/prepare_labeled_pbmc_expression_demo.py](../web_design/scripts/prepare_labeled_pbmc_expression_demo.py) to build the full bundled demo cache for `demo_pbmc_labeled_gsm7048570`, and updated [../web_design/scripts/export_expression_demo.py](../web_design/scripts/export_expression_demo.py) so the exported demo manifest now carries inspect and prepare metadata instead of legacy per-program JSON snapshots.
 - Validation was kept intentionally bounded after the earlier machine crash risk. Syntax checks passed with `node --check` and `python -m py_compile`; the bundled labeled PBMC demo was prepared once under `gpd_web`, producing `1352/1534` cache-ready programs and `182` valid `empty_match` programs on `X_umap`; cache reads were then spot-checked for `M0011`, `M0047`, `M0113`, `M1534`, and one empty-match case `M1337`; finally, a same-origin local FastAPI run was started, `/api/health` and cache-backed expression endpoints were queried successfully, and a Chrome headless screenshot of `http://127.0.0.1:8000/expression.html?program=M0047` was captured to confirm the live page can render against the mounted backend.
-## 2026-03-29 10:28
 
-### Web design backend startup default corrected after local service failure blocked uploads and cached program views
+## 2026-03-29 12:01
 
-- Updated [../web_design/scripts/run_backend.sh](../web_design/scripts/run_backend.sh) so the website backend now starts in stable non-`reload` mode by default. The previous default enabled file watching automatically, which caused `uvicorn --reload` to fail locally with `Operation not permitted` and left the expression page without a reachable API.
-- Updated [../web_design/env/README.md](../web_design/env/README.md), [../web_design/backend/README.md](../web_design/backend/README.md), and [../web_design/README.md](../web_design/README.md) so the runtime contract is explicit: normal local usage is `bash web_design/scripts/run_backend.sh`, while `GPD_WEB_RELOAD=1` is an opt-in development override rather than the default behavior.
-- Tightened the expression-page status copy in [../web_design/site/expression.html](../web_design/site/expression.html) and [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so backend-unreachable states now state plainly that uploads and cached program views require the local API, instead of looking like silent UI failure.
+### Expression page upload-and-compute workflow formalized for real user datasets
+
+- Updated [../web_design/docs/pages/EXPRESSION_VIEWER.md](../web_design/docs/pages/EXPRESSION_VIEWER.md) so the expression page is now specified as a real upload product rather than only a demo browser: the document now defines the `idle -> file_selected -> inspecting -> inspect_ready -> preparing -> ready / failed` state machine, the `inspect -> prepare -> program view` upload lifecycle, the required inspect / prepare / program payloads, the `empty_match` contract, and the runtime directory layout for uploaded files and cache outputs.
+- Updated [../web_design/docs/BACKEND_ARCHITECTURE.md](../web_design/docs/BACKEND_ARCHITECTURE.md) and the maintenance docs under [../web_design/docs/maintenance/](../web_design/docs/maintenance/) so the backend contract now explicitly treats expression uploads as a one-time dataset preparation job followed by cached program reads, and deployment notes now call out the writable persistence requirements for `data/uploads/` and `data/derived/expression_runs/`.
+- Updated [../web_design/AGENT.md](../web_design/AGENT.md) and [../web_design/MEMORY.md](../web_design/MEMORY.md) so future website work is anchored to the same rule: the expression page must not regress to repeated full `h5ad` reads during program switching, and upload state, cache state, and empty-match behavior must remain explicit across the UI and backend.
+
+## 2026-03-29 12:25
+
+### Standard upload-test datasets were selected, downloaded, and normalized for the expression page
+
+- Added [../web_design/scripts/fetch_expression_test_datasets.sh](../web_design/scripts/fetch_expression_test_datasets.sh) to reproducibly download the selected expression-page upload test datasets into `web_design/data/reference/expression/raw/`. The script now fetches three human datasets that satisfy the upload contract: `GSM7048570_pbmc_seq.h5ad`, `GSM6190775_MGH105.h5ad`, and the classic Visium DLPFC slice `DLPFC_151673.h5ad`.
+- Added [../web_design/scripts/prepare_expression_test_datasets.py](../web_design/scripts/prepare_expression_test_datasets.py) to standardize those raw files into upload-ready `h5ad` assets under `web_design/data/reference/expression/processed/`. The script copies the chosen source label columns into `obs["annotation"]`, preserves the required `X_umap` or `spatial` coordinates, filters unlabeled DLPFC spots, and runs the backend `inspect_existing_h5ad()` contract check on each generated file.
+- Added [../web_design/docs/maintenance/TEST_DATASETS.md](../web_design/docs/maintenance/TEST_DATASETS.md) and updated [../web_design/scripts/README.md](../web_design/scripts/README.md) so the website now has a maintained record of which datasets are accepted as standard upload tests, which source fields feed the unified `annotation` column, and which screened candidates were rejected after field inspection.
+- The selected datasets now resolve to three upload-ready files with verified coordinates and categorical annotations: `pbmc_gsm7048570_upload_ready.h5ad` (`2653` cells, `X_umap`, `8` labels), `gbm_mgh105_gsm6190775_upload_ready.h5ad` (`678` cells, `X_umap`, `7` labels), and `visium_dlpfc_151673_upload_ready.h5ad` (`3611` spots after dropping unlabeled observations, `spatial`, `7` layer labels). Two additional candidates were screened but excluded from the standard set: `pbmc3k_final.h5ad` because it only carries `leiden` clusters, and `GSM5289504_HRO_sc_Control2.h5ad` because its `Celltype` field is only numeric codes.
+- Validation for this round stayed bounded to download and inspect work. The fetch script re-ran cleanly against already present raw files, the preparation script completed successfully under `gpd_web`, `python3 -m py_compile` passed for the new Python script, `bash -n` passed for the download script, and the generated manifest `web_design/data/reference/expression/processed/test_dataset_manifest.json` now reports exactly three selected upload-ready datasets and two screened-out candidates.
+
+## 2026-03-29 12:42
+
+### Expression plot rendering was corrected to preserve geometry and show stable point annotations
+
+- Updated [../web_design/backend/app/services/expression.py](../web_design/backend/app/services/expression.py) so cache-backed expression plot payloads now carry per-point `annotation` values when the active dataset includes a valid categorical annotation column. This gives the front end access to the original spot or cell label without forcing a second lookup pass.
+- Reworked [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so the expression plot now renders inside a square view with a dedicated top header band for the program label and score legend. The plotting frame itself now uses a shared x/y scale instead of independent axis stretching, which preserves the original coordinate aspect ratio instead of compressing one axis to fit the card.
+- Added a local expression-plot tooltip layer in [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) and [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css). Hover interactions now read the original per-point annotation from the cached payload and display it in a fixed tooltip; when no annotation exists, no hover label is shown. The old SVG hover scaling behavior was removed so points no longer appear to drift under the cursor.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) so the expression plot surface now uses a `1:1` aspect ratio, a centered square canvas, and tooltip-specific styling that keeps the header, legend, and hovered labels visually separate from the plotted points.
+- Validation for this round was limited to safe syntax checks: `python3 -m py_compile` passed for the backend expression service, and `node --check` passed for the updated front-end JavaScript.
+
+## 2026-03-29 12:53
+
+### Expression page copy and layout were tightened, and the plot legend header was separated from the color bar
+
+- Updated [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so the expression plot legend now uses a separate `Score` title above the gradient bar instead of sharing the same baseline as the `low/high` labels. This removes the overlap in the plot header while keeping the legend inside the dedicated top band of the square plot.
+- Tightened the expression-page copy in [../web_design/site/expression.html](../web_design/site/expression.html) so the hero, upload guidance, placeholder text, and group-summary copy now read like a compact tool page rather than a long-form explainer. The requirements block was reduced from three cards to two, and several repeated sentences about cache behavior were shortened or removed.
+- Tightened the visual rhythm in [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) by shrinking hero gaps, rail widths, card padding, metric spacing, status spacing, and gene/group card density. The score-summary section now uses three compact metrics instead of four looser cards, and the left rail now occupies less width relative to the main plot.
+- Validation for this round stayed limited to safe front-end checks: `node --check` passed for the updated site JavaScript.
+
+## 2026-03-29 13:06
+
+### Expression page wording and controls were simplified for direct user-facing use
+
+- Updated [../web_design/site/expression.html](../web_design/site/expression.html) so the expression page no longer presents itself like an internal demo harness. User-facing copy now describes the page as a dataset-to-program viewer, the upload helper text was shortened, the secondary `Recompute programs` button was removed, and plot/status placeholders were rewritten in simpler language.
+- Updated [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so the expression-page hero tiles, dataset note, idle states, success states, and error states no longer mention `Bundled demo`, `bundled dataset`, or `cache` in the UI. The page now speaks in terms of loading one dataset, browsing programs, and switching programs on the same coordinates.
+- Simplified the expression-page control flow in [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) by removing the dead `coordinateSelect` reference and the redundant second button path. Program switching still reads the prepared backend result, but the user-facing wording is now reduced to a single dataset-loading action and program selection flow.
+- Validation for this round remained bounded to front-end safety checks: `node --check web_design/site/assets/js/site.js` passed after the wording and control cleanup.
+
+## 2026-03-29 13:24
+
+### The expression page was restructured around a cleaner user workspace instead of stacked status boxes
+
+- Reworked [../web_design/site/expression.html](../web_design/site/expression.html) so the expression page now uses a simpler three-part layout: a minimal one-column hero, a single left-side input card that includes the current dataset overview, and a right-side analysis area built around the plot, a compact score strip, and two detail panels. The previous top statistic strip, separate `Current dataset` panel, separate dataset card, and full-width success-status blocks were removed from the visible interface.
+- Reworked [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so expression-page success states are now visually quiet. Successful dataset loads and successful program views now hide the inline status notes instead of rendering large “dataset is active” and “program is shown” messages. Status notes remain only for loading, warnings, and errors. The plot subtitle was also shortened to the coordinate system only, and the dataset overview fields were reduced to the user-facing essentials.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) so the expression page matches the new information architecture: the hero is narrower and lighter, the left rail is consolidated, the plot footer metrics are compact, the groups and genes panels share the lower row evenly, and the inline status notes are styled as small subdued messages rather than large cards.
+- Validation for this round stayed bounded to front-end safety checks: `node --check web_design/site/assets/js/site.js` passed after the structure and wording redesign.
+
+## 2026-03-29 13:37
+
+### The expression page was reorganized into a top upload bar, a left program sidebar, and a right plot workspace
+
+- Reworked [../web_design/site/expression.html](../web_design/site/expression.html) so the page now follows a clearer product structure: the top full-width card is dedicated to dataset input and concise dataset overview, the left column is reserved for program selection plus `Groups` and `Genes`, and the right column is reserved for the expression plot and its compact score strip. This removes the previous mixed “program and dataset” card and aligns the visual structure with the actual workflow.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) to support the new layout and styling. The new top upload bar uses a lighter glass panel treatment, the left sidebar cards were tightened for denser reading, the right plot card was simplified, and border/background treatments were softened so the page reads more like one modern workspace instead of several unrelated cards.
+- The expression-page title and copy were also tightened to match the new layout: the hero now functions as a short page label, while most actionable guidance moved into the top input bar where the user actually uploads data.
+- Validation for this round remained limited to safe front-end checks: `node --check web_design/site/assets/js/site.js` passed after the layout refactor, and responsive rules were updated so the new top bar stacks cleanly on narrower widths.
+
+## 2026-03-29 13:44
+
+### The expression page was further tuned against real Chrome screenshots instead of code-only inspection
+
+- Continued refining [../web_design/site/expression.html](../web_design/site/expression.html), [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css), and [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) after reviewing the actual rendered `expression.html?program=M0011` page in Chrome. The main adjustments were all proportion-driven: the hero was shortened again, the top upload bar was compressed vertically, the dataset overview was converted from large stacked cards into compact two-column stat tiles, and the left sidebar width was reduced slightly so the plot workspace can breathe more.
+- The visual language of the expression page was also tightened in this pass: headings were reduced, paddings and radii were normalized, plot summary metrics were compacted, and the top bar / sidebar / plot card now read as one coordinated system rather than three independent blocks.
+- Validation for this pass used real browser rendering rather than only static code inspection. The local backend remained on `127.0.0.1:8000`, `node --check` still passed for the front-end JavaScript, and updated Chrome screenshots were captured from the live page before and after the redesign to confirm the new proportions in the actual browser layout.
+
+## 2026-03-29 13:55
+
+### The expression page dataset header and plot header were rebuilt around the live browser layout
+
+- Reworked [../web_design/site/expression.html](../web_design/site/expression.html) so the upload area now sits in a true top working strip, while `Current dataset` was moved below it into a horizontal overview row rather than a right-side card. The overview row now uses fixed-width information tiles so long dataset values no longer push text outside the frame.
+- Updated [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so the dataset overview renders as a horizontal strip of compact stat tiles, the plot legend is now rendered outside the SVG in the card header, the three page-jump buttons were removed from the program card, and the SVG itself no longer repeats the program label or coordinate subtitle inside the plot area.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) so the expression page now behaves more like a fixed workspace: the left `Program / Groups / Genes` stack is distributed as a full-height three-row column beside the projection card, the top dataset overview scrolls horizontally when needed, and the plot header, legend, labels, and tile typography were all tightened for a cleaner visual hierarchy.
+- Validation again used the live local site at `http://127.0.0.1:8000/expression.html?program=M0011`. `node --check` passed, and Chrome screenshots were captured both immediately and with a virtual-time delay to confirm the loaded-state layout after the redesign.
+
+## 2026-03-29 14:01
+
+### The expression-page left column was bound to the projection height using live browser measurements
+
+- Updated [../web_design/site/assets/js/site.js](../web_design/site/assets/js/site.js) so the expression page now measures the rendered `Projection` card on desktop and assigns matching heights to the left `Program`, `Groups`, and `Genes` cards. The program card is now clamped close to its content height, while the remaining projection height is split between the lower two cards to eliminate the large blank area under the program selector and keep the full left column aligned to the right panel.
+- Updated [../web_design/site/assets/css/site.css](../web_design/site/assets/css/site.css) so the left column works with the new measured-height model: the rail now behaves as a three-section column on desktop, dataset tiles stay clipped within fixed-width stat cards, and the card containers preserve scrollable interiors instead of growing unpredictably.
+- Validation again used the live local Chrome rendering of `expression.html?program=M0011` after a delayed capture, confirming the tighter program card and the height-synced left column against the loaded projection state.
+
+## 2026-03-29 17:31
+
+### All three additional expression reference datasets were standardized into upload-ready `h5ad` files
+
+- Ran [../web_design/scripts/prepare_expression_reference_datasets.py](../web_design/scripts/prepare_expression_reference_datasets.py) sequentially under `gpd_web` to standardize the three selected large reference datasets without parallel reprocessing. The outputs now exist at [../web_design/data/reference/expression/processed/brain/brain_gse243292_upload_ready.h5ad](../web_design/data/reference/expression/processed/brain/brain_gse243292_upload_ready.h5ad), [../web_design/data/reference/expression/processed/lung_adenocarcinoma/luad_bischoff_tcells_upload_ready.h5ad](../web_design/data/reference/expression/processed/lung_adenocarcinoma/luad_bischoff_tcells_upload_ready.h5ad), and [../web_design/data/reference/expression/processed/kidney/kidney_gsm7474780_shareseq_upload_ready.h5ad](../web_design/data/reference/expression/processed/kidney/kidney_gsm7474780_shareseq_upload_ready.h5ad).
+- Standardized counts and labels now resolve to:
+  - `brain_gse243292`: `122606` observations, `26423` genes, computed `X_umap`, `7` annotation levels from `final_celltype`
+  - `luad_bischoff_tcells`: `41637` observations, `25797` genes, source `X_umap`, `6` annotation levels from `celltype_1`
+  - `kidney_gsm7474780_shareseq`: `39631` observations, `58050` genes, computed `X_umap`, `29` annotation levels joined from the series-level `celltype` metadata
+- Updated [../web_design/scripts/prepare_expression_reference_datasets.py](../web_design/scripts/prepare_expression_reference_datasets.py) so it now sanitizes string-typed `obs/var` columns before writing, clears conflicting `obs/var` index names, and reuses already standardized outputs by default. A new `--force` flag now exists for explicit recomputation; `--dataset all` now writes the manifest from existing upload-ready files instead of re-running UMAP generation.
+- Wrote the consolidated manifest to [../web_design/data/reference/expression/processed/reference_dataset_manifest.json](../web_design/data/reference/expression/processed/reference_dataset_manifest.json) and updated [../web_design/docs/maintenance/REFERENCE_DATASETS.md](../web_design/docs/maintenance/REFERENCE_DATASETS.md) with the finalized output inventory and current script behavior.
+- Validation for this round stayed bounded to the actual standardization runs plus safe checks: `python3 -m py_compile` passed after each script patch, the final `--dataset all` manifest pass completed without recomputation, and the manifest now reports the expected coordinate system and annotation-level counts for all three standardized datasets.

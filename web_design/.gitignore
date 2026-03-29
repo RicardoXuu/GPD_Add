@@ -33,8 +33,14 @@ data/reference/expression/*
 !data/reference/expression/processed/
 data/reference/expression/raw/*
 !data/reference/expression/raw/.gitkeep
+!data/reference/expression/raw/*/
+!data/reference/expression/raw/*/.gitkeep
+data/reference/expression/raw/*/**
 data/reference/expression/processed/*
 !data/reference/expression/processed/.gitkeep
+!data/reference/expression/processed/*/
+!data/reference/expression/processed/*/.gitkeep
+data/reference/expression/processed/*/**
 
 data/reference/gwas/*
 !data/reference/gwas/.gitkeep

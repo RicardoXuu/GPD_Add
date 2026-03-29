@@ -4,6 +4,8 @@
 
 - `data/reference/browser/`
 - `data/reference/gwas/`
+- `data/reference/expression/raw/`
+- `data/reference/expression/processed/`
 - `data/uploads/`
 - `data/derived/expression_runs/`
 - `data/derived/gwas_views/`

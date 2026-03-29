@@ -16,3 +16,11 @@
   - 处理标准 PBMC 示例数据并生成表达页所需的 inspect 与 score 输入。
 - `export_expression_demo.py`
   - 导出表达页 bundled sample 的站点数据资产。
+- `fetch_expression_test_datasets.sh`
+  - 下载表达页上传流程使用的标准测试数据集原始文件。
+- `prepare_expression_test_datasets.py`
+  - 将标准测试数据集整理为上传页可直接接受的 `h5ad` 格式，并执行合同级校验。
+- `fetch_expression_reference_datasets.sh`
+  - 下载脑、肺腺癌和肾脏参考数据集的原始文件。
+- `prepare_expression_reference_datasets.py`
+  - 将脑、肺腺癌和肾脏参考数据集标准化为上传页可直接接受的 `h5ad` 格式，并写出处理清单。

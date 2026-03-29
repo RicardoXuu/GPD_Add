@@ -29,94 +29,92 @@
 
     <main>
       <section class="page-hero expression-hero">
-        <div class="hero-copy-tight expression-hero-copy">
-          <p class="eyebrow">Expression page</p>
-          <h1>View one program across a labeled PBMC map.</h1>
-          <p class="lead">
-            The default view is a real human PBMC dataset with source cell-type labels. Keep it for fast browsing, or replace it with one uploaded <code>.h5ad</code>.
-          </p>
-          <div id="expression-hero-strip" class="expression-hero-strip"></div>
-          <div class="cta-row compact-cta">
-            <a class="mini-link" href="browser.html?program=M0011">Back to display</a>
-            <a class="mini-link" href="gwas.html?program=M0011">Go to disease</a>
+        <div class="hero-copy-tight expression-hero-copy expression-hero-copy-single">
+          <p class="eyebrow">Expression</p>
+          <h1>Expression viewer.</h1>
+          <p class="lead">Upload one <code>.h5ad</code> file and inspect one program at a time on shared coordinates.</p>
+        </div>
+      </section>
+
+      <section class="surface-card expression-topbar">
+        <div class="expression-topbar-main">
+          <div class="expression-topbar-copy">
+            <p class="eyebrow">Dataset</p>
+            <h2>Load one dataset</h2>
+          </div>
+
+          <div class="expression-topbar-actions">
+            <div class="expression-upload-row">
+              <label class="upload-zone expression-upload-zone" for="expression-file-input">
+                <input id="expression-file-input" type="file" accept=".h5ad">
+                <strong>Choose <code>.h5ad</code></strong>
+                <span>Requires raw expression matrix + <code>X_umap</code> or <code>spatial</code>.</span>
+              </label>
+
+              <div class="action-row">
+                <button id="expression-inspect-button" class="primary-button action-slim" type="button">Load and calculate</button>
+              </div>
+            </div>
+
+            <div id="expression-upload-status" class="expression-inline-note">
+              Start the local API to load datasets.
+            </div>
           </div>
         </div>
-        <div class="expression-hero-panel">
-          <div id="expression-context-ribbon" class="context-ribbon"></div>
-          <div id="expression-demo-note" class="expression-note-card">
-            <strong>Labeled PBMC demo</strong>
-            <span>The default bundled run uses a compact PBMC reference with UMAP coordinates and source cell-type labels.</span>
+
+        <div class="expression-topbar-dataset-row">
+          <div class="expression-topbar-dataset-head">
+            <p class="eyebrow">Current dataset</p>
+          </div>
+          <div id="expression-dataset-info" class="expression-dataset-strip">
+            <div class="expression-dataset-stat expression-dataset-stat-placeholder">
+              <strong>No dataset loaded</strong>
+              <span>Load one dataset to begin.</span>
+            </div>
           </div>
         </div>
       </section>
 
       <section class="workspace-grid expression-main-grid">
         <aside class="expression-rail">
-          <article class="surface-card upload-card expression-control-card">
+          <article class="surface-card expression-program-card">
             <div class="section-head compact-head">
               <div>
-                <p class="eyebrow">Input</p>
-                <h2>Dataset and program</h2>
-              </div>
-              <span class="status-pill scaffold">One file</span>
-            </div>
-
-            <div class="requirement-list compact-requirement-list expression-requirement-list">
-              <div class="requirement-card">
-                <strong>Default demo</strong>
-                <span>Human PBMC, source cell types, and one embedded UMAP.</span>
-              </div>
-              <div class="requirement-card">
-                <strong>Accepted upload</strong>
-                <span>One standard AnnData <code>.h5ad</code>.</span>
-              </div>
-              <div class="requirement-card">
-                <strong>Coordinate rule</strong>
-                <span>Use <code>spatial</code> first, otherwise <code>X_umap</code>.</span>
+                <h2>Program</h2>
               </div>
             </div>
 
             <div class="form-stack slim-form-stack">
-              <label class="field-label" for="expression-program-select">Program</label>
               <select id="expression-program-select" class="select-field"></select>
-
-              <label class="field-label" for="expression-coordinate-select">Coordinate mode</label>
-              <select id="expression-coordinate-select" class="select-field">
-                <option value="auto">Auto detect</option>
-                <option value="spatial">Prefer spatial</option>
-                <option value="umap">Prefer UMAP</option>
-              </select>
             </div>
-
-            <label class="upload-zone expression-upload-zone" for="expression-file-input">
-              <input id="expression-file-input" type="file" accept=".h5ad">
-              <strong>Replace the bundled demo</strong>
-              <span>Inspect first. The dataset cache is then prepared once and reused for all programs.</span>
-            </label>
-
-            <div class="action-row">
-              <button id="expression-inspect-button" class="primary-button action-slim" type="button">Inspect file</button>
-              <button id="expression-score-button" class="secondary-button action-slim" type="button" disabled>Refresh cache</button>
-            </div>
-
-            <div id="expression-upload-status" class="detail-note compact-note">
-              Keep the bundled PBMC demo or inspect one <code>.h5ad</code>. Upload inspection and cache preparation require the local API. Once one dataset cache is ready, switching programs reads directly from that cache.
-            </div>
-
-            <div id="expression-cross-links" class="cross-link-strip"></div>
           </article>
 
-          <article class="surface-card expression-dataset-card">
+          <article class="surface-card expression-group-card">
             <div class="section-head compact-head">
               <div>
-                <p class="eyebrow">Dataset</p>
-                <h2>Inspection</h2>
+                <p class="eyebrow">Groups</p>
+                <h2>Annotation summary</h2>
               </div>
             </div>
-            <div id="expression-dataset-info" class="info-list expression-info-list">
+            <div id="expression-group-summary" class="expression-group-list">
               <div class="info-line placeholder-line">
-                <strong>Waiting for file inspection</strong>
-                <span>Filename, matrix source, coordinate keys, and annotation detection will appear after inspection.</span>
+                <strong>Optional group summary</strong>
+                <span>Shown only when categorical <code>annotation</code> is available.</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="surface-card expression-gene-card">
+            <div class="section-head compact-head">
+              <div>
+                <p class="eyebrow">Genes</p>
+                <h2>Matched program genes</h2>
+              </div>
+            </div>
+            <div id="expression-gene-match" class="expression-gene-grid">
+              <div class="info-line placeholder-line">
+                <strong>No program view yet</strong>
+                <span>Matched program genes will appear here.</span>
               </div>
             </div>
           </article>
@@ -126,74 +124,22 @@
           <article class="surface-card plot-card expression-plot-card">
             <div class="section-head compact-head expression-plot-head">
               <div>
-                <p class="eyebrow">Projection</p>
                 <h2 id="expression-program-title">Program map</h2>
               </div>
-              <div class="mini-pill-row" id="expression-meta-pills"></div>
+              <div id="expression-plot-legend" class="expression-plot-legend" hidden></div>
             </div>
 
-            <div id="expression-plot-meta" class="expression-plot-meta"></div>
+            <div id="expression-run-status" class="expression-inline-status" hidden></div>
 
             <div id="expression-plot" class="plot-surface expression-plot-surface">
               <div class="plot-placeholder">
                 <strong>Program map will appear here</strong>
-                <span>Inspect one <code>.h5ad</code> file, prepare the dataset cache, then browse any program on the same coordinates.</span>
+                <span>Load one dataset, then browse program patterns.</span>
               </div>
             </div>
 
-            <div class="expression-status-grid">
-              <div id="expression-run-status" class="detail-note compact-note">
-                Dataset preparation and cached program-view status will appear here.
-              </div>
-            </div>
+            <div id="expression-summary" class="expression-summary-grid expression-summary-strip"></div>
           </article>
-
-          <section class="expression-detail-grid">
-            <article class="surface-card expression-summary-card">
-              <div class="section-head compact-head">
-                <div>
-                  <p class="eyebrow">Program signal</p>
-                  <h2>Score summary</h2>
-                </div>
-              </div>
-              <div id="expression-summary" class="expression-summary-grid">
-                <div class="info-line placeholder-line">
-                  <strong>Waiting for cached program view</strong>
-                  <span>Mean score, matched genes, and score range will appear after the dataset cache is ready.</span>
-                </div>
-              </div>
-            </article>
-
-            <article class="surface-card expression-group-card">
-              <div class="section-head compact-head">
-                <div>
-                  <p class="eyebrow">Cell-type view</p>
-                  <h2>Annotation groups</h2>
-                </div>
-              </div>
-              <div id="expression-group-summary" class="expression-group-list">
-                <div class="info-line placeholder-line">
-                  <strong>Optional group summary</strong>
-                  <span>If <code>annotation</code> exists and is categorical, group-level program scores will appear here.</span>
-                </div>
-              </div>
-            </article>
-
-            <article class="surface-card expression-gene-card">
-              <div class="section-head compact-head">
-                <div>
-                  <p class="eyebrow">Matched genes</p>
-                  <h2>Visible program anchors</h2>
-                </div>
-              </div>
-              <div id="expression-gene-match" class="expression-gene-grid">
-                <div class="info-line placeholder-line">
-                  <strong>Waiting for cached program view</strong>
-                  <span>Matched genes from the selected program will appear here after the dataset cache is ready.</span>
-                </div>
-              </div>
-            </article>
-          </section>
         </section>
       </section>
     </main>

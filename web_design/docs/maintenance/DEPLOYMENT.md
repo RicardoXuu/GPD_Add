@@ -25,3 +25,5 @@
   - `bash web_design/scripts/with_project_cache.sh python web_design/scripts/prepare_labeled_pbmc_expression_demo.py`
   - `bash web_design/scripts/with_project_cache.sh python web_design/scripts/export_expression_demo.py`
 - `data/uploads/`、`data/derived/`、`data/cache/` 和 `data/exports/` 应作为运行时持久目录管理。
+- 真实 Expression 上传依赖 `data/uploads/` 与 `data/derived/expression_runs/` 的持久化；部署时必须确保这两个目录可写。
+- 如果前端和后端不在同一 origin，后端必须允许本地跨源访问，表达页前端也必须能显式发现 API 地址。

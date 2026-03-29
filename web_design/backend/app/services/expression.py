@@ -320,17 +320,30 @@ def _build_plot_payload_from_arrays(
     coords: np.ndarray,
     coordinate_key: str,
     scores: np.ndarray,
+    annotation_codes: np.ndarray | None = None,
+    annotation_labels: list[str] | None = None,
 ) -> dict:
     if coords.ndim != 2 or coords.shape[1] < 2:
         raise ValueError(f"{coordinate_key} exists but is not a 2D coordinate matrix.")
 
-    points = pd.DataFrame(
-        {
-            "x": coords[:, 0].astype(float),
-            "y": coords[:, 1].astype(float),
-            "score": scores.astype(float),
-        }
-    )
+    points = pd.DataFrame({
+        "x": coords[:, 0].astype(float),
+        "y": coords[:, 1].astype(float),
+        "score": scores.astype(float),
+    })
+
+    if (
+        annotation_codes is not None
+        and annotation_labels is not None
+        and len(annotation_codes) == len(points)
+    ):
+        resolved_annotations: list[str | None] = []
+        for code in annotation_codes.astype(int):
+            if 0 <= code < len(annotation_labels):
+                resolved_annotations.append(str(annotation_labels[code]))
+            else:
+                resolved_annotations.append(None)
+        points["annotation"] = resolved_annotations
 
     downsampled = False
     if len(points) > PLOT_POINT_LIMIT:
@@ -534,7 +547,13 @@ def get_cached_program_payload(
         coordinate_key,
     )
     annotation_score_summary = _build_annotation_score_summary_from_cache(scores, annotation_codes, annotation_labels)
-    plot_payload = _build_plot_payload_from_arrays(coords, coordinate_key, scores)
+    plot_payload = _build_plot_payload_from_arrays(
+        coords,
+        coordinate_key,
+        scores,
+        annotation_codes=annotation_codes,
+        annotation_labels=annotation_labels,
+    )
     program_summary = get_program_summary(program_id) or {"program_id": program_id}
 
     return {

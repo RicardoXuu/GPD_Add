@@ -25,7 +25,8 @@
 
 - 输入：
   - 单个 `.h5ad`
-  - 可选目标 `program_id`
+-  - `upload_id`
+-  - 可选目标 `program_id`
 - 检测：
   - 优先 `adata.obsm["spatial"]`
   - 否则 `adata.obsm["X_umap"]`
@@ -40,6 +41,23 @@
   - 坐标类型
   - program score vector
   - annotation summary
+
+### 2.2.1 Expression 上传生命周期
+
+网站端真实上传流程固定为：
+
+1. `inspect`
+   - 保存用户上传文件
+   - 检查坐标、annotation、matrix source
+   - 返回 `upload_id`
+2. `prepare`
+   - 针对该 `upload_id` 一次性准备 `program x cell` 缓存
+   - 写出 `prepare.json` 和 `program_scores.h5`
+3. `program view`
+   - 根据 `upload_id + program_id` 读取缓存行
+   - 返回 plot-ready payload
+
+后端不得把“切换 program”设计成重新读取整个 `h5ad` 的触发器。
 
 ### 2.3 GWAS service
 
@@ -77,6 +95,24 @@
 - 不把长段模型文本直接塞进主接口；结构化字段优先，长文本作为可选补充。
 - 对表达页而言，`inspect` 与 `prepare` 只执行一次；program 切换通过缓存读取完成。
 
+### Expression API 合同
+
+- `POST /api/expression/inspect`
+  - 输入：单个 `.h5ad`
+  - 输出：`upload_id` 和 inspect 元信息
+- `POST /api/expression/prepare`
+  - 输入：`upload_id`
+  - 输出：prepare 汇总和数据集摘要
+- `GET /api/expression/program/{upload_id}/{program_id}`
+  - 输入：`upload_id`、`program_id`、可选坐标偏好
+  - 输出：单个 program 的缓存视图
+
+后续如需扩展生产运行时，可继续增加：
+
+- `GET /api/expression/status/{upload_id}`
+- `DELETE /api/expression/upload/{upload_id}`
+- `GET /api/expression/uploads`
+
 ## 5. 实现说明
 
 - Browser 侧已有真实 GPD 参考数据清单和 detail 读取层，且静态前端页面已改为直接加载站点内嵌 browser 资产。
@@ -90,3 +126,4 @@
 - Expression 页内置一个标准 PBMC 示例数据集，便于站点启动后直接触发 inspect 与 score 流程。
 - GWAS 侧已经有真实 Fig5 表的静态站点导出；后端接口提供 program 级数据合同和来源说明。
 - FastAPI 服务运行依赖由 `web_design/env/gpd_web.yml` 定义，推荐通过 `bash web_design/scripts/run_backend.sh` 启动。
+- 表达页生产逻辑以“上传一次、准备一次、缓存读取多次”为核心原则；任何后续改动都不应退回到每次切换 program 重新读取整个 `h5ad` 的模式。

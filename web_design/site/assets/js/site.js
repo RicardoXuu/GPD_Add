@@ -125,6 +125,15 @@ function textOrFallback(value, fallback = "Not available") {
   return text ? text : fallback;
 }
 
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 function canonicalProgramId(query) {
   const match = String(query || "").trim().match(/^m?0*(\d+)$/i);
   if (!match) {
@@ -492,9 +501,12 @@ async function renderBrowserPage() {
 }
 
 function buildScoreSvg(plotPayload, programId) {
-  const width = 920;
-  const height = 540;
-  const padding = 54;
+  const size = 920;
+  const headerHeight = 12;
+  const plotFrameSize = 840;
+  const plotFrameX = (size - plotFrameSize) / 2;
+  const plotFrameY = headerHeight + 16;
+  const plotPadding = 22;
   const points = plotPayload.points || [];
 
   if (!points.length) {
@@ -509,20 +521,31 @@ function buildScoreSvg(plotPayload, programId) {
   const xMax = Math.max(...xs);
   const yMin = Math.min(...ys);
   const yMax = Math.max(...ys);
-  const radius = points.length > 12000 ? 1.7 : points.length > 6000 ? 2.1 : 2.7;
+  const xRange = Math.max(xMax - xMin, 0);
+  const yRange = Math.max(yMax - yMin, 0);
+  // Keep x/y on the same scale so the plot preserves the true aspect ratio.
+  // The shorter axis is centered and padded inside the square viewport.
+  const sharedRange = Math.max(xRange, yRange, 1);
+  const plotInnerSize = plotFrameSize - plotPadding * 2;
+  const sharedScale = plotInnerSize / sharedRange;
+  const scaledWidth = xRange * sharedScale;
+  const scaledHeight = yRange * sharedScale;
+  const xOffset = plotFrameX + plotPadding + (plotInnerSize - scaledWidth) / 2;
+  const yOffset = plotFrameY + plotPadding + (plotInnerSize - scaledHeight) / 2;
+  const radius = points.length > 12000 ? 1.9 : points.length > 6000 ? 2.3 : 3.05;
 
   function scaleX(value) {
-    if (xMax === xMin) {
-      return width / 2;
+    if (xRange === 0) {
+      return plotFrameX + plotFrameSize / 2;
     }
-    return padding + ((value - xMin) / (xMax - xMin)) * (width - padding * 2);
+    return xOffset + (value - xMin) * sharedScale;
   }
 
   function scaleY(value) {
-    if (yMax === yMin) {
-      return height / 2;
+    if (yRange === 0) {
+      return plotFrameY + plotFrameSize / 2;
     }
-    return height - padding - ((value - yMin) / (yMax - yMin)) * (height - padding * 2);
+    return yOffset + (yMax - value) * sharedScale;
   }
 
   function colorForScore(value) {
@@ -538,28 +561,138 @@ function buildScoreSvg(plotPayload, programId) {
       const x = scaleX(Number(point.x)).toFixed(2);
       const y = scaleY(Number(point.y)).toFixed(2);
       const score = Number(point.score);
-      return `<circle class="plot-point" cx="${x}" cy="${y}" r="${radius}" fill="${colorForScore(score)}" opacity="0.86" />`;
+      const annotation = point.annotation ? String(point.annotation).trim() : "";
+      const annotationAttr = annotation ? ` data-annotation="${escapeHtml(annotation)}"` : "";
+      const pointClass = annotation ? "plot-point has-annotation" : "plot-point";
+      return `<circle class="${pointClass}" cx="${x}" cy="${y}" r="${radius}" fill="${colorForScore(score)}" opacity="0.92"${annotationAttr} />`;
     })
     .join("");
 
   return `
-    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${programId} expression plot">
-      <defs>
-        <linearGradient id="expression-score-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="hsl(207, 48%, 82%)" />
-          <stop offset="50%" stop-color="hsl(184, 62%, 70%)" />
-          <stop offset="100%" stop-color="hsl(153, 70%, 48%)" />
-        </linearGradient>
-      </defs>
-      <rect x="18" y="18" width="${width - 36}" height="${height - 36}" rx="30" fill="rgba(255,255,255,0.62)" stroke="rgba(20,33,41,0.08)" />
-      <rect x="34" y="34" width="${width - 68}" height="${height - 68}" rx="24" fill="rgba(241,248,251,0.84)" stroke="rgba(20,33,41,0.06)" />
-      <text class="plot-title" x="52" y="66">${programId} projection · ${plotPayload.coordinate_key} · ${points.length.toLocaleString()} plotted points</text>
-      <rect x="${width - 226}" y="58" width="120" height="10" rx="999" fill="url(#expression-score-gradient)" opacity="0.96" />
-      <text class="plot-legend-label" x="${width - 258}" y="67">low</text>
-      <text class="plot-legend-label" x="${width - 96}" y="67">high</text>
-      ${circles}
-    </svg>
+    <div class="expression-plot-frame">
+      <svg class="plot-svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${programId} expression plot">
+        <rect x="${plotFrameX}" y="${plotFrameY}" width="${plotFrameSize}" height="${plotFrameSize}" rx="28" fill="rgba(241,248,251,0.96)" stroke="rgba(20,33,41,0.05)" />
+        ${circles}
+      </svg>
+      <div class="expression-plot-tooltip" hidden></div>
+    </div>
   `;
+}
+
+function initExpressionPlotInteractions() {
+  const plotNode = document.getElementById("expression-plot");
+  if (!plotNode) {
+    return;
+  }
+  const tooltip = plotNode.querySelector(".expression-plot-tooltip");
+  const points = plotNode.querySelectorAll(".plot-point.has-annotation");
+  if (!tooltip || !points.length) {
+    if (tooltip) {
+      tooltip.hidden = true;
+    }
+    return;
+  }
+
+  let activePoint = null;
+
+  function clearActivePoint() {
+    if (activePoint) {
+      activePoint.classList.remove("is-hovered");
+      activePoint = null;
+    }
+  }
+
+  function positionTooltip(event) {
+    const bounds = plotNode.getBoundingClientRect();
+    const tooltipBounds = tooltip.getBoundingClientRect();
+    const offset = 16;
+    const maxLeft = Math.max(12, bounds.width - tooltipBounds.width - 12);
+    const maxTop = Math.max(12, bounds.height - tooltipBounds.height - 12);
+    const left = Math.min(Math.max(12, event.clientX - bounds.left + offset), maxLeft);
+    const top = Math.min(Math.max(12, event.clientY - bounds.top + offset), maxTop);
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  }
+
+  function showTooltip(event) {
+    const annotation = event.currentTarget.dataset.annotation;
+    if (!annotation) {
+      return;
+    }
+    clearActivePoint();
+    activePoint = event.currentTarget;
+    activePoint.classList.add("is-hovered");
+    tooltip.innerHTML = `<strong>Annotation</strong><span>${escapeHtml(annotation)}</span>`;
+    tooltip.hidden = false;
+    positionTooltip(event);
+  }
+
+  function hideTooltip() {
+    clearActivePoint();
+    tooltip.hidden = true;
+  }
+
+  points.forEach((point) => {
+    point.addEventListener("mouseenter", showTooltip);
+    point.addEventListener("mousemove", positionTooltip);
+    point.addEventListener("mouseleave", hideTooltip);
+  });
+}
+
+function syncExpressionColumnHeights() {
+  const rail = document.querySelector(".expression-rail");
+  const plotCard = document.querySelector(".expression-plot-card");
+  const programCard = document.querySelector(".expression-program-card");
+  const groupCard = document.querySelector(".expression-group-card");
+  const geneCard = document.querySelector(".expression-gene-card");
+
+  if (!rail || !plotCard || !programCard || !groupCard || !geneCard) {
+    return;
+  }
+
+  if (window.innerWidth <= 1180) {
+    rail.style.height = "";
+    [programCard, groupCard, geneCard].forEach((node) => {
+      node.style.height = "";
+      node.style.minHeight = "";
+    });
+    return;
+  }
+
+  [programCard, groupCard, geneCard].forEach((node) => {
+    node.style.height = "";
+    node.style.minHeight = "";
+  });
+
+  const railStyle = window.getComputedStyle(rail);
+  const gap = Number.parseFloat(railStyle.rowGap || railStyle.gap || "0") || 0;
+  const targetHeight = Math.round(plotCard.getBoundingClientRect().height);
+  if (!targetHeight) {
+    return;
+  }
+
+  rail.style.height = `${targetHeight}px`;
+
+  const programBody = Math.ceil(programCard.scrollHeight);
+  const minProgramHeight = Math.max(108, Math.min(148, programBody + 6));
+  const remaining = Math.max(240, targetHeight - gap * 2 - minProgramHeight);
+  const half = Math.floor(remaining / 2);
+  const otherHalf = remaining - half;
+
+  programCard.style.height = `${minProgramHeight}px`;
+  programCard.style.minHeight = `${minProgramHeight}px`;
+  groupCard.style.height = `${half}px`;
+  groupCard.style.minHeight = `${half}px`;
+  geneCard.style.height = `${otherHalf}px`;
+  geneCard.style.minHeight = `${otherHalf}px`;
+}
+
+function scheduleExpressionColumnSync() {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      syncExpressionColumnHeights();
+    });
+  });
 }
 
 function buildExpressionMetric(label, value, detail = "") {
@@ -581,32 +714,34 @@ function buildExpressionHeroTile(label, value) {
   `;
 }
 
+function setExpressionInlineMessage(node, content = "", tone = "info", allowHtml = false) {
+  if (!node) {
+    return;
+  }
+  if (!content) {
+    node.hidden = true;
+    node.removeAttribute("data-tone");
+    node.textContent = "";
+    return;
+  }
+  node.hidden = false;
+  node.dataset.tone = tone;
+  if (allowHtml) {
+    node.innerHTML = content;
+  } else {
+    node.textContent = content;
+  }
+}
+
 function renderExpressionHeroState(program, datasetSummary = null, scorePayload = null) {
   const node = document.getElementById("expression-hero-strip");
   if (!node) {
     return;
   }
-
-  const tiles = [
-    ["Program", `${program.display_program_id} · ${textOrFallback(program.annotation)}`],
-    ["Mode", textOrFallback(program.annotation_summary?.program_mode, program.category)],
-    ["Cells", datasetSummary ? Number(datasetSummary.n_obs || 0).toLocaleString() : "Bundled demo"],
-    [
-      "Annotation",
-      datasetSummary?.annotation
-        ? `${datasetSummary.annotation.category_count} groups`
-        : textOrFallback(program.cell_type_group),
-    ],
-  ];
-
-  if (scorePayload?.gene_match) {
-    tiles.push([
-      "Matched genes",
-      `${scorePayload.gene_match.matched_gene_count}/${scorePayload.gene_match.candidate_gene_count}`,
-    ]);
-  }
-
-  node.innerHTML = tiles.map(([label, value]) => buildExpressionHeroTile(label, value)).join("");
+  void program;
+  void datasetSummary;
+  void scorePayload;
+  node.innerHTML = "";
 }
 
 function renderExpressionDemoNote(text, tone = "info") {
@@ -614,52 +749,59 @@ function renderExpressionDemoNote(text, tone = "info") {
   if (!node) {
     return;
   }
-  node.className = `expression-note-card ${tone}`;
-  node.innerHTML = `<strong>${tone === "live" ? "Live dataset" : "Bundled demo"}</strong><span>${text}</span>`;
+  void text;
+  void tone;
+  node.innerHTML = "";
 }
 
 function renderExpressionPlotMeta(scorePayload, program) {
-  const node = document.getElementById("expression-plot-meta");
-  if (!node) {
-    return;
-  }
-
-  if (!scorePayload) {
-    node.innerHTML = `
-      <div class="expression-plot-meta-row">
-        ${buildExpressionMetric("Program", program.display_program_id, textOrFallback(program.annotation_summary?.dominant_implication, program.annotation))}
-        ${buildExpressionMetric("View", "Ready", "Choose a dataset or keep the bundled PBMC projection.")}
-      </div>
-    `;
-    return;
-  }
-
-  const scoreSummary = scorePayload.score_summary || {};
-  node.innerHTML = `
-    <div class="expression-plot-meta-row">
-      ${buildExpressionMetric("Range", `${Number(scoreSummary.min_score || 0).toFixed(2)} to ${Number(scoreSummary.max_score || 0).toFixed(2)}`, `${scorePayload.plot_payload.point_count.toLocaleString()} plotted cells`)}
-      ${buildExpressionMetric("Coordinate", textOrFallback(scorePayload.plot_payload.coordinate_key), scorePayload.dataset_summary?.matrix_source === "raw" ? "Scored on raw counts" : "Scored on X matrix")}
-      ${buildExpressionMetric("Top group", textOrFallback(scorePayload.annotation_score_summary?.[0]?.annotation, "Not available"), scorePayload.annotation_score_summary?.length ? `${Number(scorePayload.annotation_score_summary[0].mean_score).toFixed(3)} mean score` : "No group summary")}
-    </div>
-  `;
+  void scorePayload;
+  void program;
 }
 
 function renderExpressionDatasetInfo(payload) {
   const node = document.getElementById("expression-dataset-info");
   node.innerHTML = "";
-  const rows = [
-    ["Filename", textOrFallback(payload.filename)],
-    ["Cells / spots", Number(payload.n_obs || 0).toLocaleString()],
-    ["Genes", Number(payload.n_vars || 0).toLocaleString()],
-    ["Score matrix", `${textOrFallback(payload.matrix_source, "X")} · ${Number(payload.score_gene_universe || 0).toLocaleString()} genes`],
-    ["Coordinates", (payload.available_coordinates || []).join(", ") || "Not found"],
-    ["Selected coordinate", textOrFallback(payload.selected_coordinate)],
-    ["Annotation column", payload.annotation ? `annotation (${payload.annotation.category_count} categories)` : "Not available"]
-  ];
-  if (payload.annotation_note) {
-    rows.push(["Annotation note", payload.annotation_note]);
+  node.innerHTML = `
+    <div class="expression-dataset-stat">
+      <span>Name</span>
+      <strong>${escapeHtml(textOrFallback(payload.filename))}</strong>
+    </div>
+    <div class="expression-dataset-stat">
+      <span>Cells / spots</span>
+      <strong>${Number(payload.n_obs || 0).toLocaleString()}</strong>
+    </div>
+    <div class="expression-dataset-stat">
+      <span>Coordinates</span>
+      <strong>${escapeHtml((payload.available_coordinates || []).join(", ") || "Not found")}</strong>
+    </div>
+    <div class="expression-dataset-stat">
+      <span>Annotation</span>
+      <strong>${escapeHtml(payload.annotation ? `${payload.annotation.category_count} groups` : "Not available")}</strong>
+    </div>
+  `;
+}
+
+function renderExpressionPlotLegend(scorePayload = null) {
+  const node = document.getElementById("expression-plot-legend");
+  if (!node) {
+    return;
   }
-  rows.forEach(([label, value]) => node.appendChild(createInfoBlock(label, value)));
+  if (!scorePayload) {
+    node.hidden = true;
+    node.innerHTML = "";
+    return;
+  }
+  const scoreSummary = scorePayload.score_summary || {};
+  node.hidden = false;
+  node.innerHTML = `
+    <span class="expression-plot-legend-label">Score</span>
+    <div class="expression-plot-legend-bar"></div>
+    <div class="expression-plot-legend-range">
+      <span>${Number(scoreSummary.min_score || 0).toFixed(2)}</span>
+      <span>${Number(scoreSummary.max_score || 0).toFixed(2)}</span>
+    </div>
+  `;
 }
 
 function renderExpressionScoreSummary(scorePayload) {
@@ -667,10 +809,9 @@ function renderExpressionScoreSummary(scorePayload) {
   const scoreSummary = scorePayload.score_summary || {};
   const geneMatch = scorePayload.gene_match || {};
   summaryNode.innerHTML = `
-    ${buildExpressionMetric("Mean score", Number(scoreSummary.mean_score || 0).toFixed(3), "Across all plotted cells")}
-    ${buildExpressionMetric("Median score", Number(scoreSummary.median_score || 0).toFixed(3), "Robust center of the score distribution")}
-    ${buildExpressionMetric("Score range", `${Number(scoreSummary.min_score || 0).toFixed(2)} to ${Number(scoreSummary.max_score || 0).toFixed(2)}`, "Minimum to maximum observed score")}
-    ${buildExpressionMetric("Matched genes", `${geneMatch.matched_gene_count || 0}/${geneMatch.candidate_gene_count || 0}`, `${geneMatch.exact_matches || 0} exact · ${geneMatch.uppercase_matches || 0} uppercase fallback`)}
+    ${buildExpressionMetric("Mean", Number(scoreSummary.mean_score || 0).toFixed(3))}
+    ${buildExpressionMetric("Range", `${Number(scoreSummary.min_score || 0).toFixed(2)} to ${Number(scoreSummary.max_score || 0).toFixed(2)}`)}
+    ${buildExpressionMetric("Matched genes", `${geneMatch.matched_gene_count || 0}/${geneMatch.candidate_gene_count || 0}`)}
   `;
 }
 
@@ -768,61 +909,52 @@ function renderExpressionIdlePanels(program = null) {
   document.getElementById("expression-plot").innerHTML = `
     <div class="plot-placeholder">
       <strong>Program map will appear here</strong>
-      <span>Inspect one <code>.h5ad</code> file, prepare the program cache, then browse any program from the same dataset.</span>
+      <span>Load one <code>.h5ad</code> file, then browse any program from the same dataset.</span>
     </div>
   `;
-  document.getElementById("expression-plot-meta").innerHTML = program
-    ? `
-      <div class="expression-plot-meta-row">
-        ${buildExpressionMetric("Program", program.display_program_id, textOrFallback(program.annotation))}
-        ${buildExpressionMetric("View", "Idle", "Inspect a dataset or attach the bundled PBMC dataset.")}
-      </div>
-    `
-    : "";
   document.getElementById("expression-dataset-info").innerHTML = `
-    <div class="info-line placeholder-line">
-      <strong>Waiting for file inspection</strong>
-      <span>Filename, matrix source, coordinate keys, and annotation detection will appear after inspection.</span>
+    <div class="expression-dataset-stat expression-dataset-stat-placeholder">
+      <strong>Waiting for dataset</strong>
+      <span>Name, coordinates, size, and annotation details will appear here.</span>
     </div>
   `;
   document.getElementById("expression-summary").innerHTML = `
     <div class="info-line placeholder-line">
-      <strong>Waiting for cached program view</strong>
-      <span>Mean score, matched genes, and score range will appear after the dataset cache is ready.</span>
+      <strong>Waiting for program view</strong>
+      <span>Mean score, matched genes, and score range will appear here.</span>
     </div>
   `;
   document.getElementById("expression-group-summary").innerHTML = `
     <div class="info-line placeholder-line">
       <strong>Optional group summary</strong>
-      <span>If <code>annotation</code> exists and is categorical, group-level program scores will appear here.</span>
+      <span>Shown when a categorical <code>annotation</code> column is available.</span>
     </div>
   `;
   document.getElementById("expression-gene-match").innerHTML = `
     <div class="info-line placeholder-line">
-      <strong>Waiting for cached program view</strong>
-      <span>Matched genes from the selected program will appear here after cache preparation completes.</span>
+      <strong>Waiting for program view</strong>
+      <span>Matched genes from the selected program will appear here.</span>
     </div>
   `;
   if (program) {
     renderExpressionHeroState(program, null, null);
   }
-  renderExpressionDemoNote(
-    "The expression page uses one active dataset at a time. Prepare that dataset once, then switch programs without recomputing the entire file.",
-    "info"
-  );
+  renderExpressionDemoNote("", "info");
+  renderExpressionPlotLegend(null);
+  scheduleExpressionColumnSync();
 }
 
 function renderExpressionScoreFailure(program, message) {
   document.getElementById("expression-plot").innerHTML = `
     <div class="plot-placeholder">
-      <strong>${program.program_id} could not be loaded from cache</strong>
+      <strong>${program.program_id} could not be displayed</strong>
       <span>${message}</span>
     </div>
   `;
   document.getElementById("expression-summary").innerHTML = `
     <div class="info-line placeholder-line">
-      <strong>No cached program view</strong>
-      <span>The backend did not return a valid cached payload for this program.</span>
+      <strong>No program view</strong>
+      <span>The backend did not return a valid view for this program.</span>
     </div>
   `;
   document.getElementById("expression-group-summary").innerHTML = `
@@ -838,6 +970,7 @@ function renderExpressionScoreFailure(program, message) {
     </div>
   `;
   renderExpressionPlotMeta(null, program);
+  renderExpressionPlotLegend(null);
 }
 
 async function renderExpressionPage() {
@@ -853,13 +986,10 @@ async function renderExpressionPage() {
   const defaultBundledUploadId = GPD_EXPRESSION_DEMO?.default_upload_id || null;
 
   const programSelect = document.getElementById("expression-program-select");
-  const coordinateSelect = document.getElementById("expression-coordinate-select");
   const fileInput = document.getElementById("expression-file-input");
   const inspectButton = document.getElementById("expression-inspect-button");
-  const scoreButton = document.getElementById("expression-score-button");
   const uploadStatus = document.getElementById("expression-upload-status");
   const runStatus = document.getElementById("expression-run-status");
-  scoreButton.textContent = "Refresh cache";
 
   manifest.programs.forEach((program) => {
     const option = document.createElement("option");
@@ -874,15 +1004,6 @@ async function renderExpressionPage() {
   function renderProgramMeta(program) {
     currentProgram = program;
     document.getElementById("expression-program-title").textContent = `${program.display_program_id} · ${textOrFallback(program.annotation)}`;
-    const pills = document.getElementById("expression-meta-pills");
-    pills.innerHTML = "";
-    pills.append(
-      makePill(textOrFallback(program.annotation_summary?.program_mode, program.category), true),
-      makePill(textOrFallback(program.cell_type_group)),
-      makePill(`${Number(program.module_count || 0).toLocaleString()} modules`)
-    );
-    document.getElementById("expression-cross-links").innerHTML = buildLinkRow(program.program_id);
-    renderContextRibbon("expression-context-ribbon", program);
     renderExpressionHeroState(program, currentDatasetSummary, currentScorePayload);
     renderExpressionPlotMeta(currentScorePayload, program);
     updateUrl("expression", program.program_id);
@@ -890,14 +1011,17 @@ async function renderExpressionPage() {
 
   async function prepareProgramCache({ force = false } = {}) {
     if (!currentUploadId) {
-      runStatus.textContent = "Inspect the h5ad file first to obtain an upload ID.";
+      setExpressionInlineMessage(runStatus, "Load one dataset first.", "info");
       return false;
     }
     inspectButton.disabled = true;
-    scoreButton.disabled = true;
-    runStatus.textContent = force
-      ? "Refreshing the cached program-by-cell matrix for the active dataset..."
-      : "Preparing one cached program-by-cell matrix for the active dataset...";
+    setExpressionInlineMessage(
+      runStatus,
+      force
+      ? "Refreshing program scores for the active dataset..."
+      : "Preparing program scores for the active dataset...",
+      "info"
+    );
     try {
       const response = await fetchJson(getApiUrl("/expression/prepare"), {
         method: "POST",
@@ -915,41 +1039,41 @@ async function renderExpressionPage() {
       renderExpressionHeroState(currentProgram, currentDatasetSummary, null);
       renderExpressionDemoNote(
         currentDatasetSummary.annotation_note
-          || `The active dataset is prepared once and then reused for all program views.`,
+          || `Dataset ${currentDatasetSummary.filename} is ready for program browsing.`,
         currentFile ? "live" : "info"
       );
       renderExpressionPlotMeta(null, currentProgram);
+      renderExpressionPlotLegend(null);
       renderExpressionDatasetInfo(currentDatasetSummary);
       renderExpressionGroupSummary({ annotation_score_summary: [] });
       renderExpressionGeneMatch({ gene_match: { matched_genes: [] } });
-      uploadStatus.innerHTML = currentFile
-        ? `Live dataset <code>${currentDatasetSummary.filename}</code> is active. Program switching now reads from the prepared cache.`
-        : `Bundled dataset <code>${currentDatasetSummary.filename}</code> is active. Program switching now reads from the prepared cache.`;
-      runStatus.textContent = `Prepared ${response.payload.ready_program_count}/${response.payload.program_count} programs. Loading ${currentProgram.program_id} from cache...`;
+      scheduleExpressionColumnSync();
+      setExpressionInlineMessage(uploadStatus, "", "info");
+      setExpressionInlineMessage(
+        runStatus,
+        `Prepared ${response.payload.ready_program_count}/${response.payload.program_count} programs. Loading ${currentProgram.program_id}...`,
+        "info"
+      );
       return true;
     } catch (error) {
       currentPrepareSummary = null;
       renderExpressionScoreFailure(currentProgram, error.message);
-      runStatus.textContent = `Program cache preparation failed: ${error.message}`;
+      setExpressionInlineMessage(runStatus, `Program preparation failed: ${error.message}`, "error");
       return false;
     } finally {
       inspectButton.disabled = !apiAvailable;
-      scoreButton.disabled = !apiAvailable || !currentUploadId;
     }
   }
 
   async function loadPreparedProgram() {
     if (!currentUploadId) {
-      runStatus.textContent = "Inspect or attach one dataset before loading a program.";
+      setExpressionInlineMessage(runStatus, "Load one dataset before selecting a program.", "info");
       return false;
     }
-    scoreButton.disabled = true;
-    runStatus.textContent = `Loading ${currentProgram.program_id} from the prepared cache...`;
+    setExpressionInlineMessage(runStatus, `Loading ${currentProgram.program_id}...`, "info");
     try {
-      const preference = coordinateSelect.value === "auto" ? null : coordinateSelect.value;
-      const query = preference ? `?coordinate_preference=${encodeURIComponent(preference)}` : "";
       const response = await fetchJson(
-        `${getApiUrl(`/expression/program/${encodeURIComponent(currentUploadId)}/${encodeURIComponent(currentProgram.program_id)}`)}${query}`
+        `${getApiUrl(`/expression/program/${encodeURIComponent(currentUploadId)}/${encodeURIComponent(currentProgram.program_id)}`)}`
       );
       const payload = response.payload;
       currentDatasetSummary = payload.dataset_summary;
@@ -957,33 +1081,34 @@ async function renderExpressionPage() {
       renderExpressionHeroState(currentProgram, currentDatasetSummary, currentScorePayload);
       renderExpressionDemoNote(
         currentDatasetSummary.annotation_note
-          || `Program views are served directly from the prepared cache for ${currentDatasetSummary.filename}.`,
+          || `Dataset ${currentDatasetSummary.filename} is ready for program browsing.`,
         currentFile ? "live" : "info"
       );
       renderExpressionPlotMeta(payload, currentProgram);
+      renderExpressionPlotLegend(payload);
       document.getElementById("expression-plot").innerHTML = buildScoreSvg(payload.plot_payload, currentProgram.program_id);
+      initExpressionPlotInteractions();
       renderExpressionDatasetInfo(payload.dataset_summary);
       renderExpressionScoreSummary(payload);
       renderExpressionGroupSummary(payload);
       renderExpressionGeneMatch(payload);
-      uploadStatus.innerHTML = currentFile
-        ? `Live dataset <code>${currentDatasetSummary.filename}</code> is active. Program switching now reads from the prepared cache.`
-        : `Bundled dataset <code>${currentDatasetSummary.filename}</code> is active. Program switching now reads from the prepared cache.`;
+      scheduleExpressionColumnSync();
       if (payload.cache_status === "ready") {
-        runStatus.textContent = `${currentProgram.program_id} loaded from cache on ${payload.dataset_summary.selected_coordinate}. ${payload.plot_payload.downsampled ? "Plot points were downsampled for UI rendering." : "All returned points are displayed."}`;
+        setExpressionInlineMessage(uploadStatus, "", "info");
+        setExpressionInlineMessage(runStatus, "", "info");
       } else if (payload.cache_status === "empty_match") {
-        runStatus.textContent = `${currentProgram.program_id} has no matched genes in this dataset. Coordinates are shown with a zero-valued score profile.`;
+        setExpressionInlineMessage(uploadStatus, "", "info");
+        setExpressionInlineMessage(runStatus, `${currentProgram.program_id} has no matched genes in this dataset.`, "warning");
       } else {
-        runStatus.textContent = `${currentProgram.program_id} is available, but its current dataset view has limited matched-gene support.`;
+        setExpressionInlineMessage(uploadStatus, "", "info");
+        setExpressionInlineMessage(runStatus, `${currentProgram.program_id} has limited matched-gene support in this dataset.`, "warning");
       }
       return true;
     } catch (error) {
       currentScorePayload = null;
       renderExpressionScoreFailure(currentProgram, error.message);
-      runStatus.textContent = `Program view failed: ${error.message}`;
+      setExpressionInlineMessage(runStatus, `Program view failed: ${error.message}`, "error");
       return false;
-    } finally {
-      scoreButton.disabled = !apiAvailable || !currentUploadId;
     }
   }
 
@@ -998,16 +1123,16 @@ async function renderExpressionPage() {
       renderExpressionDatasetInfo(currentDatasetSummary);
       renderExpressionDemoNote(
         currentDatasetSummary.annotation_note
-          || `Bundled dataset ${currentDatasetSummary.filename} is attached and ready for cache preparation.`,
+          || `Dataset ${currentDatasetSummary.filename} is ready to browse.`,
         "info"
       );
-      uploadStatus.innerHTML = `Bundled dataset <code>${textOrFallback(currentDatasetSummary.filename)}</code> is attached. Preparing all program scores once will unlock every program in the selector.`;
+      setExpressionInlineMessage(uploadStatus, "", "info");
     } else {
       renderExpressionIdlePanels(program);
     }
     if (!apiAvailable) {
-      runStatus.textContent = "Backend is not reachable. Start the local API to prepare the bundled dataset, populate program views, and enable uploads.";
-      uploadStatus.innerHTML = "Bundled dataset metadata is visible, but uploads and cached program views stay disabled until the local API is running. The viewer also probes <code>http://127.0.0.1:8000/api</code> automatically when it is opened from another local origin.";
+      setExpressionInlineMessage(runStatus, "The local API is required to load datasets and draw program views.", "warning");
+      setExpressionInlineMessage(uploadStatus, "Start the local API to enable uploads and program views.", "info");
       return;
     }
     const prepared = await prepareProgramCache({ force: false });
@@ -1018,12 +1143,11 @@ async function renderExpressionPage() {
 
   async function inspectCurrentFile() {
     if (!currentFile) {
-      uploadStatus.textContent = "Choose one .h5ad file before running inspection.";
+      setExpressionInlineMessage(uploadStatus, "Choose one .h5ad file first.", "warning");
       return;
     }
     inspectButton.disabled = true;
-    scoreButton.disabled = true;
-    uploadStatus.textContent = "Inspecting uploaded h5ad file...";
+    setExpressionInlineMessage(uploadStatus, `Reading ${currentFile.name}...`, "info");
     try {
       const form = new FormData();
       form.append("file", currentFile);
@@ -1038,14 +1162,16 @@ async function renderExpressionPage() {
       renderExpressionHeroState(currentProgram, currentDatasetSummary, null);
       renderExpressionDemoNote(
         response.payload.annotation_note
-          || `Live dataset ${response.payload.filename} passed inspection and is ready for cache preparation.`,
+          || `Dataset ${response.payload.filename} is ready.`,
         "live"
       );
       renderExpressionPlotMeta(null, currentProgram);
+      renderExpressionPlotLegend(null);
       renderExpressionDatasetInfo(response.payload);
       renderExpressionGroupSummary({ annotation_score_summary: [] });
       renderExpressionGeneMatch({ gene_match: { matched_genes: [] } });
-      uploadStatus.textContent = `Inspection complete for ${response.payload.filename}. Preparing one reusable program cache for this dataset...`;
+      scheduleExpressionColumnSync();
+      setExpressionInlineMessage(uploadStatus, `Loaded ${response.payload.filename}. Preparing program views...`, "info");
       const prepared = await prepareProgramCache({ force: true });
       if (prepared) {
         await loadPreparedProgram();
@@ -1053,9 +1179,8 @@ async function renderExpressionPage() {
     } catch (error) {
       currentPrepareSummary = null;
       currentScorePayload = null;
-      scoreButton.disabled = true;
-      uploadStatus.textContent = `Inspection failed: ${error.message}`;
-      runStatus.textContent = "No active dataset cache is available.";
+      setExpressionInlineMessage(uploadStatus, `Could not load dataset: ${error.message}`, "error");
+      setExpressionInlineMessage(runStatus, "No dataset is active.", "warning");
     } finally {
       inspectButton.disabled = !apiAvailable;
     }
@@ -1068,16 +1193,15 @@ async function renderExpressionPage() {
     currentPrepareSummary = null;
     currentScorePayload = null;
     inspectButton.disabled = !apiAvailable;
-    scoreButton.disabled = !apiAvailable || !currentUploadId;
     renderExpressionIdlePanels(currentProgram);
-    uploadStatus.textContent = currentFile
-      ? `${currentFile.name} selected. Run inspection to validate coordinates and build one reusable program cache.`
+    setExpressionInlineMessage(uploadStatus, currentFile
+      ? `${currentFile.name} selected. Click Load dataset to continue.`
       : apiAvailable
-        ? "Attach the bundled dataset or inspect one uploaded .h5ad file, then prepare one reusable cache for all programs."
-        : "Backend is not reachable. Start the local API to inspect and prepare datasets.";
+        ? "Open one dataset to begin."
+        : "Start the local API to load datasets.", "info");
     if (currentFile) {
       renderExpressionDemoNote(
-        `Selected file: ${currentFile.name}. Inspect it first to validate coordinates and then prepare one reusable program cache.`,
+        `Selected file: ${currentFile.name}. Click Load dataset to begin.`,
         "live"
       );
     }
@@ -1087,17 +1211,11 @@ async function renderExpressionPage() {
   });
 
   inspectButton.addEventListener("click", inspectCurrentFile);
-  scoreButton.addEventListener("click", async () => {
-    const prepared = await prepareProgramCache({ force: true });
-    if (prepared) {
-      await loadPreparedProgram();
-    }
-  });
   programSelect.addEventListener("change", async (event) => {
     const selected = findProgramSummary(manifest.programs, event.target.value);
     renderProgramMeta(selected);
     if (currentUploadId) {
-      runStatus.textContent = `Program changed to ${selected.program_id}. Loading the cached view...`;
+      setExpressionInlineMessage(runStatus, `Loading ${selected.program_id}...`, "info");
       await loadPreparedProgram();
     } else if (!currentFile) {
       await attachBundledDataset(selected);
@@ -1106,14 +1224,14 @@ async function renderExpressionPage() {
 
   apiAvailable = await checkExpressionApiAvailable();
   inspectButton.disabled = !apiAvailable;
-  scoreButton.disabled = !apiAvailable;
   renderProgramMeta(currentProgram);
   renderExpressionIdlePanels(currentProgram);
+  window.addEventListener("resize", syncExpressionColumnHeights);
   if (defaultBundledUploadId) {
     await attachBundledDataset(currentProgram);
   } else if (!apiAvailable) {
-    uploadStatus.textContent = "Backend is not reachable. Start the local API to inspect uploads, prepare the dataset cache, and open program views. The viewer also probes http://127.0.0.1:8000/api automatically when it is opened from another local origin.";
-    runStatus.textContent = "No bundled dataset is attached to this build.";
+    setExpressionInlineMessage(uploadStatus, "Start the local API to load datasets and open program views.", "info");
+    setExpressionInlineMessage(runStatus, "No dataset is loaded.", "warning");
   }
 }
 
