@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GPD Annotation Eval</title>
+  <link rel="stylesheet" href="annotation_eval.css">
+  <script defer src="annotation_eval_payload.js"></script>
+  <script defer src="annotation_eval.js"></script>
+</head>
+<body>
+  <div class="eval-shell">
+    <header class="site-header">
+      <a class="brand" href="/">
+        <span class="brand-mark">GPD</span>
+        <span class="brand-copy">
+          <strong>Gene Program Dictionary</strong>
+          <small>Annotation evaluation</small>
+        </span>
+      </a>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/browser.html">Display</a>
+        <a href="/expression.html">Expression</a>
+      </nav>
+    </header>
+
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Annotation Eval</p>
+        <h1>Compare model annotations for one program.</h1>
+        <p class="hero-note">Browse programs on the left. Switch model outputs on the right without touching the main Display page.</p>
+      </div>
+      <div class="stat-grid" id="stat-grid"></div>
+    </header>
+
+    <main class="app-grid">
+      <section class="panel program-panel">
+        <div class="panel-header">
+          <p class="panel-kicker">Program browser</p>
+          <h2>Programs</h2>
+        </div>
+        <label class="search-block" for="program-search">
+          <span>Search</span>
+          <input id="program-search" type="text" placeholder="M0001, B cell, IFN, blood">
+        </label>
+        <div id="program-summary" class="program-summary"></div>
+        <div id="program-list" class="program-list"></div>
+      </section>
+
+      <section class="panel detail-panel">
+        <div id="program-head" class="program-head"></div>
+        <div id="record-switcher" class="record-switcher"></div>
+        <div id="annotation-detail" class="annotation-detail empty-state">
+          Select a program with at least one evaluation record to compare model outputs.
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

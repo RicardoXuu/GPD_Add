@@ -632,7 +632,8 @@ def _extract_openai_chat_text(response_json: dict[str, Any]) -> str:
     choices = response_json.get("choices", [])
     if not choices:
         raise RuntimeError(f"Empty choices in response: {response_json}")
-    message = choices[0].get("message", {})
+    choice = choices[0] if isinstance(choices[0], dict) else {}
+    message = choice.get("message", {}) if isinstance(choice.get("message", {}), dict) else {}
     content = message.get("content", "")
     if isinstance(content, list):
         text_chunks = []
@@ -640,7 +641,26 @@ def _extract_openai_chat_text(response_json: dict[str, Any]) -> str:
             if isinstance(item, dict) and item.get("type") in {"text", "output_text"}:
                 text_chunks.append(item.get("text", ""))
         content = "\n".join(chunk for chunk in text_chunks if chunk)
-    return str(content).strip()
+    elif isinstance(content, dict):
+        content = content.get("text", "")
+
+    text = str(content or "").strip()
+    if not text:
+        fallback_candidates = [
+            choice.get("text", ""),
+            response_json.get("output_text", ""),
+        ]
+        for candidate in fallback_candidates:
+            if isinstance(candidate, list):
+                candidate_text = "\n".join(str(item).strip() for item in candidate if str(item).strip())
+            else:
+                candidate_text = str(candidate or "").strip()
+            if candidate_text:
+                text = candidate_text
+                break
+    if not text:
+        raise RuntimeError(f"Could not extract text from response: {response_json}")
+    return text
 
 
 def _extract_openai_responses_text(response_json: dict[str, Any]) -> str:
@@ -1155,21 +1175,40 @@ def run_json_stage(
     try:
         return parse_json_response(response_text), response_text
     except RuntimeError as parse_error:
+        relaxed_response_text = ""
+        relaxed_parse_error: RuntimeError | None = None
+
+        if provider == "openrouter" and request_options:
+            relaxed_response_text, _ = call_provider(
+                provider=provider,
+                model=model,
+                api_key=api_key,
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                max_output_tokens=max_output_tokens,
+            )
+            try:
+                return parse_json_response(relaxed_response_text), relaxed_response_text
+            except RuntimeError as fallback_error:
+                relaxed_parse_error = fallback_error
+
+        repair_source_text = relaxed_response_text or response_text
+        repair_source_error = relaxed_parse_error or parse_error
         repair_text, _ = call_provider(
             provider=provider,
             model=model,
             api_key=api_key,
             system_prompt=build_json_repair_system_prompt(),
-            user_prompt=build_json_repair_prompt(stage_name, response_text, str(parse_error)),
+            user_prompt=build_json_repair_prompt(stage_name, repair_source_text, str(repair_source_error)),
             max_output_tokens=max(1400, min(max_output_tokens + 600, 3200)),
-            **request_options,
+            **({} if provider == "openrouter" else request_options),
         )
         try:
             return parse_json_response(repair_text), repair_text
         except RuntimeError as repair_error:
             raise RuntimeError(
                 f"Stage `{stage_name}` returned malformed JSON and the automatic repair retry also failed. "
-                f"Original parse error: {parse_error}. Repair parse error: {repair_error}."
+                f"Original parse error: {repair_source_error}. Repair parse error: {repair_error}."
             ) from repair_error
 
 

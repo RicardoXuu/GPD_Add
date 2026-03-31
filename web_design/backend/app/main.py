@@ -237,4 +237,9 @@ def gwas_program(program_id: str) -> dict:
     }
 
 
+app.mount(
+    "/annotation-eval",
+    StaticFiles(directory=str(WEB_ROOT / "annotation_eval" / "page"), html=True),
+    name="annotation_eval",
+)
 app.mount("/", StaticFiles(directory=str(WEB_ROOT / "site"), html=True), name="site")
