@@ -531,11 +531,7 @@ function programMatchesFilters(program) {
 
 
 function sortPrograms(programs) {
-  return [...programs].sort((a, b) => {
-    if (b.module_count !== a.module_count) return b.module_count - a.module_count;
-    if (b.network_count !== a.network_count) return b.network_count - a.network_count;
-    return a.program_id.localeCompare(b.program_id);
-  });
+  return [...programs].sort((a, b) => a.program_id.localeCompare(b.program_id));
 }
 
 
@@ -828,9 +824,7 @@ function renderQuerySummary() {
 
 
 function renderResults() {
-  const resultLimit = 25;
-  const results = state.visibleResults.slice(0, resultLimit);
-  const hiddenCount = Math.max(state.visibleResults.length - resultLimit, 0);
+  const results = state.visibleResults;
 
   elements.resultCount.textContent = `${state.visibleResults.length} matched`;
 
@@ -879,11 +873,7 @@ function renderResults() {
     `;
   });
 
-  elements.resultList.innerHTML = cards.join("") + (hiddenCount ? `
-    <div class="result-card">
-      <p class="result-subtitle">Only the first ${resultLimit} programs are shown here. ${hiddenCount} additional programs remain hidden until you narrow the query or filters.</p>
-    </div>
-  ` : "");
+  elements.resultList.innerHTML = cards.join("");
 
   Array.from(elements.resultList.querySelectorAll("[data-program-id]")).forEach((card) => {
     card.addEventListener("click", () => {

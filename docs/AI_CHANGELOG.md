@@ -853,3 +853,17 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 - Updated [../web_design/scripts/export_browser_reference.py](../web_design/scripts/export_browser_reference.py) so the static browser export no longer trusts the stale `annotations` block embedded in `data/Add_26/Fig_6/browser_db/payload/browser_payload.json` as its primary source. The exporter now reads `web_design/data/reference/browser/annotations/program_annotations.json` as the canonical stored-annotation map and merges that record set into the rebuilt display payload and program-detail assets.
 - The same exporter now also rebuilds `annotation_runtime.providers` from [../web_design/data/reference/browser/annotations/provider_catalog.json](../web_design/data/reference/browser/annotations/provider_catalog.json) and refreshes `stats.stored_annotations` from the migrated store, so the Display page's static assets reflect newly written annotation records after a normal export run instead of remaining pinned to the old two-record payload.
 - This change closes the migration gap where the CLI and live annotation API were already writing into the new `web_design` annotation store but the Display page was still rendering the stale `annotations` map copied from the legacy Fig6 payload.
+
+## 2026-03-30 00:29
+
+### Display page matched-entry ordering now follows canonical program IDs instead of module-count ranking
+
+- Updated [../web_design/site/assets/display/display.js](../web_design/site/assets/display/display.js) so the default `MATCHED ENTRIES` ordering for idle and strict context views no longer sorts by `module_count` and `network_count` before `program_id`. That ranking logic was causing higher-connectivity programs such as `M0012` to appear above `M0011` even though the underlying manifest itself was already stored in correct canonical order.
+- `sortPrograms()` now returns results in ascending canonical `program_id` order, which restores the expected `M0010 -> M0011 -> M0012` progression in the result list while leaving exact-gene searches on their separate relevance-based ordering path.
+
+## 2026-03-31 00:06
+
+### Display page `MATCHED ENTRIES` now keeps the full result set in a scrollable list instead of truncating at 25 programs
+
+- Updated [../web_design/site/assets/display/display.js](../web_design/site/assets/display/display.js) so `renderResults()` no longer slices `state.visibleResults` to the first 25 entries and no longer appends a "remaining programs hidden" notice card. The result count still reports the full match total, but all matched programs are now rendered into the left results column.
+- Updated [../web_design/site/assets/display/display.css](../web_design/site/assets/display/display.css) so `.result-list` explicitly grows to fill the sticky `MATCHED ENTRIES` panel and uses internal scrolling for overflow. This keeps large result sets browsable in place instead of forcing the user to lose the selected-program context on the right.
