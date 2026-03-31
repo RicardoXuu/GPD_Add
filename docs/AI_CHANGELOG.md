@@ -867,3 +867,11 @@ It must remain completely separate from [GIT_PUSH_LOG.md](GIT_PUSH_LOG.md), whic
 
 - Updated [../web_design/site/assets/display/display.js](../web_design/site/assets/display/display.js) so `renderResults()` no longer slices `state.visibleResults` to the first 25 entries and no longer appends a "remaining programs hidden" notice card. The result count still reports the full match total, but all matched programs are now rendered into the left results column.
 - Updated [../web_design/site/assets/display/display.css](../web_design/site/assets/display/display.css) so `.result-list` explicitly grows to fill the sticky `MATCHED ENTRIES` panel and uses internal scrolling for overflow. This keeps large result sets browsable in place instead of forcing the user to lose the selected-program context on the right.
+
+## 2026-03-31 12:46
+
+### `web_design` server-test packaging now excludes non-default expression-demo AnnData payloads
+
+- Reworked [../web_design/scripts/package_site.sh](../web_design/scripts/package_site.sh) so the generated timestamped archive now packages the full `web_design` tree from the repository root while explicitly excluding `web_design/archive`, prior build outputs in `web_design/dist`, stray `.DS_Store` files, the stale uploaded dataset `6b65e89868b9`, its derived expression cache, and the non-default reference/test expression datasets for brain, lung adenocarcinoma, kidney, DLPFC, and GBM.
+- The resulting server-test bundle intentionally keeps only the current default PBMC expression demo assets: `GSM6416058_RNA_PBMC.h5ad`, `GSM6416058_RNA_PBMC_demo.h5ad`, `data/uploads/demo_pbmc_gsm6416058.h5ad`, and `data/derived/expression_runs/demo_pbmc_gsm6416058/`.
+- Generated archive: `web_design/dist/web_design_server_test_20260331_124553.tar.gz`. A tar listing confirmed that among the heavy expression reference files, only the default `GSM6416058` raw and processed demo payloads remain in the package.
