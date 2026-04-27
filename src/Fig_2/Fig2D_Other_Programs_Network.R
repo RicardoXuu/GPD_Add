@@ -253,3 +253,22 @@ gp_circos(Program_M341_genes_show[1:30,],
 dev.off()
 
 
+
+
+# 9，绘制Program M212 的 gene list (top 30) 弦图
+Program_M212_genes <- gene_programs[gene_programs$program == "M0212",]
+Program_M212_genes$Symbl[Program_M212_genes$Symbl == ''] <- Program_M212_genes$Gene[Program_M212_genes$Symbl == '']
+
+Program_M212_genes_show <- Program_M212_genes[,c(6,3)]
+colnames(Program_M212_genes_show) <- c("id","value")
+
+source("src/demo/gp_circos.R")
+pdf("figures/Fig_2/Fig2D_Program_M212_genes_circlize.pdf", width = 8.5, height = 8.5)
+gp_circos(Program_M212_genes_show[1:30,],
+          title = "M212: \nactivated ECs\n", 
+)
+# 在Ai中将部分基因标红：深红色	"#D62728"
+dev.off()
+
+
+

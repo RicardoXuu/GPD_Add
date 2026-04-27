@@ -220,3 +220,9 @@ Each new entry must be appended at the end of this file so repeated updates on t
 - Added a new `Fig_Co_1` analysis track for evaluating program-structure reliability in module space, including the design brief under `docs/designs/Fig_CO_1.md` and a dedicated source pipeline under `src/Add_26/Fig_Co_1/`. The new workflow reframes collaboration improvement evidence around module-level recurrence, cross-study mixing, structural metric computation, and query-program projection instead of relying only on existing high-level browser figures.
 - Pipeline impact: the new source bundle now covers module-space construction, structure-metric computation, structure-panel plotting, query-program projection, shared helpers, and a single run script so the full figure can be rebuilt as one coherent analysis unit from raw GPD module resources.
 - Output impact: this change introduces a self-contained figure-design narrative plus reproducible scripts for generating the collaboration-improvement panels and their supporting quantitative summaries, keeping the new figure logic separate from the `web_design` website runtime.
+
+## 2026-04-27 21:44
+
+- Extended the Fig 2 network-side plotting script with a new top-30 circos export for program `M0212`, so the activated endothelial-cell program now produces its own PDF panel alongside the existing selected program plots.
+- Data impact: refreshed `web_design/annotation_eval/page/annotation_eval_payload.js` to the latest populated evaluation snapshot, bringing the static review page to `annotated_programs = 16`, `annotation_records = 20`, and default focus on `M0003` instead of the empty initial payload.
+- Validation impact: `Rscript -e "parse(file='src/Fig_2/Fig2D_Other_Programs_Network.R')"` succeeded, and `node --check web_design/annotation_eval/page/annotation_eval_payload.js` also passed.
